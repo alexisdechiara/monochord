@@ -1,7 +1,8 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { STAT_RANGES, type StatRange } from "@/lib/types/stat-range";
 import {
   getDailyActivityStat,
+  getGenreActivityStat,
   getListeningActivityStat,
   getTopArtistsStat,
   getTopRecordingsStat,
@@ -17,7 +18,17 @@ import { ListeningActivityChart } from "@/components/achordion/listening-activit
 import { DailyHeatmap } from "@/components/achordion/daily-heatmap";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ownerUsername } from "@/lib/owner-name";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { getListenHistory } from "@/lib/listen-history";
+import { makeLocalizer, peakHour } from "@/lib/overview-stats";
+import { nowSeconds } from "@/lib/listen-aggregate";
+import { displayTimeZone } from "@/lib/display-timezone";
+import { fadingArtists, hourHistogram, listensBetween, statWindow } from "@/lib/stats-history";
+import { CardNotice, OverviewCard } from "@/components/achordion/overview/overview-card";
+import { HourClock } from "@/components/achordion/overview/hour-clock";
+import { GenreBar } from "@/components/achordion/overview/genre-bar";
+import { HistoryStatusNote } from "@/components/achordion/history-status";
+import { FadingList, OriginsSection, RaceSection } from "@/components/achordion/stats/stats-sections";
 
 interface PageParams {
   searchParams: Promise<{ range?: string }>;
@@ -36,19 +47,19 @@ function parseRange(value: string | undefined): StatRange {
 // the data or a state explaining its absence: still computing on
 // ListenBrainz's side, or an outage with a retry button.
 async function ArtistsSection({ name, range }: { name: string; range: StatRange }) {
-  const result = await getTopArtistsStat(name, range, 25);
+  const result = await getTopArtistsStat(name, range, 15);
   return <StatState result={result}>{(d) => <TopArtistsList artists={d.artists} />}</StatState>;
 }
 
 async function AlbumsSection({ name, range }: { name: string; range: StatRange }) {
-  const result = await getTopReleaseGroupsStat(name, range, 24);
+  const result = await getTopReleaseGroupsStat(name, range, 12);
   return (
     <StatState result={result}>{(d) => <TopAlbumsGrid albums={d.release_groups} />}</StatState>
   );
 }
 
 async function TracksSection({ name, range }: { name: string; range: StatRange }) {
-  const result = await getTopRecordingsStat(name, range, 25);
+  const result = await getTopRecordingsStat(name, range, 15);
   return <StatState result={result}>{(d) => <TopTracksList tracks={d.recordings} />}</StatState>;
 }
 
@@ -57,6 +68,11 @@ async function ActivitySection({ name, range }: { name: string; range: StatRange
   return (
     <StatState result={result}>{(d) => <ListeningActivityChart buckets={d} />}</StatState>
   );
+}
+
+async function GenresSection({ name, range }: { name: string; range: StatRange }) {
+  const result = await getGenreActivityStat(name, range);
+  return <StatState result={result}>{(d) => <GenreBar entries={d} />}</StatState>;
 }
 
 async function HeatmapSection({ name, range }: { name: string; range: StatRange }) {
@@ -92,82 +108,146 @@ function GridSkeleton() {
   );
 }
 
+const SECTIONS = ["activity", "tops", "evolution", "habits", "tastes"] as const;
+
+function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-20 space-y-4">
+      <h2 id={`${id}-heading`} className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
 export default async function StatsPage({ searchParams }: PageParams) {
   const name = ownerUsername();
-  const t = await getTranslations("Stats");
   const { range: rangeParam } = await searchParams;
   const range = parseRange(rangeParam);
+  const [t, format, { listens: history, status }] = await Promise.all([
+    getTranslations("Stats"),
+    getFormatter(),
+    getListenHistory(),
+  ]);
+
+  // Hours and fading artists come from the cached history, in the
+  // display time zone, over the same calendar window as the range.
+  const tz = displayTimeZone();
+  const now = nowSeconds();
+  const window = statWindow(range, now, tz);
+  const localize = makeLocalizer(tz);
+  const inRange = listensBetween(history, window.start, window.end);
+  const hours = hourHistogram(inRange, (ts) => localize(ts).h);
+  const peak = peakHour(hours);
+  const hourName = (h: number) =>
+    format.dateTime(new Date(Date.UTC(2024, 0, 1, h)), { hour: "numeric", timeZone: "UTC" });
+  const fading = fadingArtists(history, window);
+  const hasHistory = history.length > 0;
+  const historyNote = status.state !== "ready" ? <HistoryStatusNote status={status} className="mt-2" /> : null;
 
   return (
-    <PageShell className="pt-8">
-      {/* Range picker stands alone at the top-left — the previous
-          "Top items" h2 was redundant once each section header
-          carries "Top" itself ("Top Artists", "Top Albums", "Top
-          Tracks"). */}
-      <div className="mb-8 flex flex-wrap items-center gap-4">
+    <PageShell className="space-y-10 pt-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <StatRangePicker active={range} />
+        <nav aria-label={t("sectionsLabel")} className="-mx-1 flex flex-wrap gap-1 text-sm">
+          {SECTIONS.map((s) => (
+            <a
+              key={s}
+              href={`#${s}`}
+              className="text-muted-foreground hover:text-foreground hover:bg-muted rounded-md px-2 py-1 pointer-coarse:px-3 pointer-coarse:py-2"
+            >
+              {t(`sections.${s}`)}
+            </a>
+          ))}
+        </nav>
       </div>
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-12">
-          <section>
-            <h3 className="mb-3 text-xs tracking-wide uppercase text-muted-foreground">
-              {t("topArtists")}
-            </h3>
+      <Group id="activity" title={t("sections.activity")}>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <OverviewCard id="over-time" title={t("overTime")}>
+            <Suspense key={`activity-${range}`} fallback={<Skeleton className="h-56 w-full rounded-xl" />}>
+              <ActivitySection name={name} range={range} />
+            </Suspense>
+          </OverviewCard>
+          <OverviewCard id="when" title={t("when.title")}>
+            {hasHistory && inRange.length > 0 ? (
+              <HourClock
+                hours={hours}
+                summary={
+                  peak !== null
+                    ? t("when.summary", { hour: hourName(peak), count: hours[peak], total: inRange.length })
+                    : undefined
+                }
+              />
+            ) : (
+              <CardNotice>{hasHistory ? t("when.empty") : t("historyPending")}</CardNotice>
+            )}
+            {historyNote}
+          </OverviewCard>
+        </div>
+      </Group>
+
+      <Group id="tops" title={t("sections.tops")}>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <OverviewCard id="top-artists" title={t("topArtists")}>
             <Suspense key={`artists-${range}`} fallback={<ListSkeleton />}>
               <ArtistsSection name={name} range={range} />
             </Suspense>
-          </section>
-
-          <section>
-            <h3 className="mb-3 text-xs tracking-wide uppercase text-muted-foreground">
-              {t("topAlbums")}
-            </h3>
-            <Suspense key={`albums-${range}`} fallback={<GridSkeleton />}>
-              <AlbumsSection name={name} range={range} />
-            </Suspense>
-          </section>
-
-          <section>
-            <h3 className="mb-3 text-xs tracking-wide uppercase text-muted-foreground">
-              {t("topTracks")}
-            </h3>
+          </OverviewCard>
+          <OverviewCard id="top-tracks" title={t("topTracks")}>
             <Suspense key={`tracks-${range}`} fallback={<ListSkeleton />}>
               <TracksSection name={name} range={range} />
             </Suspense>
-          </section>
+          </OverviewCard>
         </div>
+        <OverviewCard id="top-albums" title={t("topAlbums")}>
+          <Suspense key={`albums-${range}`} fallback={<GridSkeleton />}>
+            <AlbumsSection name={name} range={range} />
+          </Suspense>
+        </OverviewCard>
+      </Group>
 
-        <aside className="space-y-8">
-          <section>
-            {/* h2 (sibling of main-column section h2-equivalents):
-                this aside lives at the same logical level as the
-                Top artistes / Albums / Tracks sections, not nested
-                under them. (#10) */}
-            <h2 className="mb-3 text-xs tracking-wide uppercase text-muted-foreground">
-              {t("overTime")}
-            </h2>
-            <Suspense
-              key={`activity-${range}`}
-              fallback={<Skeleton className="h-56 w-full rounded-xl" />}
-            >
-              <ActivitySection name={name} range={range} />
+      <Group id="evolution" title={t("sections.evolution")}>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <OverviewCard id="race" title={t("race.title")} subtitle={t("race.subtitle")}>
+            <Suspense key={`race-${range}`} fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
+              <RaceSection name={name} range={range} />
             </Suspense>
-          </section>
+          </OverviewCard>
+          <OverviewCard id="fading" title={t("fading.title")} subtitle={t("fading.subtitle")}>
+            {hasHistory ? (
+              <FadingList artists={fading} allTime={range === "all_time"} />
+            ) : (
+              <CardNotice>{t("historyPending")}</CardNotice>
+            )}
+            {historyNote}
+          </OverviewCard>
+        </div>
+      </Group>
 
-          <section>
-            <h2 className="mb-3 text-xs tracking-wide uppercase text-muted-foreground">
-              {t("heatmap")}
-            </h2>
-            <Suspense
-              key={`heatmap-${range}`}
-              fallback={<Skeleton className="h-40 w-full rounded-xl" />}
-            >
-              <HeatmapSection name={name} range={range} />
+      <Group id="habits" title={t("sections.habits")}>
+        <OverviewCard id="week-hours" title={t("heatmap")}>
+          <Suspense key={`heatmap-${range}`} fallback={<Skeleton className="h-40 w-full rounded-xl" />}>
+            <HeatmapSection name={name} range={range} />
+          </Suspense>
+        </OverviewCard>
+      </Group>
+
+      <Group id="tastes" title={t("sections.tastes")}>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <OverviewCard id="genres" title={t("genres")}>
+            <Suspense key={`genres-${range}`} fallback={<Skeleton className="h-24 w-full rounded-xl" />}>
+              <GenresSection name={name} range={range} />
             </Suspense>
-          </section>
-        </aside>
-      </div>
+          </OverviewCard>
+          <OverviewCard id="origins" title={t("origins.title")}>
+            <Suspense key={`origins-${range}`} fallback={<ListSkeleton rows={6} />}>
+              <OriginsSection name={name} range={range} />
+            </Suspense>
+          </OverviewCard>
+        </div>
+      </Group>
     </PageShell>
   );
 }

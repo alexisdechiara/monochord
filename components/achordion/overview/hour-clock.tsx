@@ -15,7 +15,7 @@ function wedge(hour: number, r: number): string {
 }
 
 /** Radial 24-hour clock of listens; the peak hour is drawn solid. */
-export function HourClock({ hours }: { hours: number[] }) {
+export function HourClock({ hours, summary: summaryText }: { hours: number[]; summary?: string }) {
   const t = useTranslations("Overview");
   const format = useFormatter();
   const hourLabel = (h: number) =>
@@ -27,9 +27,10 @@ export function HourClock({ hours }: { hours: number[] }) {
     if (n < hours[low]) low = h;
   });
   const summary =
-    peak === null
+    summaryText ??
+    (peak === null
       ? ""
-      : t("hoursSummary", { hour: hourLabel(peak), count: hours[peak], low: hourLabel(low) });
+      : t("hoursSummary", { hour: hourLabel(peak), count: hours[peak], low: hourLabel(low) }));
 
   return (
     <figure className="flex min-w-0 flex-1 flex-col items-center gap-2">

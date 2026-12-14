@@ -84,7 +84,7 @@
     "topAlbums": "Top albums",
     "topTracks": "Top tracks",
     "overTime": "Listening over time",
-    "heatmap": "Daily listening heatmap",
+    "heatmap": "Your week, hour by hour",
     "range": {
       "label": "Time range",
       "this_week": "This week",
@@ -105,7 +105,41 @@
     "listensCount": "{count, plural, one {# listen} other {# listens}}",
     "noDailyActivity": "No daily activity for this range.",
     "heatmapCell": "{day} {hour}:00 · {count, plural, one {# listen} other {# listens}}",
-    "heatmapLegend": "{count, plural, one {listen} other {listens}} · darker = more"
+    "heatmapLegend": "{count, plural, one {listen} other {listens}} · darker = more",
+    "genres": "Your genres",
+    "sectionsLabel": "Page sections",
+    "sections": {
+      "activity": "Activity",
+      "tops": "Tops",
+      "evolution": "Evolution",
+      "habits": "Habits",
+      "tastes": "Tastes"
+    },
+    "historyPending": "The full history is still being fetched: this card will show up afterwards.",
+    "when": {
+      "title": "When you listen",
+      "empty": "No listens in this period.",
+      "summary": "{total, plural, one {# listen} other {# listens}} in the period, by hour of the day. Peak at {hour} ({count, number})."
+    },
+    "race": {
+      "title": "The artist race",
+      "subtitle": "Cumulative listens of your top 5 artists over the period",
+      "leader": "In the lead: <artist></artist>, {gap, plural, one {# listen} other {# listens}} ahead",
+      "tooShort": "Not enough points in this period for a race.",
+      "seriesSummary": "{artist}: {count, plural, one {# listen} other {# listens}}"
+    },
+    "fading": {
+      "title": "Drifting away",
+      "subtitle": "Artists you play much less than in the period before",
+      "allTimeNote": "“All time” has no period before it: the last 12 months are compared with the 12 before.",
+      "none": "No artist drifting away: you stay loyal.",
+      "change": "{before} → {after}"
+    },
+    "origins": {
+      "title": "Where your artists come from",
+      "artists": "{count, plural, one {# artist} other {# artists}}",
+      "total": "{count, plural, one {# artist} other {# artists}} from {countries} countries"
+    }
   },
   "Loves": {
     "title": "Loved tracks",

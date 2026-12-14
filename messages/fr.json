@@ -84,7 +84,7 @@
     "topAlbums": "Top albums",
     "topTracks": "Top titres",
     "overTime": "Écoute dans le temps",
-    "heatmap": "Carte des écoutes quotidiennes",
+    "heatmap": "Ta semaine heure par heure",
     "range": {
       "label": "Période",
       "this_week": "Cette semaine",
@@ -105,7 +105,41 @@
     "listensCount": "{count, plural, one {# écoute} other {# écoutes}}",
     "noDailyActivity": "Aucune activité sur cette période.",
     "heatmapCell": "{day} {hour} h · {count, plural, one {# écoute} other {# écoutes}}",
-    "heatmapLegend": "{count, plural, one {écoute} other {écoutes}} · plus foncé = plus d'écoutes"
+    "heatmapLegend": "{count, plural, one {écoute} other {écoutes}} · plus foncé = plus d'écoutes",
+    "genres": "Tes genres",
+    "sectionsLabel": "Sections de la page",
+    "sections": {
+      "activity": "Activité",
+      "tops": "Tops",
+      "evolution": "Évolution",
+      "habits": "Habitudes",
+      "tastes": "Goûts"
+    },
+    "historyPending": "L’historique complet est en cours de récupération : cette carte s’affichera ensuite.",
+    "when": {
+      "title": "Quand tu écoutes",
+      "empty": "Aucune écoute sur cette période.",
+      "summary": "{total, plural, one {# écoute} other {# écoutes}} sur la période, par heure de la journée. Pic à {hour} ({count, number})."
+    },
+    "race": {
+      "title": "La course des artistes",
+      "subtitle": "Écoutes cumulées de tes 5 artistes principaux sur la période",
+      "leader": "En tête : <artist></artist>, avec {gap, plural, one {# écoute} other {# écoutes}} d’avance",
+      "tooShort": "Pas assez de points sur cette période pour une course.",
+      "seriesSummary": "{artist} : {count, plural, one {# écoute} other {# écoutes}}"
+    },
+    "fading": {
+      "title": "Délaissés",
+      "subtitle": "Artistes beaucoup moins écoutés que sur la période d’avant",
+      "allTimeNote": "« Tout » n’a pas de période d’avant : on compare les 12 derniers mois aux 12 d’avant.",
+      "none": "Aucun artiste délaissé : tu restes fidèle.",
+      "change": "{before} → {after}"
+    },
+    "origins": {
+      "title": "D’où viennent tes artistes",
+      "artists": "{count, plural, one {# artiste} other {# artistes}}",
+      "total": "{count, plural, one {# artiste} other {# artistes}} dans {countries} pays"
+    }
   },
   "Loves": {
     "title": "Coups de cœur",
