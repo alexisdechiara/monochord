@@ -47,7 +47,7 @@ What was removed from Achordion and must not come back without the owner asking:
 
 ### Public URL
 
-- Anything that needs an absolute URL (canonical links, sitemap, robots, embeds, share cards) uses `NEXT_PUBLIC_SITE_URL`. Never hard-code a domain.
+- Anything that needs an absolute URL (canonical links, sitemap, robots, embeds, share cards) uses `siteUrl()` from `lib/site-url.ts`, which reads `SITE_URL` (then `AUTH_URL`, then localhost) at runtime so one Docker image serves any domain. Routes using it must render dynamically. Client code uses `window.location.origin`. No `NEXT_PUBLIC_*` variable is needed, and none should be added: it would be frozen into the image at build time. Never hard-code a domain.
 
 ---
 

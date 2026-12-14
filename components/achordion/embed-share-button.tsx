@@ -75,16 +75,13 @@ export function EmbedShareButton({
   // dark-by-default look the embed has shipped with so existing
   // snippets render identically without a theme param.
   const [theme, setTheme] = useState<"dark" | "light">("light");
-  // The snippet uses the configured public URL (NEXT_PUBLIC_SITE_URL)
-  // so a copy made from a dev or LAN origin still points at the real
-  // site; without it, the current origin is the best guess. The
-  // Preview link always uses the current origin so dev works.
+  // The snippet points at the origin the visitor is on, which is the
+  // instance's public URL in production (no build-time URL needed).
   const pathBase = `/embed/${entity}/${mbid}`;
   const pathWithTheme = `${pathBase}?theme=${theme}`;
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? origin).replace(/\/$/, "");
-  const snippetSrc = `${siteUrl}${pathWithTheme}`;
-  const previewHref = origin ? origin + pathWithTheme : snippetSrc;
+  const snippetSrc = `${origin}${pathWithTheme}`;
+  const previewHref = snippetSrc;
   const height = recommendedHeight ?? DEFAULT_HEIGHT[entity];
   // Prefer "Track Name — Artist" / "Album Name — Artist" so screen
   // readers and host-page hover-text describe the embed by what it

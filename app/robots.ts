@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
+import { siteUrl } from "@/lib/site-url";
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+// Rendered per request so SITE_URL is read at runtime, not frozen at build.
+export const dynamic = "force-dynamic";
 
 /**
  * `/robots.txt` for this Monochord instance.
@@ -21,6 +23,7 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").r
  *     the discovery story actually lives.
  */
 export default function robots(): MetadataRoute.Robots {
+  const SITE_URL = siteUrl();
   return {
     rules: [
       // AI training scrapers — out entirely. None of these honor robots

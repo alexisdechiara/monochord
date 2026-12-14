@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/site-url";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -75,7 +76,7 @@ export default async function EmbedTrackPage({
   const { mbid } = await params;
   const theme = resolveTheme((await searchParams).theme);
   const t = await getTranslations("Entity");
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+  const site = siteUrl();
   let recording;
   try {
     recording = await getRecording(mbid);

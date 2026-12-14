@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { siteUrl } from "@/lib/site-url";
 
 /**
  * Sitemap: only the owner's profile pages. Catalog routes
@@ -7,9 +8,11 @@ import type { MetadataRoute } from "next";
  * MusicBrainz is the canonical source for that data.
  */
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+// Rendered per request so SITE_URL is read at runtime, not frozen at build.
+export const dynamic = "force-dynamic";
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const SITE_URL = siteUrl();
   const now = new Date();
   const pages: Array<{
     path: string;
