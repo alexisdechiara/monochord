@@ -1,5 +1,6 @@
 import { noMatchUrl, uncachedRedirect, isRouterPrefetch, skipPrefetch } from "@/lib/lookup-redirect";
 import { lookupRecordingMbidByIsrc } from "@/lib/clients/musicbrainz";
+import { safeDecode } from "@/lib/request-params";
 
 // 2-letter country + 3-char registrant + 7 digits (year + serial).
 const ISRC_RE = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/;
@@ -27,9 +28,8 @@ export async function GET(
   if (isRouterPrefetch(request)) return skipPrefetch();
   const { isrc: rawIsrc } = await params;
   const url = new URL(request.url);
-  const isrc = decodeURIComponent(rawIsrc ?? "")
-    .trim()
-    .toUpperCase();
+  // Next already decodes params once; a stray `%` must not 500 here.
+  const isrc = (safeDecode(rawIsrc ?? "") ?? "").trim().toUpperCase();
   const artist = url.searchParams.get("artist")?.trim() ?? "";
   const title = url.searchParams.get("title")?.trim() ?? "";
 
