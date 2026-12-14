@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isOwnerName } from "@/lib/owner-name";
 import { getPlayingNow } from "@/lib/clients/listenbrainz";
 
 interface RouteContext {
@@ -26,6 +27,11 @@ interface RouteContext {
  */
 export async function GET(_req: NextRequest, ctx: RouteContext) {
   const { name } = await ctx.params;
+  // Single-owner instance: only proxy the owner's data, so the route
+  // can't be used as an open ListenBrainz relay for any account.
+  if (!isOwnerName(name)) {
+    return NextResponse.json({ error: "not found" }, { status: 404 });
+  }
   if (!name) {
     return NextResponse.json({ error: "missing username" }, { status: 400 });
   }

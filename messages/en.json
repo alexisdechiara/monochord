@@ -182,7 +182,8 @@
     "errors": {
       "signedOut": "Sign in to do that.",
       "noToken": "The ListenBrainz token isn't configured on the server.",
-      "failed": "ListenBrainz didn't accept the change. Try again."
+      "failed": "ListenBrainz didn't accept the change. Try again.",
+      "notOwner": "Only the owner of this dashboard can do that."
     }
   },
   "Login": {
@@ -197,7 +198,9 @@
     "expiredTitle": "This sign-in link expired",
     "expiredBody": "The sign-in link has expired or was already used. Start again below.",
     "failedTitle": "Couldn't sign you in",
-    "failedBody": "We couldn't reach MusicBrainz to complete sign-in. This is usually temporary. Try again in a moment."
+    "failedBody": "We couldn't reach MusicBrainz to complete sign-in. This is usually temporary. Try again in a moment.",
+    "notOwnerTitle": "This dashboard belongs to someone else",
+    "notOwnerBody": "Only the MusicBrainz account that owns this dashboard can sign in. You can keep browsing without an account."
   },
   "Common": {
     "loading": "Loading…",

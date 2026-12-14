@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import MusicBrainz from "@/lib/auth/musicbrainz";
 import { maybeRefreshMbToken } from "@/lib/mb-token-refresh";
+import { isOwnerName } from "@/lib/owner-name";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
@@ -10,6 +11,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
+    // Monochord has one account that can sign in: the owner. Anyone
+    // else is sent back to /login with an explanation instead of getting
+    // a session that could reach the write actions.
+    async signIn({ profile }) {
+      const name =
+        profile && "sub" in profile && typeof profile.sub === "string"
+          ? profile.sub
+          : null;
+      return isOwnerName(name) ? true : "/login?error=NotOwner";
+    },
     async jwt({ token, profile, account }) {
       if (profile && "sub" in profile && typeof profile.sub === "string") {
         token.mbUsername = profile.sub;
@@ -74,6 +85,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (typeof token.mbUsername === "string") {
         session.user.mbUsername = token.mbUsername;
       }
+      // Lets client islands decide whether to show owner-only controls.
+      // The server actions check again with requireOwner().
+      session.user.isOwner = isOwnerName(token.mbUsername);
       // `mbScope` surfaces to the client so the UI can decide whether
       // to render the vote affordance immediately or prompt re-auth on
       // first vote click. The access token stays JWT-only — never

@@ -5,6 +5,8 @@ declare module "next-auth" {
   interface Session {
     user: {
       mbUsername?: string;
+      /** True when the signed-in account is OWNER_USERNAME. */
+      isOwner?: boolean;
       /** Space-separated MB OAuth scopes granted to the current
        *  session. Surfaced to the client so the UI can decide if
        *  it needs to prompt re-auth before letting a user vote

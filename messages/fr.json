@@ -182,7 +182,8 @@
     "errors": {
       "signedOut": "Connecte-toi pour faire ça.",
       "noToken": "Le token ListenBrainz n'est pas configuré sur le serveur.",
-      "failed": "ListenBrainz n'a pas accepté la modification. Réessaie."
+      "failed": "ListenBrainz n'a pas accepté la modification. Réessaie.",
+      "notOwner": "Seul le propriétaire de ce tableau de bord peut faire ça."
     }
   },
   "Login": {
@@ -197,7 +198,9 @@
     "expiredTitle": "Ce lien de connexion a expiré",
     "expiredBody": "Le lien de connexion a expiré ou a déjà servi. Recommence ci-dessous.",
     "failedTitle": "Connexion impossible",
-    "failedBody": "MusicBrainz n’a pas pu être joint pour terminer la connexion. C’est souvent passager. Réessaie dans un instant."
+    "failedBody": "MusicBrainz n’a pas pu être joint pour terminer la connexion. C’est souvent passager. Réessaie dans un instant.",
+    "notOwnerTitle": "Ce tableau de bord appartient à quelqu’un d’autre",
+    "notOwnerBody": "Seul le compte MusicBrainz propriétaire de ce tableau de bord peut se connecter. Tu peux continuer à le consulter sans compte."
   },
   "Common": {
     "loading": "Chargement…",
