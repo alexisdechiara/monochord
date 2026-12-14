@@ -1,4 +1,5 @@
 import { checkRateLimit } from "@/lib/rate-limit";
+import { parseMbid, parseName } from "@/lib/request-params";
 import { cachedLookup, nameKey } from "@/lib/lookup-cache";
 import { getAlbumCoverFromFanart } from "@/lib/clients/fanart";
 import { getAlbumArtwork, getTrackArtwork } from "@/lib/clients/album-art";
@@ -37,12 +38,13 @@ export async function GET(request: Request) {
   if (!limit.ok) return Response.json({ url: null }, { status: 429 });
 
   const url = new URL(request.url);
-  const artist = url.searchParams.get("artist")?.trim() ?? "";
-  const album = url.searchParams.get("album")?.trim() ?? "";
-  const track = url.searchParams.get("track")?.trim() ?? "";
+  const artist = parseName(url.searchParams.get("artist"));
+  const album = parseName(url.searchParams.get("album"));
+  const track = parseName(url.searchParams.get("track"));
 
-  // Need an artist plus one of album/track. 400 isn't cached.
-  if (!artist || (!album && !track)) {
+  // Need an artist plus one of album/track, none of them absurdly long
+  // (each becomes part of a disk-cache key). 400 isn't cached.
+  if (artist === null || album === null || track === null || !artist || (!album && !track)) {
     return Response.json({ url: null }, { status: 400 });
   }
 
@@ -50,8 +52,7 @@ export async function GET(request: Request) {
   // error), so no try/catch needed — a miss is a cacheable null.
   // Release-group MBID, when the caller has one: lets fanart.tv (with
   // FANART_API_KEY) answer before the streaming catalogs.
-  const mbidRaw = url.searchParams.get("mbid")?.trim() ?? "";
-  const mbid = /^[0-9a-f-]{36}$/i.test(mbidRaw) ? mbidRaw.toLowerCase() : "";
+  const mbid = parseMbid(url.searchParams.get("mbid")) ?? "";
 
   const fanartKey = process.env.FANART_API_KEY ? "f" : "-";
   const key = album
