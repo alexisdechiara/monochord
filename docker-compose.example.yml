@@ -1,0 +1,15 @@
+# Monochord: example Compose file for self-hosting.
+# Copy to docker-compose.yml, create a .env next to it (see docs/self-hosting.md),
+# then: docker compose up -d
+services:
+  monochord:
+    image: ghcr.io/alexisdechiara/monochord:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file: .env
+    volumes:
+      - monochord-data:/data
+
+volumes:
+  monochord-data:

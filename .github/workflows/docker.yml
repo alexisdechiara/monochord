@@ -2,8 +2,10 @@
 # and publish it to GHCR. Optionally pings a deploy webhook afterwards
 # (Dokploy: application → Deployments → Webhook URL).
 #
+# The image is generic (no site URL or owner baked in), so anyone can run
+# ghcr.io/<owner>/monochord on their own server: see docs/self-hosting.md.
+#
 # Repository settings used:
-#   vars.NEXT_PUBLIC_SITE_URL      public URL baked into the client bundle
 #   secrets.DEPLOY_WEBHOOK_URL     optional, called after a successful push
 name: docker
 
@@ -26,6 +28,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: docker/setup-qemu-action@v3
+
       - uses: docker/setup-buildx-action@v3
 
       - uses: docker/login-action@v3
@@ -41,15 +45,17 @@ jobs:
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha
+          labels: |
+            org.opencontainers.image.title=Monochord
+            org.opencontainers.image.description=Self-hosted ListenBrainz dashboard
 
       - uses: docker/build-push-action@v6
         with:
           context: .
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: |
-            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
