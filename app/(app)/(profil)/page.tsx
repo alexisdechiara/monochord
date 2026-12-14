@@ -18,7 +18,8 @@ async function RecentListensSection({ name }: { name: string }) {
   let listens: Awaited<ReturnType<typeof getRecentListens>> | null = null;
   let errorMessage = t("Listens.retry");
   try {
-    listens = await getRecentListens(name, { count: 10 });
+    // Ask for more than shown: duplicate submissions are filtered out.
+    listens = (await getRecentListens(name, { count: 20 })).slice(0, 10);
   } catch (err) {
     errorMessage = (await getTranslations("Errors"))(listenBrainzErrorKey(err));
   }
@@ -83,7 +84,7 @@ export default async function OverviewPage() {
             {t("onRepeat")}
           </h2>
           <Suspense fallback={<WeeklyStatsSidebarSkeleton />}>
-            <WeeklyStatsSidebar name={name} />
+            <WeeklyStatsSidebar />
           </Suspense>
         </aside>
       </div>

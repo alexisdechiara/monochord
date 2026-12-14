@@ -1,5 +1,6 @@
 import "server-only";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
+import { dedupeListens, rawListenFields } from "@/lib/listen-dedupe";
 
 import { z } from "zod";
 
@@ -199,7 +200,9 @@ export async function getRecentListens(
           tags: [cacheTagsLB.userListens(userName), cacheTagsLB.user(userName)],
         },
   );
-  return result.payload.listens.map(cleanListenInPlace);
+  // The same play submitted by two sources (direct scrobble + Last.fm
+  // importer) shows once. See lib/listen-dedupe.ts.
+  return dedupeListens(result.payload.listens.map(cleanListenInPlace), rawListenFields);
 }
 
 /**
