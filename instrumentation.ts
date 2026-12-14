@@ -1,0 +1,11 @@
+/**
+ * Runs once when the Next.js server starts. Starts the background sync
+ * of the owner's full listening history (`lib/listen-history.ts`).
+ * Skipped during `next build` and on the edge runtime.
+ */
+export async function register() {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  if (process.env.NEXT_PHASE === "phase-production-build") return;
+  const { startHistorySync } = await import("./lib/listen-history");
+  startHistorySync();
+}

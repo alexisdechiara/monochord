@@ -1,16 +1,14 @@
 import { Suspense } from "react";
+import { STAT_RANGES, type StatRange } from "@/lib/types/stat-range";
 import {
-  getDailyActivity,
-  getListeningActivity,
-  getUserTopArtists,
-  getUserTopReleaseGroups,
-  getUserTopRecordings,
-  STAT_RANGES,
-  type StatRange,
-} from "@/lib/clients/listenbrainz";
+  getDailyActivityStat,
+  getListeningActivityStat,
+  getTopArtistsStat,
+  getTopRecordingsStat,
+  getTopReleaseGroupsStat,
+} from "@/lib/lb-stats";
+import { StatState } from "@/components/achordion/stat-state";
 import { PageShell } from "@/components/achordion/page-shell";
-import { EmptyState } from "@/components/achordion/empty-state";
-import { listenBrainzErrorKey } from "@/lib/upstream-error";
 import { StatRangePicker } from "@/components/achordion/stat-range-picker";
 import { TopArtistsList } from "@/components/achordion/top-artists-list";
 import { TopAlbumsGrid } from "@/components/achordion/top-albums-grid";
@@ -34,118 +32,36 @@ function parseRange(value: string | undefined): StatRange {
     : "year";
 }
 
-// Per `react-hooks/error-boundaries`: render-time errors thrown from
-// JSX inside a try/catch aren't caught by React (try/catch only sees
-// the synchronous throw of the data fetch, not subsequent rendering).
-// Resolve data inside the try, then construct JSX outside.
-async function ArtistsSection({
-  name,
-  range,
-}: {
-  name: string;
-  range: StatRange;
-}) {
-  let artists: Awaited<ReturnType<typeof getUserTopArtists>> | null = null;
-  const t = await getTranslations("Stats");
-  let errorMessage = "";
-  try {
-    artists = await getUserTopArtists(name, range, 25);
-  } catch (err) {
-    errorMessage = (await getTranslations("Errors"))(listenBrainzErrorKey(err));
-  }
-  if (!artists) {
-    return (
-      <EmptyState
-        title={t("loadArtistsError")}
-        description={errorMessage}
-      />
-    );
-  }
-  return <TopArtistsList artists={artists} />;
+// Each section resolves a `StatResult` (never throws), then renders
+// the data or a state explaining its absence: still computing on
+// ListenBrainz's side, or an outage with a retry button.
+async function ArtistsSection({ name, range }: { name: string; range: StatRange }) {
+  const result = await getTopArtistsStat(name, range, 25);
+  return <StatState result={result}>{(d) => <TopArtistsList artists={d.artists} />}</StatState>;
 }
 
-async function AlbumsSection({
-  name,
-  range,
-}: {
-  name: string;
-  range: StatRange;
-}) {
-  let albums: Awaited<ReturnType<typeof getUserTopReleaseGroups>> | null = null;
-  const t = await getTranslations("Stats");
-  let errorMessage = "";
-  try {
-    albums = await getUserTopReleaseGroups(name, range, 24);
-  } catch (err) {
-    errorMessage = (await getTranslations("Errors"))(listenBrainzErrorKey(err));
-  }
-  if (!albums) {
-    return (
-      <EmptyState
-        title={t("loadAlbumsError")}
-        description={errorMessage}
-      />
-    );
-  }
-  return <TopAlbumsGrid albums={albums} />;
+async function AlbumsSection({ name, range }: { name: string; range: StatRange }) {
+  const result = await getTopReleaseGroupsStat(name, range, 24);
+  return (
+    <StatState result={result}>{(d) => <TopAlbumsGrid albums={d.release_groups} />}</StatState>
+  );
 }
 
-async function TracksSection({
-  name,
-  range,
-}: {
-  name: string;
-  range: StatRange;
-}) {
-  let tracks: Awaited<ReturnType<typeof getUserTopRecordings>> | null = null;
-  const t = await getTranslations("Stats");
-  let errorMessage = "";
-  try {
-    tracks = await getUserTopRecordings(name, range, 25);
-  } catch (err) {
-    errorMessage = (await getTranslations("Errors"))(listenBrainzErrorKey(err));
-  }
-  if (!tracks) {
-    return (
-      <EmptyState
-        title={t("loadTracksError")}
-        description={errorMessage}
-      />
-    );
-  }
-  return <TopTracksList tracks={tracks} />;
+async function TracksSection({ name, range }: { name: string; range: StatRange }) {
+  const result = await getTopRecordingsStat(name, range, 25);
+  return <StatState result={result}>{(d) => <TopTracksList tracks={d.recordings} />}</StatState>;
 }
 
-async function ActivitySection({
-  name,
-  range,
-}: {
-  name: string;
-  range: StatRange;
-}) {
-  let buckets: Awaited<ReturnType<typeof getListeningActivity>> | null = null;
-  try {
-    buckets = await getListeningActivity(name, range);
-  } catch {
-    return null;
-  }
-  return <ListeningActivityChart buckets={buckets} />;
+async function ActivitySection({ name, range }: { name: string; range: StatRange }) {
+  const result = await getListeningActivityStat(name, range);
+  return (
+    <StatState result={result}>{(d) => <ListeningActivityChart buckets={d} />}</StatState>
+  );
 }
 
-async function HeatmapSection({
-  name,
-  range,
-}: {
-  name: string;
-  range: StatRange;
-}) {
-  let data: Awaited<ReturnType<typeof getDailyActivity>> | null = null;
-  try {
-    data = await getDailyActivity(name, range);
-  } catch {
-    return null;
-  }
-  return <DailyHeatmap data={data} />;
+async function HeatmapSection({ name, range }: { name: string; range: StatRange }) {
+  const result = await getDailyActivityStat(name, range);
+  return <StatState result={result}>{(d) => <DailyHeatmap data={d} />}</StatState>;
 }
 
 function ListSkeleton({ rows = 8 }: { rows?: number }) {
