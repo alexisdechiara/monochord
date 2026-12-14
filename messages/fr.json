@@ -51,9 +51,6 @@
     "topTracks": "Top titres",
     "overTime": "Écoute dans le temps",
     "heatmap": "Carte des écoutes quotidiennes",
-    "loadArtistsError": "Impossible de charger les artistes",
-    "loadAlbumsError": "Impossible de charger les albums",
-    "loadTracksError": "Impossible de charger les titres",
     "range": {
       "label": "Période",
       "this_week": "Cette semaine",
@@ -326,5 +323,19 @@
       "DJ-mix": "Mix DJ",
       "Demo": "Démo"
     }
+  },
+  "StatState": {
+    "pendingTitle": "ListenBrainz calcule encore ces stats",
+    "pendingBody": "ListenBrainz calcule les statistiques par lots. Elles s’afficheront ici dès qu’elles seront prêtes.",
+    "noneTitle": "Rien pour cette période",
+    "noneBody": "ListenBrainz n’a pas de données pour cette période.",
+    "errorTitle": "Impossible de charger ces stats",
+    "retry": "Réessayer",
+    "freshness": "Stats calculées <time></time>"
+  },
+  "History": {
+    "building": "Récupération de l’historique complet : {count, plural, one {# écoute} other {# écoutes}} pour l’instant.",
+    "empty": "L’historique des écoutes n’a pas encore été récupéré.",
+    "synced": "Historique mis à jour <time></time>"
   }
 }

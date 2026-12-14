@@ -44,7 +44,8 @@ All settings are environment variables; [`.env.example`](./.env.example) documen
 | `LISTENBRAINZ_TOKEN` | for writes | Owner's ListenBrainz token; only used server-side for the owner |
 | `DEFAULT_LOCALE` | no | Fallback interface language (`en` or `fr`) |
 | `DISPLAY_TIMEZONE` | no | Time zone for dates and listening hours (default `Europe/Paris`) |
-| `DATA_DIR` | no | Directory for JSON caches (mount a volume here) |
+| `DATA_DIR` | no | Directory for JSON caches and the listening-history file (mount a volume here) |
+| `HISTORY_SYNC_INTERVAL_MINUTES` | no | Minutes between background refreshes of the cached listening history (default 10, `0` disables the timer) |
 | `FANART_API_KEY` | no | fanart.tv key, artist photo fallback |
 
 ### MusicBrainz OAuth application

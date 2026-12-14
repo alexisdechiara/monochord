@@ -4,6 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { requireOwner } from "@/lib/owner";
 import { getLbTokenForRequest } from "@/lib/lb-token";
 import { cacheTagsLB, submitFeedback, deleteListen } from "@/lib/clients/listenbrainz";
+import { removeFromHistory, requestHistoryRefresh } from "@/lib/listen-history";
 
 /** Error codes, not sentences: the client renders them through the
  *  `Actions.errors` messages so they follow the visitor's language. */
@@ -31,6 +32,7 @@ function revalidateOwner(owner: string, tag: string) {
   revalidateTag(tag, "max");
   for (const path of ["/", "/listens", "/stats", "/loves"]) revalidatePath(path);
   revalidatePath(`/api/user/${owner}/recent-listens`);
+  requestHistoryRefresh();
 }
 
 export async function feedbackTrackAction(input: {
@@ -63,6 +65,7 @@ export async function deleteListenAction(input: {
   }
   try {
     await deleteListen(auth.token, input.recordingMsid, input.listenedAt);
+    await removeFromHistory({ ts: input.listenedAt, msid: input.recordingMsid });
     revalidateOwner(auth.owner, cacheTagsLB.userListens(auth.owner));
     return { ok: true };
   } catch (e) {

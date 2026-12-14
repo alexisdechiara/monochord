@@ -51,9 +51,6 @@
     "topTracks": "Top tracks",
     "overTime": "Listening over time",
     "heatmap": "Daily listening heatmap",
-    "loadArtistsError": "Couldn't load top artists",
-    "loadAlbumsError": "Couldn't load top albums",
-    "loadTracksError": "Couldn't load top tracks",
     "range": {
       "label": "Time range",
       "this_week": "This week",
@@ -326,5 +323,19 @@
       "DJ-mix": "DJ mix",
       "Demo": "Demo"
     }
+  },
+  "StatState": {
+    "pendingTitle": "ListenBrainz is still computing these stats",
+    "pendingBody": "ListenBrainz computes statistics in batches. They'll show up here once they're ready.",
+    "noneTitle": "Nothing for this period",
+    "noneBody": "ListenBrainz has no data for this period.",
+    "errorTitle": "Couldn't load these stats",
+    "retry": "Try again",
+    "freshness": "Stats computed <time></time>"
+  },
+  "History": {
+    "building": "Fetching the full listening history: {count, plural, one {# listen} other {# listens}} so far.",
+    "empty": "The listening history hasn't been fetched yet.",
+    "synced": "History updated <time></time>"
   }
 }

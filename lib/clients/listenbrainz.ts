@@ -55,7 +55,7 @@ interface FetchOptions {
   noStore?: boolean;
 }
 
-async function lbFetch<T>(
+export async function lbFetch<T>(
   path: string,
   schema: z.ZodSchema<T>,
   opts: FetchOptions = {},
@@ -101,6 +101,13 @@ async function lbFetch<T>(
     throw new ListenBrainzError(res.status, `LB ${res.status}: ${body.slice(0, 200)}`);
   }
 
+  // 204 = "statistics not calculated yet": no body to parse. Surface it
+  // as a typed error so callers can show the "still computing" state
+  // instead of failing on an empty JSON body.
+  if (res.status === 204) {
+    throw new ListenBrainzError(204, `LB 204 (not calculated yet): ${path}`);
+  }
+
   const json = await res.json();
   return schema.parse(json);
 }
@@ -108,6 +115,9 @@ async function lbFetch<T>(
 const ListenSchema = z.object({
   listened_at: z.number(),
   user_name: z.string().optional(),
+  // Needed to address a listen for deletion. Also mirrored in
+  // additional_info by ListenBrainz.
+  recording_msid: z.string().optional(),
   track_metadata: z.object({
     track_name: z.string(),
     artist_name: z.string(),
@@ -188,6 +198,26 @@ export async function getRecentListens(
           revalidate: 60,
           tags: [cacheTagsLB.userListens(userName), cacheTagsLB.user(userName)],
         },
+  );
+  return result.payload.listens.map(cleanListenInPlace);
+}
+
+/**
+ * One raw page of the history for the full-history cache
+ * (`lib/listen-history.ts`): up to 1,000 listens strictly older than
+ * `maxTs`, newest first. Always bypasses the Next data cache; the
+ * history file is the cache.
+ */
+export async function getListensPage(
+  userName: string,
+  opts: { maxTs?: number; count?: number } = {},
+): Promise<Listen[]> {
+  const params = new URLSearchParams({ count: String(opts.count ?? 1000) });
+  if (opts.maxTs) params.set("max_ts", String(opts.maxTs));
+  const result = await lbFetch(
+    `/user/${encodeURIComponent(userName)}/listens?${params}`,
+    ListensResponseSchema,
+    { noStore: true },
   );
   return result.payload.listens.map(cleanListenInPlace);
 }
