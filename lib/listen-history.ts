@@ -5,6 +5,7 @@ import path from "node:path";
 
 import { getListensPage, ListenBrainzError } from "@/lib/clients/listenbrainz";
 import { dataDir } from "@/lib/json-kv";
+import { dedupeListens } from "@/lib/listen-dedupe";
 import { ownerUsername } from "@/lib/owner-name";
 import {
   backfillCursor,
@@ -170,6 +171,18 @@ export function syncHistory(): Promise<void> {
   return rt.syncing;
 }
 
+// The file keeps every listen ListenBrainz has; readers get duplicate
+// submissions of the same play filtered out (memoized per file version).
+let visibleFor: StoredListen[] | null = null;
+let visible: StoredListen[] = [];
+function visibleListens(file: HistoryFile): StoredListen[] {
+  if (visibleFor !== file.listens) {
+    visible = dedupeListens(file.listens, (l) => l);
+    visibleFor = file.listens;
+  }
+  return visible;
+}
+
 function statusOf(file: HistoryFile): HistoryStatus {
   const state: HistoryState =
     file.listens.length === 0 && !file.complete
@@ -200,7 +213,7 @@ export async function getListenHistory(): Promise<{
   if (!rt.syncing && (isStale(file.syncedAt, Date.now(), maxAge) || !file.complete)) {
     void syncHistory();
   }
-  return { listens: file.listens, status: statusOf(file) };
+  return { listens: visibleListens(file), status: statusOf(file) };
 }
 
 /** Drop a listen the owner just deleted on ListenBrainz. */

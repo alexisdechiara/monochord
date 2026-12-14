@@ -24,6 +24,8 @@ export interface StoredListen {
   durationMs: number | null;
   caaReleaseMbid: string | null;
   caaId: string | null;
+  /** `additional_info.submission_client` (absent in older cache files). */
+  client?: string | null;
 }
 
 export interface HistoryFile {
@@ -90,6 +92,7 @@ export function toStoredListen(l: RawListen): StoredListen {
     durationMs: typeof info.duration_ms === "number" ? info.duration_ms : null,
     caaReleaseMbid: map.caa_release_mbid ?? null,
     caaId: map.caa_id == null ? null : String(map.caa_id),
+    client: typeof info.submission_client === "string" ? info.submission_client : null,
   };
 }
 

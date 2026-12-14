@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import {
-  getUserTopArtists,
-  getUserTopRecordings,
-  getUserTopReleaseGroups,
-} from "@/lib/clients/listenbrainz";
+import { getListenHistory } from "@/lib/listen-history";
+import { nowSeconds, topsSince } from "@/lib/listen-aggregate";
+import { HistoryStatusNote } from "./history-status";
 import { caaReleaseGroupUrl, caaReleaseUrl } from "@/lib/clients/coverart";
 import { CoverArt } from "./cover-art";
 import { LazyArtistAvatar } from "./lazy-artist-avatar";
@@ -203,22 +201,35 @@ function SectionHeader({
   );
 }
 
-export async function WeeklyStatsSidebar({ name }: { name: string }) {
-  const [artists, albums, tracks] = await Promise.all([
-    getUserTopArtists(name, "week", 5).catch(() => []),
-    getUserTopReleaseGroups(name, "week", 5).catch(() => []),
-    getUserTopRecordings(name, "week", 5).catch(() => []),
-  ]);
+const WEEK_SECONDS = 7 * 24 * 60 * 60;
 
+/**
+ * "On repeat this week": the last 7 days, counted from the cached
+ * listening history. ListenBrainz's own weekly stats are computed in
+ * daily batches and its "week" is the previous calendar week, so they
+ * could show nothing right after a day of listening.
+ */
+export async function WeeklyStatsSidebar() {
+  const { listens, status } = await getListenHistory();
   const t = await getTranslations("Weekly");
-  const hasAny =
-    artists.length > 0 || albums.length > 0 || tracks.length > 0;
-  if (!hasAny) {
+
+  if (listens.length === 0) {
     return (
       <div className="border-border/60 rounded-xl border p-4">
-        <p className="text-muted-foreground text-sm">
-          {t("noListensThisWeek")}
-        </p>
+        <HistoryStatusNote status={status} className="text-sm" />
+      </div>
+    );
+  }
+
+  const { artists, albums, tracks } = topsSince(
+    listens,
+    nowSeconds() - WEEK_SECONDS,
+    5,
+  );
+  if (artists.length === 0) {
+    return (
+      <div className="border-border/60 rounded-xl border p-4">
+        <p className="text-muted-foreground text-sm">{t("noListensThisWeek")}</p>
       </div>
     );
   }
@@ -231,7 +242,7 @@ export async function WeeklyStatsSidebar({ name }: { name: string }) {
         <section>
           <SectionHeader
             title={t("topArtists")}
-            href="/stats?range=week"
+            href="/stats?range=this_week"
             allLabel={t("seeAll")}
           />
           <ol className="space-y-2.5">
@@ -250,7 +261,7 @@ export async function WeeklyStatsSidebar({ name }: { name: string }) {
         <section>
           <SectionHeader
             title={t("topAlbums")}
-            href="/stats?range=week"
+            href="/stats?range=this_week"
             allLabel={t("seeAll")}
           />
           <ol className="space-y-2.5">
@@ -268,7 +279,7 @@ export async function WeeklyStatsSidebar({ name }: { name: string }) {
         <section>
           <SectionHeader
             title={t("topTracks")}
-            href="/stats?range=week"
+            href="/stats?range=this_week"
             allLabel={t("seeAll")}
           />
           <ol className="space-y-2.5">

@@ -281,7 +281,7 @@
     "topAlbums": "Top albums",
     "topTracks": "Top tracks",
     "seeAll": "all →",
-    "noListensThisWeek": "No listens recorded in the last week."
+    "noListensThisWeek": "No listens in the last 7 days."
   },
   "Embed": {
     "button": "Embed",
