@@ -1,112 +1,120 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin, type NextAuthConfig } from "next-auth";
+import Credentials from "next-auth/providers/credentials";
 import MusicBrainz from "@/lib/auth/musicbrainz";
-import { maybeRefreshMbToken } from "@/lib/mb-token-refresh";
 import { isOwnerName } from "@/lib/owner-name";
+import { ensureInstanceEnv, isSetByEnv, saveInstanceConfig } from "@/lib/instance-config";
+import { looksLikeLbToken } from "@/lib/instance-config-core";
+import { validateLbToken } from "@/lib/clients/listenbrainz";
+import { checkRateLimit } from "@/lib/rate-limit";
 
-export const { handlers, signIn, signOut, auth } = NextAuth({
-  providers: [
-    MusicBrainz({
-      clientId: process.env.AUTH_MUSICBRAINZ_ID,
-      clientSecret: process.env.AUTH_MUSICBRAINZ_SECRET,
-    }),
-  ],
-  callbacks: {
-    // Monochord has one account that can sign in: the owner. Anyone
-    // else is sent back to /login with an explanation instead of getting
-    // a session that could reach the write actions.
-    async signIn({ profile }) {
-      const name =
-        profile && "sub" in profile && typeof profile.sub === "string"
-          ? profile.sub
-          : null;
-      return isOwnerName(name) ? true : "/login?error=NotOwner";
-    },
-    async jwt({ token, profile, account }) {
-      if (profile && "sub" in profile && typeof profile.sub === "string") {
-        token.mbUsername = profile.sub;
-      }
-      // Initial sign-in / re-auth: stash the MB OAuth access token +
-      // refresh token + absolute expiry timestamp so we can refresh
-      // server-side instead of bouncing the user back through OAuth
-      // every hour. MB's tokens last ~3600s.
-      if (account) {
-        if (typeof account.access_token === "string") {
-          token.mbAccessToken = account.access_token;
-        }
-        if (typeof account.refresh_token === "string") {
-          token.mbRefreshToken = account.refresh_token;
-        }
-        if (typeof account.expires_at === "number") {
-          // Auth.js normalizes `expires_at` to unix seconds. Convert
-          // to ms here so all later comparisons are uniform.
-          token.mbAccessTokenExpiresAt = account.expires_at * 1000;
-        }
-        // MB's token endpoint doesn't echo back the granted scope in
-        // its JSON response, so `account.scope` is undefined for our
-        // provider. Fall back to the scope we REQUESTED at sign-in
-        // time — that's what the user just consented to in the OAuth
-        // bounce.
-        token.mbScope =
-          typeof account.scope === "string" ? account.scope : "profile tag";
-        // Clear any prior refresh-failure marker — a fresh sign-in
-        // means the refresh-loop guard from a previous expired token
-        // is no longer relevant.
-        delete token.mbRefreshError;
-        return token;
-      }
+/**
+ * Token sign-in failures. `code` ends up in the /login URL, so it names
+ * the kind of failure only, never the token.
+ */
+export class TokenSignInError extends CredentialsSignin {
+  constructor(code: "invalid" | "not_owner" | "unreachable" | "rate_limited") {
+    super();
+    this.code = code;
+  }
+}
 
-      // No `account` — request after sign-in. Refresh proactively
-      // if the access token is within the skew of expiring. Same
-      // helper the tag-vote route uses inline so both paths agree
-      // on when to refresh and what to do on failure.
-      const outcome = await maybeRefreshMbToken({
-        accessToken: token.mbAccessToken,
-        refreshToken: token.mbRefreshToken,
-        expiresAt: token.mbAccessTokenExpiresAt,
-      });
-      if (!outcome.ok) {
-        console.warn(
-          `[auth] MB refresh ${outcome.reason} for user=${token.mbUsername ?? "<unknown>"}`,
-        );
-        token.mbRefreshError = outcome.reason;
-        return token;
+/**
+ * Whether the MetaBrainz sign-in (MusicBrainz OAuth app) is configured.
+ * Environment only: the app's callback URL is tied to this instance's
+ * domain, so whoever deploys it registers the app. When it is set, the
+ * owner signs in with the MetaBrainz redirect; otherwise by pasting their
+ * ListenBrainz token.
+ */
+export function musicBrainzSignInEnabled(): boolean {
+  return !!(process.env.AUTH_MUSICBRAINZ_ID?.trim() && process.env.AUTH_MUSICBRAINZ_SECRET?.trim());
+}
+
+/**
+ * Token sign-in: ListenBrainz tells us whose token it is
+ * (`/1/validate-token`); any other account is refused. When
+ * `LISTENBRAINZ_TOKEN` doesn't pin the token, a newer valid one replaces
+ * the stored one, so a token regenerated on ListenBrainz keeps loves and
+ * deletions working.
+ */
+const listenBrainzToken = Credentials({
+  id: "listenbrainz",
+  name: "ListenBrainz",
+  credentials: { token: { type: "password" } },
+  async authorize(credentials, request) {
+    const token = typeof credentials?.token === "string" ? credentials.token.trim() : "";
+    if (!looksLikeLbToken(token)) throw new TokenSignInError("invalid");
+    const limit = await checkRateLimit("auth", request);
+    if (!limit.ok) throw new TokenSignInError("rate_limited");
+    const check = await validateLbToken(token);
+    if (check.status === "unreachable") throw new TokenSignInError("unreachable");
+    if (check.status === "invalid") throw new TokenSignInError("invalid");
+    if (!isOwnerName(check.userName, process.env.OWNER_USERNAME)) {
+      throw new TokenSignInError("not_owner");
+    }
+    if (!isSetByEnv("LISTENBRAINZ_TOKEN") && process.env.LISTENBRAINZ_TOKEN !== token) {
+      try {
+        saveInstanceConfig({ lbToken: token });
+      } catch (err) {
+        console.warn("[auth] couldn't store the new ListenBrainz token:", err);
       }
-      if (outcome.refreshed) {
-        token.mbAccessToken = outcome.snapshot.accessToken;
-        token.mbAccessTokenExpiresAt = outcome.snapshot.expiresAt;
-        if (outcome.snapshot.refreshToken) {
-          token.mbRefreshToken = outcome.snapshot.refreshToken;
-        }
-        delete token.mbRefreshError;
-      }
-      return token;
-    },
-    async session({ session, token }) {
-      if (typeof token.mbUsername === "string") {
-        session.user.mbUsername = token.mbUsername;
-      }
-      // Lets client islands decide whether to show owner-only controls.
-      // The server actions check again with requireOwner().
-      session.user.isOwner = isOwnerName(token.mbUsername);
-      // `mbScope` surfaces to the client so the UI can decide whether
-      // to render the vote affordance immediately or prompt re-auth on
-      // first vote click. The access token stays JWT-only — never
-      // leak it to the browser.
-      if (typeof token.mbScope === "string") {
-        session.user.mbScope = token.mbScope;
-      }
-      return session;
-    },
-  },
-  pages: {
-    signIn: "/login",
-    // Route Auth.js errors back to /login (as /login?error=<code>) so the
-    // user lands on a friendly, branded page with the retry button right
-    // there — instead of Auth.js's raw "There is a problem with the server
-    // configuration" default. The login page reads `?error` and explains
-    // it. The most common code here is `Configuration`, which for this
-    // deployed app is almost always a transient failure reaching
-    // MusicBrainz's OAuth endpoint (token exchange), NOT a real misconfig.
-    error: "/login",
+    }
+    return { id: check.userName, name: check.userName };
   },
 });
+
+function authConfig(): NextAuthConfig {
+  // Fills AUTH_SECRET and the owner from DATA_DIR/instance.json when the
+  // environment doesn't set them (the secret is generated on first run).
+  ensureInstanceEnv();
+  return {
+    secret: process.env.AUTH_SECRET,
+    // Always behind a reverse proxy (Docker): trust its Host header.
+    trustHost: true,
+    providers: musicBrainzSignInEnabled()
+      ? [
+          MusicBrainz({
+            clientId: process.env.AUTH_MUSICBRAINZ_ID,
+            clientSecret: process.env.AUTH_MUSICBRAINZ_SECRET,
+          }),
+        ]
+      : [listenBrainzToken],
+    callbacks: {
+      async signIn({ account, profile }) {
+        // The token provider already checked the owner in authorize().
+        if (account?.provider === "listenbrainz") return true;
+        const name =
+          profile && "sub" in profile && typeof profile.sub === "string"
+            ? profile.sub.trim()
+            : null;
+        // MetaBrainz sign-in needs OWNER_USERNAME (the setup wizard
+        // insists on it): MusicBrainz can't tell us who created the OAuth
+        // app, so the environment names the one account allowed in.
+        return isOwnerName(name, process.env.OWNER_USERNAME) ? true : "/login?error=NotOwner";
+      },
+      async jwt({ token, user, profile }) {
+        if (profile && "sub" in profile && typeof profile.sub === "string") {
+          token.mbUsername = profile.sub;
+        } else if (user?.name) {
+          token.mbUsername = user.name;
+        }
+        return token;
+      },
+      async session({ session, token }) {
+        if (typeof token.mbUsername === "string") {
+          session.user.mbUsername = token.mbUsername;
+        }
+        // Lets client islands decide whether to show owner-only controls.
+        // The server actions check again with requireOwner().
+        session.user.isOwner = isOwnerName(token.mbUsername, process.env.OWNER_USERNAME);
+        return session;
+      },
+    },
+    pages: {
+      signIn: "/login",
+      // Auth.js errors land on /login?error=<code>, which explains them.
+      error: "/login",
+    },
+  };
+}
+
+export const { handlers, signIn, signOut, auth } = NextAuth(() => authConfig());

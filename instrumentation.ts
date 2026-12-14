@@ -6,6 +6,10 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   if (process.env.NEXT_PHASE === "phase-production-build") return;
+  // Load the setup wizard's settings (DATA_DIR/instance.json) into
+  // process.env before anything reads them.
+  const { ensureInstanceEnv } = await import("./lib/instance-config");
+  ensureInstanceEnv();
   const { startHistorySync } = await import("./lib/listen-history");
   startHistorySync();
 }

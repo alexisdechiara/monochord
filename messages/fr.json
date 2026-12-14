@@ -181,19 +181,28 @@
   },
   "Login": {
     "title": "Se connecter",
-    "metaDescription": "Connexion avec un compte MusicBrainz.",
-    "intro": "Connecte-toi avec le compte MusicBrainz propriétaire de ce tableau de bord. Les visiteurs n’ont pas besoin de se connecter pour consulter.",
-    "continue": "Continuer avec MusicBrainz",
-    "retry": "Réessayer avec MusicBrainz",
+    "metaDescription": "Connexion du propriétaire de ce tableau de bord.",
+    "intro": "Seul le propriétaire de ce tableau de bord peut se connecter. Les visiteurs n’ont pas besoin de compte pour consulter.",
     "back": "← Retour à l’accueil",
-    "deniedTitle": "Connexion non autorisée",
-    "deniedBody": "La connexion a été annulée, ou l’accès n’a pas été accordé sur MusicBrainz. Réessaie et accepte l’accès.",
-    "expiredTitle": "Ce lien de connexion a expiré",
-    "expiredBody": "Le lien de connexion a expiré ou a déjà servi. Recommence ci-dessous.",
     "failedTitle": "Connexion impossible",
     "failedBody": "MusicBrainz n’a pas pu être joint pour terminer la connexion. C’est souvent passager. Réessaie dans un instant.",
     "notOwnerTitle": "Ce tableau de bord appartient à quelqu’un d’autre",
-    "notOwnerBody": "Seul le compte MusicBrainz propriétaire de ce tableau de bord peut se connecter. Tu peux continuer à le consulter sans compte."
+    "tokenLabel": "Token ListenBrainz",
+    "tokenHelp": "Il se trouve dans <link>tes réglages ListenBrainz</link>.",
+    "tokenSubmit": "Se connecter",
+    "or": "ou",
+    "tokenInvalidTitle": "Token refusé",
+    "tokenInvalidBody": "ListenBrainz ne reconnaît pas ce token. Copie-le à nouveau depuis tes réglages ListenBrainz.",
+    "tokenNotOwnerBody": "Ce token appartient à un autre compte ListenBrainz que celui du propriétaire.",
+    "unreachableTitle": "ListenBrainz ne répond pas",
+    "unreachableBody": "Impossible de vérifier le token pour le moment. Réessaie dans un instant.",
+    "rateLimitedTitle": "Trop d’essais",
+    "rateLimitedBody": "Patiente une minute avant de réessayer.",
+    "continue": "Se connecter avec MetaBrainz",
+    "retry": "Réessayer avec MetaBrainz",
+    "deniedTitle": "Connexion non autorisée",
+    "deniedBody": "La connexion a été annulée, ou l’accès n’a pas été accordé sur MetaBrainz. Réessaie et accepte l’accès.",
+    "notOwnerBody": "Seul le compte propriétaire de ce tableau de bord peut se connecter. Tu peux continuer à le consulter sans compte."
   },
   "Common": {
     "loading": "Chargement…",
@@ -378,5 +387,73 @@
     "listensCount": "{count, plural, one {# écoute} other {# écoutes}}",
     "listensLabel": "Écoutes",
     "recentAll": "Tout l’historique"
+  },
+  "Setup": {
+    "metaTitle": "Installation",
+    "eyebrow": "Installation",
+    "stepsLabel": "Étapes de l’installation",
+    "steps": {
+      "account": "Compte",
+      "token": "Token",
+      "preferences": "Préférences",
+      "done": "Terminé"
+    },
+    "stepOf": "Étape {current} sur {total}",
+    "account": {
+      "title": "Bienvenue sur Monochord",
+      "intro": "Ce tableau de bord n’a pas encore de propriétaire. Le premier compte ListenBrainz qui termine l’installation le devient, et lui seul pourra ensuite se connecter.",
+      "tokenLabel": "Token ListenBrainz",
+      "tokenHelp": "Il se trouve dans <link>tes réglages ListenBrainz</link>. Il permet aussi les coups de cœur et la suppression d’écoutes, et reste sur ce serveur.",
+      "verify": "Vérifier",
+      "verifying": "Vérification…",
+      "verified": "Compte ListenBrainz : {name}",
+      "introOwner": "Ce tableau de bord est réservé au compte {name}. Colle son token ListenBrainz pour terminer l’installation."
+    },
+    "preferences": {
+      "title": "Tes préférences",
+      "intro": "Tout est modifiable plus tard. Laisse vide pour garder la valeur par défaut.",
+      "timezoneLabel": "Fuseau horaire",
+      "timezoneHelp": "Sert à ranger tes écoutes par jour, mois et heure.",
+      "localeLabel": "Langue par défaut",
+      "localeHelp": "Utilisée quand la langue du navigateur d’un visiteur n’est pas disponible.",
+      "fanartLabel": "Clé fanart.tv (facultatif)",
+      "fanartHelp": "Trouve plus de photos d’artistes et de pochettes. Clé gratuite sur <link>fanart.tv</link>.",
+      "fromEnv": "Défini par la variable d’environnement {name}"
+    },
+    "done": {
+      "title": "C’est prêt",
+      "intro": "Monochord est installé pour {name}. Tu es connecté, et ton historique d’écoutes commence à se télécharger en arrière-plan : les chiffres se rempliront au fil des minutes.",
+      "cta": "Voir mon tableau de bord"
+    },
+    "back": "Retour",
+    "next": "Continuer",
+    "finish": "Terminer l’installation",
+    "finishing": "Installation…",
+    "errors": {
+      "alreadyConfigured": "Cette instance vient d’être installée par quelqu’un d’autre.",
+      "tokenFormat": "Ce n’est pas un token ListenBrainz : il ressemble à 8a1b2c3d-…, avec des tirets.",
+      "tokenInvalid": "ListenBrainz ne reconnaît pas ce token. Vérifie-le dans tes réglages ListenBrainz.",
+      "unreachable": "ListenBrainz ne répond pas pour le moment. Réessaie dans un instant.",
+      "rateLimited": "Trop d’essais d’affilée. Patiente une minute.",
+      "badTimezone": "Ce fuseau horaire est inconnu.",
+      "badLocale": "Cette langue n’est pas disponible.",
+      "badFanartKey": "Cette clé fanart.tv n’a pas le bon format.",
+      "saveFailed": "Impossible d’enregistrer la configuration sur le serveur. Vérifie que le dossier de données est accessible en écriture.",
+      "signInFailed": "L’installation est faite, mais la connexion a échoué. Connecte-toi avec ton token.",
+      "tokenNotOwner": "Ce token appartient à un autre compte ListenBrainz que le tien."
+    },
+    "accountMb": {
+      "intro": "Ce tableau de bord n’a pas encore été installé. Connecte-toi avec le compte MetaBrainz du propriétaire pour commencer.",
+      "button": "Se connecter avec MetaBrainz"
+    },
+    "token": {
+      "title": "Token ListenBrainz (facultatif)",
+      "intro": "Connecté en tant que {name}. Le token permet les coups de cœur et la suppression d’écoutes depuis Monochord. Tu peux l’ajouter maintenant ou plus tard.",
+      "skip": "Passer"
+    },
+    "missingOwner": {
+      "title": "Il manque OWNER_USERNAME",
+      "body": "La connexion MetaBrainz est configurée (<code>AUTH_MUSICBRAINZ_ID</code> et <code>AUTH_MUSICBRAINZ_SECRET</code>), mais MusicBrainz ne peut pas dire qui a créé l’application. Ajoute ton nom d’utilisateur dans la variable d’environnement <code>OWNER_USERNAME</code>, redémarre le conteneur, et seul ce compte pourra terminer l’installation."
+    }
   }
 }

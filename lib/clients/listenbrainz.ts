@@ -1008,3 +1008,36 @@ export async function deleteListen(
     listened_at: listenedAt,
   });
 }
+
+const ValidateTokenSchema = z.object({
+  valid: z.boolean(),
+  user_name: z.string().optional(),
+});
+
+export type LbTokenCheck =
+  | { status: "valid"; userName: string }
+  | { status: "invalid" }
+  | { status: "unreachable" };
+
+/**
+ * Ask ListenBrainz who a user token belongs to (`GET /1/validate-token`).
+ * Used by the token sign-in and the setup wizard. Never cached, never
+ * logged; "unreachable" covers timeouts and 5xx so the UI can tell
+ * "wrong token" from "ListenBrainz is down".
+ */
+export async function validateLbToken(token: string): Promise<LbTokenCheck> {
+  try {
+    const res = await fetchWithTimeout(`${LB_BASE}/validate-token`, {
+      headers: { Authorization: `Token ${token}` },
+      cache: "no-store",
+    });
+    if (res.status === 400 || res.status === 401) return { status: "invalid" };
+    if (!res.ok) return { status: "unreachable" };
+    const parsed = ValidateTokenSchema.safeParse(await res.json());
+    if (!parsed.success) return { status: "unreachable" };
+    const name = parsed.data.user_name?.trim();
+    return parsed.data.valid && name ? { status: "valid", userName: name } : { status: "invalid" };
+  } catch {
+    return { status: "unreachable" };
+  }
+}
