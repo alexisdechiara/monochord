@@ -6,8 +6,11 @@ import { useTranslations } from "next-intl";
 export function ScrobbleList({
   listens,
   renderTrailing,
+  bare = false,
 }: {
   listens: Listen[];
+  /** No outer border: the list sits inside a card. */
+  bare?: boolean;
   /**
    * Optional per-row trailing slot — given the row's listen, return
    * the node rendered at the right edge after the relative time.
@@ -25,7 +28,7 @@ export function ScrobbleList({
     );
   }
   return (
-    <ul className="border-border/60 divide-border/60 divide-y rounded-xl border px-4">
+    <ul className={bare ? "divide-border/60 divide-y" : "border-border/60 divide-border/60 divide-y rounded-xl border px-4"}>
       {listens.map((listen, i) => (
         <ScrobbleRow
           key={`${listen.listened_at}-${i}`}

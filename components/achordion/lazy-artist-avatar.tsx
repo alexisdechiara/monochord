@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { dicebearShapesUrl } from "@/lib/dicebear-shapes";
+import { artistColor, artistInitial } from "@/lib/artist-color";
 import { cn } from "@/lib/utils";
 
 /**
@@ -55,19 +55,18 @@ export function LazyArtistAvatar({
       canceled = true;
     };
   }, [mbid, name, width]);
-  const initial = name.slice(0, 1).toUpperCase();
-  // AvatarImage's `src` falls through to AvatarFallback when the URL
-  // 404s. We paint the resolved image (Wikidata/fanart) when we have it,
-  // else a DiceBear shape — seeded by MBID when known (stable, matches
-  // the server <ArtistAvatar> + OG image) and by name otherwise so a
-  // mbid-less artist still gets a deterministic avatar, not a blank.
-  // The initial letter stays as the absolute last-resort.
-  const src = imageUrl ?? dicebearShapesUrl(mbid || name);
+  // Until (or unless) a photo resolves, the fallback is a tile in the
+  // artist's own colour with their initial: the same colour the artist
+  // gets in every bar and chart.
+  const color = artistColor({ mbid, name });
   return (
     <Avatar className={cn("size-10 shrink-0", className)}>
-      <AvatarImage src={src} alt={name} />
-      <AvatarFallback className={cn("text-xs", fallbackClassName)}>
-        {initial}
+      {imageUrl && <AvatarImage src={imageUrl} alt={name} />}
+      <AvatarFallback
+        className={cn("text-xs font-semibold", fallbackClassName)}
+        style={{ backgroundColor: color.bg, color: color.ink }}
+      >
+        <span aria-hidden>{artistInitial(name)}</span>
       </AvatarFallback>
     </Avatar>
   );

@@ -6,7 +6,8 @@ import {
 } from "@/lib/clients/musicbrainz";
 import { getArtistImageFromWikidata } from "@/lib/clients/wikidata";
 import { getArtistImageFromFanart } from "@/lib/clients/fanart";
-import { dicebearShapesUrl } from "@/lib/dicebear-shapes";
+import { cn } from "@/lib/utils";
+import { artistColor, artistInitial } from "@/lib/artist-color";
 
 interface ArtistAvatarProps {
   /** Artist MBID — drives the Wikidata/fanart lookup and the DiceBear
@@ -113,12 +114,16 @@ export async function ArtistAvatar({
   const { url } = mbid
     ? await resolveArtistImage(mbid, artist, width)
     : { url: null };
-  const src = url ?? dicebearShapesUrl(mbid || name);
-  const initial = name.slice(0, 1).toUpperCase();
+  const color = artistColor({ mbid, name });
   return (
     <Avatar className={className}>
-      <AvatarImage src={src} alt={name} />
-      <AvatarFallback className={fallbackClassName}>{initial}</AvatarFallback>
+      {url && <AvatarImage src={url} alt={name} />}
+      <AvatarFallback
+        className={cn("font-semibold", fallbackClassName)}
+        style={{ backgroundColor: color.bg, color: color.ink }}
+      >
+        <span aria-hidden>{artistInitial(name)}</span>
+      </AvatarFallback>
     </Avatar>
   );
 }

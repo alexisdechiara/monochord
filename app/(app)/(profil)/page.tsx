@@ -1,93 +1,244 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getRecentListens } from "@/lib/clients/listenbrainz";
+import { ArrowRight } from "lucide-react";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { getRecentListens, type Listen } from "@/lib/clients/listenbrainz";
+import { getListenHistory } from "@/lib/listen-history";
+import { getGenreActivityStat } from "@/lib/lb-stats";
+import { loadLoves } from "@/lib/loves";
+import { overviewStats, makeLocalizer, type OverviewStats } from "@/lib/overview-stats";
+import { nowSeconds } from "@/lib/listen-aggregate";
+import { displayTimeZone } from "@/lib/display-timezone";
+import { ownerUsername } from "@/lib/owner-name";
+import { statFromError, statOk } from "@/lib/stat-result";
 import { LiveScrobbleList } from "@/components/achordion/live-scrobble-list";
 import { PageShell } from "@/components/achordion/page-shell";
-import { EmptyState } from "@/components/achordion/empty-state";
-import {
-  WeeklyStatsSidebar,
-  WeeklyStatsSidebarSkeleton,
-} from "@/components/achordion/weekly-stats-sidebar";
-import { listenBrainzErrorKey } from "@/lib/upstream-error";
-import { ownerUsername } from "@/lib/owner-name";
+import { StatState } from "@/components/achordion/stat-state";
+import { HistoryStatusNote } from "@/components/achordion/history-status";
+import { TopArtistsList } from "@/components/achordion/top-artists-list";
+import { CardNotice, OverviewCard } from "@/components/achordion/overview/overview-card";
+import { KpiRow } from "@/components/achordion/overview/kpi-row";
+import { YearCalendar } from "@/components/achordion/overview/year-calendar";
+import { MonthlyListensChart } from "@/components/achordion/overview/monthly-listens-chart";
+import { HourClock } from "@/components/achordion/overview/hour-clock";
+import { GenreBar } from "@/components/achordion/overview/genre-bar";
+import { TopAlbumsBars } from "@/components/achordion/overview/top-albums-bars";
+import { LatestLoves } from "@/components/achordion/overview/latest-loves";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getTranslations } from "next-intl/server";
 
-async function RecentListensSection({ name }: { name: string }) {
-  const t = await getTranslations();
-  let listens: Awaited<ReturnType<typeof getRecentListens>> | null = null;
-  let errorMessage = t("Listens.retry");
-  try {
-    // Ask for more than shown: duplicate submissions are filtered out.
-    listens = (await getRecentListens(name, { count: 20 })).slice(0, 10);
-  } catch (err) {
-    errorMessage = (await getTranslations("Errors"))(listenBrainzErrorKey(err));
-  }
-  if (!listens) {
-    return (
-      <EmptyState
-        title={t("Profile.listenBrainzDown")}
-        description={errorMessage}
-      />
-    );
-  }
-  return (
-    <>
-      <LiveScrobbleList username={name} initialListens={listens} />
-      {listens.length > 0 && (
-        <div className="mt-6 text-center">
-          <Link
-            href="/listens"
-            className="text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline"
-          >
-            {t("Profile.seeAllHistory")}
-          </Link>
-        </div>
-      )}
-    </>
-  );
-}
+const RECENT_COUNT = 8;
+const LOVES_COUNT = 8;
 
-function ScrobbleListSkeleton() {
+function ListSkeleton({ rows = RECENT_COUNT }: { rows?: number }) {
   return (
-    <ul className="border-border/60 divide-border/60 divide-y rounded-xl border px-4">
-      {Array.from({ length: 10 }).map((_, i) => (
-        <li key={i} className="flex items-center gap-3 py-3">
-          <Skeleton className="size-12 rounded-md" />
-          <div className="flex-1 space-y-2">
+    <ul className="space-y-3" aria-hidden>
+      {Array.from({ length: rows }).map((_, i) => (
+        <li key={i} className="flex items-center gap-3">
+          <Skeleton className="size-10 rounded-md" />
+          <div className="flex-1 space-y-1.5">
             <Skeleton className="h-3.5 w-2/3" />
-            <Skeleton className="h-3 w-1/2" />
+            <Skeleton className="h-3 w-1/3" />
           </div>
-          <Skeleton className="h-3 w-12" />
         </li>
       ))}
     </ul>
   );
 }
 
-export default async function OverviewPage() {
-  const name = ownerUsername();
-  const t = await getTranslations("Profile");
+function SeeAll({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <PageShell className="pt-8">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="min-w-0">
-          <h2 className="mb-4 text-sm font-semibold tracking-wide uppercase">
-            {t("recentListens")}
-          </h2>
-          <Suspense fallback={<ScrobbleListSkeleton />}>
-            <RecentListensSection name={name} />
+    <Link
+      href={href}
+      className="text-muted-foreground hover:text-foreground mt-3 inline-flex min-h-11 items-center gap-1 self-start text-sm underline-offset-4 hover:underline"
+    >
+      {children}
+      <ArrowRight className="size-3.5" aria-hidden />
+    </Link>
+  );
+}
+
+async function RecentListens({ name }: { name: string }) {
+  const t = await getTranslations("Overview");
+  // Ask for more than shown: duplicate submissions are filtered out.
+  const result = await getRecentListens(name, { count: 20 }).then(
+    (listens) => statOk(listens.slice(0, RECENT_COUNT), null, () => false),
+    (err: unknown) => statFromError<Listen[]>(err),
+  );
+  return (
+    <StatState result={result} showFreshness={false}>
+      {(listens) => (
+        <>
+          <LiveScrobbleList username={name} initialListens={listens} limit={RECENT_COUNT} bare />
+          {listens.length > 0 && <SeeAll href="/listens">{t("recentAll")}</SeeAll>}
+        </>
+      )}
+    </StatState>
+  );
+}
+
+async function LatestLovesCard({ name }: { name: string }) {
+  const t = await getTranslations("Overview");
+  const result = await loadLoves(name, LOVES_COUNT).then(
+    (loves) => statOk(loves, null, () => false),
+    (err: unknown) => statFromError<Awaited<ReturnType<typeof loadLoves>>>(err),
+  );
+  const total = result.status === "ok" ? result.data.total : null;
+  return (
+    <OverviewCard
+      id="loves"
+      title={t("lovesTitle")}
+      subtitle={total !== null ? t("lovesSubtitle", { count: total }) : undefined}
+    >
+      <StatState result={result} showFreshness={false}>
+        {({ tracks, total }) => (
+          <>
+            <LatestLoves tracks={tracks.slice(0, LOVES_COUNT)} />
+            {total > 0 && <SeeAll href="/loves">{t("lovesAll", { count: total })}</SeeAll>}
+          </>
+        )}
+      </StatState>
+    </OverviewCard>
+  );
+}
+
+async function GenresCard({ name }: { name: string }) {
+  const t = await getTranslations("Overview");
+  const result = await getGenreActivityStat(name, "this_year");
+  return (
+    <OverviewCard id="genres" title={t("genresTitle")} subtitle={t("genresSubtitle")}>
+      <StatState result={result}>{(entries) => <GenreBar entries={entries} />}</StatState>
+    </OverviewCard>
+  );
+}
+
+/** Everything computed from the cached history, in one pass. */
+async function HistoryCards() {
+  const [{ listens, status }, t, format] = await Promise.all([
+    getListenHistory(),
+    getTranslations("Overview"),
+    getFormatter(),
+  ]);
+  const now = nowSeconds();
+  const tz = displayTimeZone();
+  const local = makeLocalizer(tz)(now);
+  const stats: OverviewStats = overviewStats(listens, now, tz);
+  const empty = status.state === "empty" || listens.length === 0;
+  const notice = <CardNotice>{t("historyEmptyCard")}</CardNotice>;
+
+  const monthLabel = (y: number, m: number) =>
+    format.dateTime(new Date(Date.UTC(y, m - 1, 15)), { month: "long", year: "numeric", timeZone: "UTC" });
+  const first = stats.months[0];
+  const last = stats.months[stats.months.length - 1];
+  const record = stats.recordMonth;
+  const monthsSummary = t("monthsSummary", {
+    from: monthLabel(first.year, first.month),
+    to: monthLabel(last.year, last.month),
+    values: stats.months.map((m) => format.number(m.count)).join(", "),
+    record: record ? monthLabel(record.year, record.month) : "—",
+    recordCount: record?.count ?? 0,
+  });
+  const cal = stats.calendar;
+  const biggest = cal.biggestDay
+    ? t("calendarBiggest", {
+        date: format.dateTime(new Date(`${cal.biggestDay.date}T12:00:00Z`), {
+          day: "numeric",
+          month: "short",
+          timeZone: "UTC",
+        }),
+        count: cal.biggestDay.count,
+      })
+    : null;
+
+  return (
+    <>
+      {empty ? (
+        <HistoryStatusNote status={status} />
+      ) : (
+        <>
+          <KpiRow stats={stats} currentMonth={{ year: local.y, month: local.m }} />
+          {status.state !== "ready" && <HistoryStatusNote status={status} className="-mt-2" />}
+        </>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <OverviewCard id="recent" title={t("recentTitle")} subtitle={t("recentSubtitle")}>
+          <Suspense fallback={<ListSkeleton />}>
+            <RecentListens name={ownerUsername()} />
           </Suspense>
-        </div>
-        <aside className="space-y-4">
-          <h2 className="text-sm font-semibold tracking-wide uppercase">
-            {t("onRepeat")}
-          </h2>
-          <Suspense fallback={<WeeklyStatsSidebarSkeleton />}>
-            <WeeklyStatsSidebar />
-          </Suspense>
-        </aside>
+        </OverviewCard>
+        <Suspense
+          fallback={
+            <OverviewCard id="loves" title={t("lovesTitle")}>
+              <ListSkeleton rows={LOVES_COUNT} />
+            </OverviewCard>
+          }
+        >
+          <LatestLovesCard name={ownerUsername()} />
+        </Suspense>
       </div>
+
+      <OverviewCard
+        id="calendar"
+        title={t("calendarTitle")}
+        subtitle={
+          empty
+            ? undefined
+            : [t("calendarSubtitle", { streak: cal.longestStreak, active: cal.activeDays }), biggest]
+                .filter(Boolean)
+                .join(" · ")
+        }
+      >
+        {empty ? (
+          notice
+        ) : (
+          <YearCalendar
+            days={cal.days}
+            summary={t("calendarSummary", { active: cal.activeDays, streak: cal.longestStreak })}
+          />
+        )}
+      </OverviewCard>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <OverviewCard
+          id="months"
+          title={t("monthsTitle")}
+          subtitle={t("monthsSubtitle", {
+            from: monthLabel(first.year, first.month),
+            to: monthLabel(last.year, last.month),
+          })}
+        >
+          {empty ? notice : <MonthlyListensChart months={stats.months} summary={monthsSummary} />}
+        </OverviewCard>
+        <OverviewCard id="hours" title={t("hoursTitle")} subtitle={t("hoursSubtitle")}>
+          {empty ? notice : <HourClock hours={stats.hours} />}
+        </OverviewCard>
+        <Suspense
+          fallback={
+            <OverviewCard id="genres" title={t("genresTitle")} subtitle={t("genresSubtitle")}>
+              <Skeleton className="h-24 w-full" />
+            </OverviewCard>
+          }
+        >
+          <GenresCard name={ownerUsername()} />
+        </Suspense>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <OverviewCard id="top-artists" title={t("topArtistsTitle")} subtitle={t("last12Months")}>
+          {empty ? notice : <TopArtistsList artists={stats.topArtists} bare />}
+        </OverviewCard>
+        <OverviewCard id="top-albums" title={t("topAlbumsTitle")} subtitle={t("last12Months")}>
+          {empty ? notice : <TopAlbumsBars albums={stats.topAlbums} />}
+        </OverviewCard>
+      </div>
+    </>
+  );
+}
+
+export default function OverviewPage() {
+  return (
+    <PageShell className="space-y-4 pt-8">
+      <HistoryCards />
     </PageShell>
   );
 }

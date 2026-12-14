@@ -42,9 +42,14 @@ const INTERACTION_POLL_COOLDOWN_MS = 8_000;
 export function LiveScrobbleList({
   username,
   initialListens,
+  limit,
+  bare,
 }: {
   username: string;
   initialListens: Listen[];
+  /** Show at most this many rows (the poll route returns more). */
+  limit?: number;
+  bare?: boolean;
 }) {
   const [listens, setListens] = useState<Listen[]>(initialListens);
   const latestTsRef = useRef<number | null>(initialListens[0]?.listened_at ?? null);
@@ -79,7 +84,7 @@ export function LiveScrobbleList({
         if (canceled) return;
         if (data.latestTs !== latestTsRef.current) {
           latestTsRef.current = data.latestTs;
-          setListens(data.listens);
+          setListens(limit ? data.listens.slice(0, limit) : data.listens);
         }
       } catch {
         // Network blip — try again next tick.
@@ -133,10 +138,10 @@ export function LiveScrobbleList({
       document.removeEventListener("pointerdown", onInteraction);
       document.removeEventListener("keydown", onInteraction);
     };
-  }, [username]);
+  }, [username, limit]);
 
   return (
-    <ScrobbleList
+    <ScrobbleList bare={bare}
       listens={listens}
       renderTrailing={(listen) => {
         if (!viewer) return null;

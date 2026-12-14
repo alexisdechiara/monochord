@@ -882,23 +882,37 @@ export async function getUserFeedback(
   userName: string,
   opts: { score?: 1 | -1; count?: number; offset?: number } = {},
 ): Promise<FeedbackItem[]> {
+  try {
+    return (await getUserFeedbackPage(userName, opts)).feedback;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Same as `getUserFeedback`, with the total count, and throwing on
+ * failure so callers can tell "no loves" from "ListenBrainz is down".
+ */
+export async function getUserFeedbackPage(
+  userName: string,
+  opts: { score?: 1 | -1; count?: number; offset?: number } = {},
+): Promise<{ feedback: FeedbackItem[]; total: number }> {
   const params = new URLSearchParams();
   params.set("score", String(opts.score ?? 1));
   params.set("count", String(opts.count ?? 50));
   if (opts.offset) params.set("offset", String(opts.offset));
-  try {
-    const result = await lbFetch(
-      `/feedback/user/${encodeURIComponent(userName)}/get-feedback?${params}`,
-      FeedbackResponseSchema,
-      {
-        revalidate: 60 * 5,
-        tags: [`lb:user:${userName}:feedback`, cacheTagsLB.user(userName)],
-      },
-    );
-    return result.feedback;
-  } catch {
-    return [];
-  }
+  const result = await lbFetch(
+    `/feedback/user/${encodeURIComponent(userName)}/get-feedback?${params}`,
+    FeedbackResponseSchema,
+    {
+      revalidate: 60 * 5,
+      tags: [`lb:user:${userName}:feedback`, cacheTagsLB.user(userName)],
+    },
+  );
+  return {
+    feedback: result.feedback,
+    total: result.total_count ?? result.feedback.length,
+  };
 }
 
 /**
