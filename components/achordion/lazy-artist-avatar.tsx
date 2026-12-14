@@ -38,7 +38,7 @@ export function LazyArtistAvatar({
     // row can still reach the MBID-keyed Wikidata/fanart chain. Both are the
     // same quoted search the name-link's /artist/lookup uses. See #106.
     const query = mbid
-      ? `mbid=${encodeURIComponent(mbid)}&width=${width}`
+      ? `mbid=${encodeURIComponent(mbid)}&name=${encodeURIComponent(name)}&width=${width}`
       : name
         ? `name=${encodeURIComponent(name)}&width=${width}`
         : null;
