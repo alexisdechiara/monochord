@@ -7,7 +7,10 @@ export function ScrobbleList({
   listens,
   renderTrailing,
   bare = false,
+  clockTimeZone,
 }: {
+  /** Rows show the hour in this zone instead of a relative time. */
+  clockTimeZone?: string;
   listens: Listen[];
   /** No outer border: the list sits inside a card. */
   bare?: boolean;
@@ -33,6 +36,7 @@ export function ScrobbleList({
         <ScrobbleRow
           key={`${listen.listened_at}-${i}`}
           listen={listen}
+          clockTimeZone={clockTimeZone}
           trailing={renderTrailing?.(listen, i)}
         />
       ))}

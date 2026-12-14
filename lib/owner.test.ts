@@ -24,3 +24,9 @@ test("the server token is only handed out to the owner", () => {
   assert.equal(selectLbToken({ viewerIsOwner: true, serverToken: "  " }), null);
   assert.equal(selectLbToken({ viewerIsOwner: true, serverToken: undefined }), null);
 });
+
+test("an instance without an owner has no owner at all", () => {
+  assert.equal(isOwnerName("alice", ""), false);
+  assert.equal(isOwnerName("alice", null), false);
+  assert.deepEqual(checkOwner("alice", ""), { ok: false, error: "notOwner" });
+});

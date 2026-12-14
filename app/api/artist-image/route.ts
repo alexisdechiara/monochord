@@ -1,8 +1,11 @@
-import { resolveArtistImage } from "@/components/achordion/artist-avatar";
+import {
+  cachedArtistImageByName,
+  resolveArtistImage,
+} from "@/components/achordion/artist-avatar";
 import { resolveArtistMbidByName } from "@/lib/clients/musicbrainz";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getDeezerArtistPicture } from "@/lib/clients/deezer";
-import { cachedLookup, nameKey } from "@/lib/lookup-cache";
+import { parseMbid, parseName, snapImageWidth } from "@/lib/request-params";
 
 // Browser cache: 1h fresh, 24h stale-while-revalidate. Artist images
 // change rarely; a stale response in flight is fine.
@@ -35,31 +38,39 @@ export async function GET(request: Request) {
   }
 
   const url = new URL(request.url);
-  const mbid = url.searchParams.get("mbid")?.trim() ?? "";
-  const name = url.searchParams.get("name")?.trim() ?? "";
-  const widthRaw = url.searchParams.get("width");
-  const width = widthRaw ? parseInt(widthRaw, 10) : 128;
-  if (!mbid && !name) return Response.json({ url: null }, { status: 400 });
+  // Validate before anything reaches the MusicBrainz queue or the disk
+  // cache: a malformed MBID, a huge name or an odd width would each cost
+  // an upstream call and a cache entry.
+  const mbidRaw = url.searchParams.get("mbid")?.trim() ?? "";
+  const mbid = mbidRaw ? parseMbid(mbidRaw) : "";
+  const name = parseName(url.searchParams.get("name"));
+  if (mbid === null || name === null || (!mbid && !name)) {
+    return Response.json({ url: null }, { status: 400, headers: NO_STORE });
+  }
+  const size = snapImageWidth(url.searchParams.get("width"));
 
   try {
-    const size = Number.isFinite(width) ? width : 128;
-    // "v2": earlier entries held non-standard Wikimedia widths.
-    const key = mbid
-      ? `v2:mbid:${mbid}:${size}`
-      : `v2:name:${nameKey(name)}:${size}`;
-    const imageUrl = await cachedLookup("artist-images.json", key, async () => {
-      if (mbid) {
-        return (await resolveArtistImage(mbid, undefined, size, name)).url;
+    let imageUrl: string | null = null;
+    if (mbid) {
+      // Same cached resolution as the artist page and its share card.
+      imageUrl = (await resolveArtistImage(mbid, undefined, size, name)).url;
+    } else {
+      // Name only (a ListenBrainz row that never mapped to an MBID): reuse
+      // a photo already found for this name, then Deezer (no MusicBrainz
+      // call), then resolve the name to an MBID. See #106.
+      const known = await cachedArtistImageByName(name);
+      if (known !== undefined) imageUrl = known;
+      else {
+        imageUrl =
+          (await getDeezerArtistPicture(name)) ??
+          (await (async () => {
+            const resolvedMbid = await resolveArtistMbidByName(name);
+            return resolvedMbid
+              ? (await resolveArtistImage(resolvedMbid, undefined, size, name)).url
+              : null;
+          })());
       }
-      // Name only (a ListenBrainz row that never mapped to an MBID): try
-      // Deezer first, which needs no MusicBrainz call, then resolve the
-      // name to an MBID for Wikidata / fanart.tv. See #106.
-      const dz = await getDeezerArtistPicture(name);
-      if (dz) return dz;
-      const resolvedMbid = await resolveArtistMbidByName(name);
-      if (!resolvedMbid) return null;
-      return (await resolveArtistImage(resolvedMbid, undefined, size, name)).url;
-    });
+    }
     // Don't let the browser hold on to a miss: it may come from a busy
     // upstream, and the server-side cache already absorbs repeat lookups.
     return Response.json(

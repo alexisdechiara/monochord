@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { loadLoves } from "@/lib/loves";
+import { loadAllLoves, type LovedTrack } from "@/lib/loves";
+import { groupLovesByArtist, mostLovedArtists, parseShow } from "@/lib/loves-stats";
+import { artistColor, artistInitial } from "@/lib/artist-color";
+import { FilterPills } from "@/components/achordion/filter-pills";
+import { OverviewCard } from "@/components/achordion/overview/overview-card";
+import { useFormatter } from "next-intl";
 import { listenBrainzErrorKey } from "@/lib/upstream-error";
 import { EmptyState } from "@/components/achordion/empty-state";
 import { CoverArt } from "@/components/achordion/cover-art";
@@ -15,122 +20,210 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ownerUsername } from "@/lib/owner-name";
 import { getFormatter, getTranslations } from "next-intl/server";
 
+const MAX_LOVES = 480;
+const SHOW_STEP = 24;
+type LovesView = "recent" | "artist";
+
+interface PageParams {
+  searchParams: Promise<{ view?: string; show?: string }>;
+}
+
 export async function generateMetadata() {
   const t = await getTranslations("Loves");
   return { title: t("title") };
 }
 
-async function LovesBody({ name }: { name: string }) {
-  const [tr, format] = await Promise.all([getTranslations("Loves"), getFormatter()]);
-  let loaded: Awaited<ReturnType<typeof loadLoves>>;
-  try {
-    loaded = await loadLoves(name);
-  } catch (err) {
-    const [tProfile, tErrors] = await Promise.all([
-      getTranslations("Profile"),
-      getTranslations("Errors"),
-    ]);
-    return (
-      <EmptyState
-        title={tProfile("listenBrainzDown")}
-        description={tErrors(listenBrainzErrorKey(err))}
-      />
-    );
-  }
-  const { feedback, tracks, total } = loaded;
-  if (feedback.length === 0) {
-    return (
-      <EmptyState
-        title={tr("emptyTitle")}
-        description={tr("emptyDescription")}
-      />
-    );
-  }
-
+function LoveItem({ t }: { t: LovedTrack }) {
+  const format = useFormatter();
   return (
-    <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted-foreground text-xs">
-          {tr("count", { count: total })}
+    <li
+        className="group flex items-center gap-3 py-3"
+    >
+      <div className="relative shrink-0 overflow-hidden rounded-md">
+        <CoverArt
+          src={t.cover}
+          alt={t.releaseName ?? t.trackName}
+          size={40}
+          fallbackArtist={t.artistName}
+          fallbackAlbum={t.releaseName ?? undefined}
+          fallbackTrack={t.releaseName ? undefined : t.trackName}
+        />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">
+          <Link
+            href={recordingHref({
+              mbid: t.recordingMbid,
+              artist: t.artistName,
+              title: t.trackName,
+            })}
+            className="hover:underline"
+          >
+            {t.trackName}
+          </Link>
+        </p>
+        <p className="text-muted-foreground truncate text-xs">
+          <Link
+            href={artistHref({
+              mbid: t.artistMbid,
+              name: t.artistName,
+            })}
+            className="hover:text-foreground"
+          >
+            {t.artistName}
+          </Link>
+          {t.releaseName && (
+            <>
+              <span className="mx-1.5 opacity-50">·</span>
+              <Link
+                href={releaseGroupHref({
+                  mbid: t.releaseGroupMbid,
+                  artist: t.artistName,
+                  title: t.releaseName,
+                })}
+                className="italic hover:text-foreground"
+              >
+                {t.releaseName}
+              </Link>
+            </>
+          )}
         </p>
       </div>
-      <ol className="border-border/60 divide-border/60 divide-y rounded-xl border px-4">
-        {tracks.map((t, i) => {
-          return (
-            <li
-              key={`${t.recordingMbid ?? t.trackName}-${i}`}
-              className="group flex items-center gap-3 py-3"
-            >
-              <div className="relative shrink-0 overflow-hidden rounded-md">
-                <CoverArt
-                  src={t.cover}
-                  alt={t.releaseName ?? t.trackName}
-                  size={40}
-                  fallbackArtist={t.artistName}
-                  fallbackAlbum={t.releaseName ?? undefined}
-                  fallbackTrack={t.releaseName ? undefined : t.trackName}
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">
-                  <Link
-                    href={recordingHref({
-                      mbid: t.recordingMbid,
-                      artist: t.artistName,
-                      title: t.trackName,
-                    })}
-                    className="hover:underline"
-                  >
-                    {t.trackName}
-                  </Link>
-                </p>
-                <p className="text-muted-foreground truncate text-xs">
-                  <Link
-                    href={artistHref({
-                      mbid: t.artistMbid,
-                      name: t.artistName,
-                    })}
-                    className="hover:text-foreground"
-                  >
-                    {t.artistName}
-                  </Link>
-                  {t.releaseName && (
-                    <>
-                      <span className="mx-1.5 opacity-50">·</span>
-                      <Link
-                        href={releaseGroupHref({
-                          mbid: t.releaseGroupMbid,
-                          artist: t.artistName,
-                          title: t.releaseName,
-                        })}
-                        className="italic hover:text-foreground"
-                      >
-                        {t.releaseName}
-                      </Link>
-                    </>
-                  )}
-                </p>
-              </div>
-              <time
-                dateTime={new Date(t.lovedAt * 1000).toISOString()}
-                className="text-muted-foreground/70 shrink-0 tabular-nums text-xs"
-                title={format.dateTime(new Date(t.lovedAt * 1000), { dateStyle: "full", timeStyle: "short" })}
-              >
-                {format.dateTime(new Date(t.lovedAt * 1000), { year: "numeric", month: "short", day: "numeric" })}
-              </time>
-              <TrackActionsMenuSlot
-                track={{
-                  recordingMbid: t.recordingMbid,
-                  trackName: t.trackName,
-                  artistName: t.artistName,
-                  releaseMbid: t.releaseMbid,
-                }}
-              />
-            </li>
-          );
-        })}
-      </ol>
-    </>
+      <time
+        dateTime={new Date(t.lovedAt * 1000).toISOString()}
+        className="text-muted-foreground/70 shrink-0 tabular-nums text-xs"
+        title={format.dateTime(new Date(t.lovedAt * 1000), { dateStyle: "full", timeStyle: "short" })}
+      >
+        {format.dateTime(new Date(t.lovedAt * 1000), { year: "numeric", month: "short", day: "numeric" })}
+      </time>
+      <TrackActionsMenuSlot
+        track={{
+          recordingMbid: t.recordingMbid,
+          trackName: t.trackName,
+          artistName: t.artistName,
+          releaseMbid: t.releaseMbid,
+        }}
+      />
+    </li>
+  );
+}
+
+async function LovesBody({ name, view, show }: { name: string; view: LovesView; show: number }) {
+  const [tr, format] = await Promise.all([getTranslations("Loves"), getFormatter()]);
+  let loaded: Awaited<ReturnType<typeof loadAllLoves>> | null = null;
+  let errorKey: ReturnType<typeof listenBrainzErrorKey> | null = null;
+  try {
+    loaded = await loadAllLoves(name, MAX_LOVES);
+  } catch (err) {
+    errorKey = listenBrainzErrorKey(err);
+  }
+  if (!loaded) {
+    const [tProfile, tErrors] = await Promise.all([getTranslations("Profile"), getTranslations("Errors")]);
+    return <EmptyState title={tProfile("listenBrainzDown")} description={tErrors(errorKey!)} />;
+  }
+  const { tracks, total } = loaded;
+  if (tracks.length === 0) {
+    return <EmptyState title={tr("emptyTitle")} description={tr("emptyDescription")} />;
+  }
+  const artists = mostLovedArtists(tracks, 10);
+  const shown = tracks.slice(0, show);
+
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="min-w-0 space-y-4">
+        <FilterPills
+          param="view"
+          active={view}
+          defaultValue="recent"
+          clearParams={["show"]}
+          ariaLabel={tr("viewLabel")}
+          options={[
+            { value: "recent", label: tr("viewRecent") },
+            { value: "artist", label: tr("viewArtist") },
+          ]}
+        />
+        {view === "recent" ? (
+          <>
+            <ol className="border-border/60 divide-border/60 divide-y rounded-xl border px-4">
+              {shown.map((t, i) => (
+                <LoveItem key={`${t.recordingMbid ?? t.trackName}-${i}`} t={t} />
+              ))}
+            </ol>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-muted-foreground text-xs tabular-nums">
+                {tr("shownOf", { shown: format.number(shown.length), total: format.number(total) })}
+              </p>
+              {shown.length < tracks.length && (
+                <Link
+                  href={`/loves?show=${show + SHOW_STEP}`}
+                  prefetch={false}
+                  scroll={false}
+                  className="border-border/60 hover:bg-muted inline-flex min-h-11 items-center rounded-lg border px-4 text-sm"
+                >
+                  {tr("loadMore")}
+                </Link>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="space-y-5">
+            {groupLovesByArtist(tracks).map((g) => (
+              <section key={g.mbid ?? g.name} aria-label={g.name}>
+                <div className="mb-1.5 flex items-baseline justify-between gap-3 px-1">
+                  <h3 className="truncate text-sm font-semibold">
+                    <Link href={artistHref({ mbid: g.mbid, name: g.name })} prefetch={false} className="hover:underline">
+                      {g.name}
+                    </Link>
+                  </h3>
+                  <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                    {tr("count", { count: g.rows.length })}
+                  </span>
+                </div>
+                <ol className="border-border/60 divide-border/60 divide-y rounded-xl border px-4">
+                  {g.rows.map((t, i) => (
+                    <LoveItem key={`${t.recordingMbid ?? t.trackName}-${i}`} t={t} />
+                  ))}
+                </ol>
+              </section>
+            ))}
+            {total > tracks.length && (
+              <p className="text-muted-foreground text-xs">{tr("capped", { count: tracks.length })}</p>
+            )}
+          </div>
+        )}
+      </div>
+
+      <aside className="min-w-0">
+        <OverviewCard id="loved-artists" title={tr("topArtists")} subtitle={tr("topArtistsOf", { count: tracks.length })}>
+          <ol className="space-y-2.5">
+            {artists.map((a) => (
+              <li key={a.mbid ?? a.name} className="flex min-w-0 items-center gap-3">
+                <span
+                  className="flex size-8 shrink-0 items-center justify-center rounded-md text-xs font-semibold"
+                  style={{ background: artistColor(a).bg, color: artistColor(a).ink }}
+                  aria-hidden
+                >
+                  {artistInitial(a.name)}
+                </span>
+                <Link
+                  href={artistHref({ mbid: a.mbid, name: a.name })}
+                  prefetch={false}
+                  className="min-w-0 flex-1 truncate text-sm font-medium hover:underline"
+                >
+                  {a.name}
+                </Link>
+                <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                  {tr("artistShare", {
+                    count: a.count,
+                    pct: format.number(a.share, { style: "percent", maximumFractionDigits: 0 }),
+                  })}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </OverviewCard>
+      </aside>
+    </div>
   );
 }
 
@@ -151,21 +244,20 @@ function LovesSkeleton() {
   );
 }
 
-export default async function LovesPage() {
+export default async function LovesPage({ searchParams }: PageParams) {
   const name = ownerUsername();
   const t = await getTranslations("Loves");
+  const sp = await searchParams;
+  const view: LovesView = sp.view === "artist" ? "artist" : "recent";
+  const show = parseShow(sp.show, SHOW_STEP, MAX_LOVES);
   return (
     <PageShell className="pt-8">
       <header className="mb-6">
-        <h2 className="text-sm font-semibold tracking-wide uppercase">
-          {t("title")}
-        </h2>
-        <p className="text-muted-foreground mt-1 text-sm">
-          {t("subtitle", { name })}
-        </p>
+        <h2 className="text-[15px] leading-5 font-semibold">{t("title")}</h2>
+        <p className="text-muted-foreground mt-0.5 text-xs leading-4">{t("subtitleOrder")}</p>
       </header>
-      <Suspense fallback={<LovesSkeleton />}>
-        <LovesBody name={name} />
+      <Suspense key={view} fallback={<LovesSkeleton />}>
+        <LovesBody name={name} view={view} show={show} />
       </Suspense>
     </PageShell>
   );

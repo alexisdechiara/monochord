@@ -69,3 +69,26 @@ export function nameKey(s: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/**
+ * Lower-level access for callers that decide themselves what to cache
+ * (e.g. skip a miss caused by a failed upstream call).
+ */
+export async function readCached(
+  file: string,
+  key: string,
+): Promise<{ hit: true; value: string | null } | { hit: false }> {
+  const cached = await store(file).get(key).catch(() => null);
+  if (cached === null) return { hit: false };
+  return { hit: true, value: cached === MISS ? null : cached };
+}
+
+export async function writeCached(
+  file: string,
+  key: string,
+  value: string | null,
+): Promise<void> {
+  await store(file)
+    .set(key, value ?? MISS, { ex: value ? HIT_TTL_SECONDS : MISS_TTL_SECONDS })
+    .catch(() => {});
+}

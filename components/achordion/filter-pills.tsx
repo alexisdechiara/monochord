@@ -12,6 +12,8 @@ interface FilterPillsProps<T extends string> {
   defaultValue?: T;
   className?: string;
   ariaLabel?: string;
+  /** Other params dropped on change (e.g. the page number). */
+  clearParams?: readonly string[];
 }
 
 export function FilterPills<T extends string>({
@@ -21,6 +23,7 @@ export function FilterPills<T extends string>({
   defaultValue,
   className,
   ariaLabel,
+  clearParams,
 }: FilterPillsProps<T>) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -28,6 +31,7 @@ export function FilterPills<T extends string>({
 
   function makeHref(value: T) {
     const next = new URLSearchParams(searchParams.toString());
+    for (const p of clearParams ?? []) next.delete(p);
     if (defaultValue !== undefined && value === defaultValue) {
       next.delete(param);
     } else {

@@ -76,8 +76,10 @@ export function LiveOnAirIndicator({
         if (!res.ok) return;
         const data = (await res.json()) as {
           listen: PlayingNowListen | null;
+          unavailable?: boolean;
         };
-        if (canceled) return;
+        // ListenBrainz blip: keep what's shown, try again next tick.
+        if (canceled || data.unavailable) return;
         const newKey = keyOf(data.listen);
         if (newKey !== lastTrackKeyRef.current) {
           lastTrackKeyRef.current = newKey;

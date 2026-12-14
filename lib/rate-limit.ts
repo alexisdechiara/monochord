@@ -11,7 +11,7 @@
  * caps how fast WE talk to MusicBrainz).
  */
 
-export type RateLimitKind = "cover" | "image" | "page" | "lookup";
+export type RateLimitKind = "cover" | "image" | "page" | "lookup" | "auth";
 
 const LIMITS: Record<RateLimitKind, { limit: number; windowMs: number }> = {
   // Cover and photo lookups are cached on disk (lib/lookup-cache.ts), so
@@ -23,6 +23,9 @@ const LIMITS: Record<RateLimitKind, { limit: number; windowMs: number }> = {
   page: { limit: 600, windowMs: 60_000 },
   // Lookup routes run a MusicBrainz search on a cache miss.
   lookup: { limit: 30, windowMs: 60_000 },
+  // Token sign-in and setup: each attempt asks ListenBrainz to check a
+  // token, so guessing is slow and can't flood ListenBrainz.
+  auth: { limit: 10, windowMs: 60_000 },
 };
 
 const SWEEP_EVERY_MS = 5 * 60_000;
@@ -86,7 +89,7 @@ function limiterFor(kind: RateLimitKind): SlidingWindowLimiter {
  * the rightmost `X-Forwarded-For` entry (the closest trusted hop),
  * never the leftmost one, which the client controls.
  */
-export function getClientIp(request: Request): string {
+export function getClientIp(request: Pick<Request, "headers">): string {
   const realIp = request.headers.get("x-real-ip");
   if (realIp) return realIp.trim();
   const fwd = request.headers.get("x-forwarded-for");
@@ -104,7 +107,7 @@ export function getClientIp(request: Request): string {
  */
 export async function checkRateLimit(
   kind: RateLimitKind,
-  request: Request,
+  request: Pick<Request, "headers">,
 ): Promise<{ ok: boolean }> {
   try {
     return { ok: limiterFor(kind).hit(getClientIp(request)) };

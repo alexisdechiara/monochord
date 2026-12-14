@@ -7,6 +7,7 @@ import {
 import { getArtistImageFromWikidata } from "@/lib/clients/wikidata";
 import { getArtistImageFromFanart } from "@/lib/clients/fanart";
 import { getDeezerArtistPicture } from "@/lib/clients/deezer";
+import { nameKey, readCached, writeCached } from "@/lib/lookup-cache";
 import { cn } from "@/lib/utils";
 import { artistColor, artistInitial } from "@/lib/artist-color";
 
@@ -56,36 +57,106 @@ export interface ResolvedArtistImage {
 export async function resolveArtistImage(
   mbid: string,
   artist: ArtistDetail | null | undefined,
-  width: number,
+  // Kept for call-site compatibility. Every surface now shares one image
+  // per artist at ARTIST_IMAGE_WIDTH, so the avatar, the artist page and
+  // the share card reuse the same cached lookup.
+  _width?: number,
   name?: string,
 ): Promise<ResolvedArtistImage> {
+  const cacheKey = `v3:mbid:${mbid}`;
+  const cached = await readCached(ARTIST_IMAGE_CACHE, cacheKey);
+  if (cached.hit) return decodeResolved(cached.value);
+
+  // In-flight dedupe: the overview fires a dozen avatar lookups at once.
+  const pending = inFlight.get(mbid);
+  if (pending) return pending;
+  const run = (async () => {
+    try {
+      const { result, transient } = await resolveUncached(mbid, artist, name);
+      // A miss caused by a failed MusicBrainz call (busy queue, timeout)
+      // is not cached: the next visit tries again.
+      if (result.url || !transient) {
+        await writeCached(ARTIST_IMAGE_CACHE, cacheKey, encodeResolved(result));
+      }
+      const displayName = name || artist?.name;
+      if (result.url && displayName) {
+        await writeCached(
+          ARTIST_IMAGE_CACHE,
+          `v3:name:${nameKey(displayName)}`,
+          encodeResolved(result),
+        );
+      }
+      return result;
+    } finally {
+      inFlight.delete(mbid);
+    }
+  })();
+  inFlight.set(mbid, run);
+  return run;
+}
+
+/** Cached image for an artist known only by name (set whenever the same
+ *  artist was resolved by MBID with that name), or a miss. */
+export async function cachedArtistImageByName(
+  name: string,
+): Promise<string | null | undefined> {
+  const cached = await readCached(ARTIST_IMAGE_CACHE, `v3:name:${nameKey(name)}`);
+  return cached.hit ? decodeResolved(cached.value).url : undefined;
+}
+
+const ARTIST_IMAGE_CACHE = "artist-images.json";
+const ARTIST_IMAGE_WIDTH = 330;
+const inFlight = new Map<string, Promise<ResolvedArtistImage>>();
+
+function encodeResolved(r: ResolvedArtistImage): string | null {
+  return r.url ? JSON.stringify(r) : null;
+}
+
+function decodeResolved(v: string | null): ResolvedArtistImage {
+  if (!v) return { url: null, source: null };
+  try {
+    const r = JSON.parse(v) as ResolvedArtistImage;
+    return { url: r.url ?? null, source: r.source ?? null };
+  } catch {
+    return { url: null, source: null };
+  }
+}
+
+async function resolveUncached(
+  mbid: string,
+  artist: ArtistDetail | null | undefined,
+  name: string | undefined,
+): Promise<{ result: ResolvedArtistImage; transient: boolean }> {
   let detail = artist;
+  let transient = false;
   if (!detail) {
     try {
       detail = await getArtist(mbid);
     } catch {
-      // MB unreachable — fall through to the fanart attempt below
-      // since fanart accepts the raw MBID without the MB roundtrip.
+      // MusicBrainz unreachable or queue too long: fall through to the
+      // MBID-keyed and name-keyed sources, and don't cache a miss.
+      transient = true;
     }
   }
   if (detail) {
     const { urls } = partitionArtistRelations(detail);
     const wikidataUrl = urls.find((u) => /wikidata\.org/i.test(u.url))?.url;
     if (wikidataUrl) {
-      const wd = await getArtistImageFromWikidata(wikidataUrl, width).catch(
-        () => null,
-      );
-      if (wd) return { url: wd, source: "wikidata" };
+      const wd = await getArtistImageFromWikidata(
+        wikidataUrl,
+        ARTIST_IMAGE_WIDTH,
+      ).catch(() => null);
+      if (wd) return { result: { url: wd, source: "wikidata" }, transient };
     }
   }
   const fa = await getArtistImageFromFanart(mbid).catch(() => null);
-  if (fa) return { url: fa, source: "fanart" };
+  if (fa) return { result: { url: fa, source: "fanart" }, transient };
   const deezerName = name || detail?.name;
   if (deezerName) {
     const dz = await getDeezerArtistPicture(deezerName).catch(() => null);
-    if (dz) return { url: dz, source: "deezer" };
+    if (dz) return { result: { url: dz, source: "deezer" }, transient };
   }
-  return { url: null, source: null };
+  return { result: { url: null, source: null }, transient };
 }
 
 /**
@@ -119,7 +190,7 @@ export async function ArtistAvatar({
   // The Wikidata/fanart chain is MBID-keyed; with no MBID there's nothing
   // to resolve, so skip straight to the name-seeded DiceBear fallback.
   const { url } = mbid
-    ? await resolveArtistImage(mbid, artist, width)
+    ? await resolveArtistImage(mbid, artist, width, name)
     : { url: null };
   const color = artistColor({ mbid, name });
   return (

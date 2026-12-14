@@ -24,9 +24,13 @@ import { TrackActionsMenu, type TrackRef } from "./track-actions-menu";
 export function ScrobbleListWithActions({
   username,
   initialListens,
+  clockTimeZone,
+  bare,
 }: {
   username: string;
   initialListens: Listen[];
+  clockTimeZone?: string;
+  bare?: boolean;
 }) {
   const [listens, setListens] = useState<Listen[]>(initialListens);
 
@@ -38,6 +42,8 @@ export function ScrobbleListWithActions({
   return (
     <ScrobbleList
       listens={listens}
+      clockTimeZone={clockTimeZone}
+      bare={bare}
       renderTrailing={(listen) => {
         if (!viewer) return null;
         const meta = listen.track_metadata;

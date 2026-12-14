@@ -10,14 +10,18 @@ import {
 } from "@/lib/entity-links";
 import { cn } from "@/lib/utils";
 import { RelativeTime } from "./relative-time";
+import { ListenClock } from "./listen-clock";
 
 export function ScrobbleRow({
   listen,
   showRelative = true,
+  clockTimeZone,
   trailing,
 }: {
   listen: Listen;
   showRelative?: boolean;
+  /** Show the hour (HH:MM in this zone) instead of "X ago". */
+  clockTimeZone?: string;
   /**
    * Optional content rendered at the row's right edge, after the
    * relative timestamp. Used by `LiveScrobbleList` to slot in the
@@ -92,7 +96,13 @@ export function ScrobbleRow({
           )}
         </p>
       </div>
-      {showRelative && (
+      {clockTimeZone ? (
+        <ListenClock
+          ts={listen.listened_at}
+          timeZone={clockTimeZone}
+          className="text-muted-foreground shrink-0 text-xs tabular-nums"
+        />
+      ) : showRelative && (
         <RelativeTime
           value={listen.listened_at}
           asTime

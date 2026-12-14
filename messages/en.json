@@ -37,16 +37,54 @@
     "title": "Listens",
     "loadError": "Couldn't load listens",
     "retry": "Try again in a moment.",
-    "older": "Older listens",
+    "older": "Older",
     "empty": "No listens yet",
-    "noListensYet": "No listens yet."
+    "noListensYet": "No listens yet.",
+    "historyTitle": "Listening history",
+    "historySubtitle": "{count, plural, one {# listen} other {# listens}}, newest first.",
+    "historyFound": "{count, plural, =0 {No listens found} one {# listen found} other {# listens found}}",
+    "historyLive": "Latest listens, read live from ListenBrainz.",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "dayCount": "{count, plural, one {# listen} other {# listens}}",
+    "noMatch": "No listens match",
+    "noMatchHint": "Try another period or remove a filter.",
+    "pagination": "History pages",
+    "newer": "Newer",
+    "pageOf": "Page {page} of {total}",
+    "filters": {
+      "periodLabel": "Period",
+      "period": {
+        "today": "Today",
+        "7d": "7 days",
+        "30d": "30 days",
+        "all": "All"
+      },
+      "searchPlaceholder": "Search by title, artist or album",
+      "clearSearch": "Clear search",
+      "artistLabel": "Artist",
+      "allArtists": "All"
+    },
+    "session": {
+      "titleToday": "Today's session",
+      "titleLast": "Latest session",
+      "subtitle": "{day} {start} → {end} · {tracks, plural, one {# track} other {# tracks}}, {artists, plural, one {# artist} other {# artists}} · grouped when less than 30 min separate two listens",
+      "summary": "{tracks, plural, one {# listen} other {# listens}} between {start} and {end}: {artists}.",
+      "blockLabel": "{artist} ({count, plural, one {# track} other {# tracks}})",
+      "tracks": "{count, plural, one {# track} other {# tracks}}",
+      "minutes": "{count} min",
+      "durationLabel": "of listening",
+      "topLabel": "Main artist",
+      "topShare": "{count, plural, one {# track} other {# tracks}} of {total}",
+      "weekLabel": "sessions in the last 7 days"
+    }
   },
   "Stats": {
     "topArtists": "Top artists",
     "topAlbums": "Top albums",
     "topTracks": "Top tracks",
     "overTime": "Listening over time",
-    "heatmap": "Daily listening heatmap",
+    "heatmap": "Your week, hour by hour",
     "range": {
       "label": "Time range",
       "this_week": "This week",
@@ -67,14 +105,58 @@
     "listensCount": "{count, plural, one {# listen} other {# listens}}",
     "noDailyActivity": "No daily activity for this range.",
     "heatmapCell": "{day} {hour}:00 · {count, plural, one {# listen} other {# listens}}",
-    "heatmapLegend": "{count, plural, one {listen} other {listens}} · darker = more"
+    "heatmapLegend": "{count, plural, one {listen} other {listens}} · darker = more",
+    "genres": "Your genres",
+    "sectionsLabel": "Page sections",
+    "sections": {
+      "activity": "Activity",
+      "tops": "Tops",
+      "evolution": "Evolution",
+      "habits": "Habits",
+      "tastes": "Tastes"
+    },
+    "historyPending": "The full history is still being fetched: this card will show up afterwards.",
+    "when": {
+      "title": "When you listen",
+      "empty": "No listens in this period.",
+      "summary": "{total, plural, one {# listen} other {# listens}} in the period, by hour of the day. Peak at {hour} ({count, number})."
+    },
+    "race": {
+      "title": "The artist race",
+      "subtitle": "Cumulative listens of your top 5 artists over the period",
+      "leader": "In the lead: <artist></artist>, {gap, plural, one {# listen} other {# listens}} ahead",
+      "tooShort": "Not enough points in this period for a race.",
+      "seriesSummary": "{artist}: {count, plural, one {# listen} other {# listens}}"
+    },
+    "fading": {
+      "title": "Drifting away",
+      "subtitle": "Artists you play much less than in the period before",
+      "allTimeNote": "“All time” has no period before it: the last 12 months are compared with the 12 before.",
+      "none": "No artist drifting away: you stay loyal.",
+      "change": "{before} → {after}"
+    },
+    "origins": {
+      "title": "Where your artists come from",
+      "artists": "{count, plural, one {# artist} other {# artists}}",
+      "total": "{count, plural, one {# artist} other {# artists}} from {countries} countries"
+    }
   },
   "Loves": {
     "title": "Loved tracks",
     "subtitle": "Tracks {name} loved on ListenBrainz.",
     "count": "{count, plural, one {# loved track} other {# loved tracks}} · most recent first",
     "emptyTitle": "No loved tracks yet",
-    "emptyDescription": "Tracks loved on ListenBrainz show up here."
+    "emptyDescription": "Tracks loved on ListenBrainz show up here.",
+    "subtitleOrder": "Tracks loved on ListenBrainz, newest first.",
+    "viewLabel": "View",
+    "viewRecent": "Recent",
+    "viewArtist": "By artist",
+    "shownOf": "{shown} of {total}",
+    "loadMore": "Load more",
+    "capped": "The {count} most recent loves are grouped here.",
+    "topArtists": "Most loved artists",
+    "topArtistsOf": "Out of {count, plural, one {# loved track} other {# loved tracks}}",
+    "artistShare": "{count, plural, one {# track} other {# tracks}} · {pct}"
   },
   "Entity": {
     "track": "Track",
@@ -181,19 +263,28 @@
   },
   "Login": {
     "title": "Sign in",
-    "metaDescription": "Sign in with your MusicBrainz account.",
-    "intro": "Sign in with the MusicBrainz account that owns this dashboard. Visitors don't need to sign in to browse.",
-    "continue": "Continue with MusicBrainz",
-    "retry": "Try again with MusicBrainz",
+    "metaDescription": "Sign-in for the owner of this dashboard.",
+    "intro": "Only the owner of this dashboard can sign in. Visitors don't need an account to browse.",
     "back": "← Back to home",
-    "deniedTitle": "Sign-in wasn't authorized",
-    "deniedBody": "Sign-in was canceled, or access wasn't granted on MusicBrainz. Try again and approve access.",
-    "expiredTitle": "This sign-in link expired",
-    "expiredBody": "The sign-in link has expired or was already used. Start again below.",
     "failedTitle": "Couldn't sign you in",
     "failedBody": "We couldn't reach MusicBrainz to complete sign-in. This is usually temporary. Try again in a moment.",
     "notOwnerTitle": "This dashboard belongs to someone else",
-    "notOwnerBody": "Only the MusicBrainz account that owns this dashboard can sign in. You can keep browsing without an account."
+    "tokenLabel": "ListenBrainz token",
+    "tokenHelp": "You'll find it in <link>your ListenBrainz settings</link>.",
+    "tokenSubmit": "Sign in",
+    "or": "or",
+    "tokenInvalidTitle": "Token refused",
+    "tokenInvalidBody": "ListenBrainz doesn't recognise this token. Copy it again from your ListenBrainz settings.",
+    "tokenNotOwnerBody": "This token belongs to a different ListenBrainz account than the owner's.",
+    "unreachableTitle": "ListenBrainz isn't answering",
+    "unreachableBody": "The token can't be checked right now. Try again in a moment.",
+    "rateLimitedTitle": "Too many attempts",
+    "rateLimitedBody": "Wait a minute before trying again.",
+    "continue": "Sign in with MetaBrainz",
+    "retry": "Try again with MetaBrainz",
+    "deniedTitle": "Sign-in wasn't authorized",
+    "deniedBody": "Sign-in was canceled, or access wasn't granted on MetaBrainz. Try again and approve access.",
+    "notOwnerBody": "Only the account that owns this dashboard can sign in. You can keep browsing without an account."
   },
   "Common": {
     "loading": "Loading…",
@@ -378,5 +469,73 @@
     "listensCount": "{count, plural, one {# listen} other {# listens}}",
     "listensLabel": "Listens",
     "recentAll": "Full history"
+  },
+  "Setup": {
+    "metaTitle": "Setup",
+    "eyebrow": "Setup",
+    "stepsLabel": "Setup steps",
+    "steps": {
+      "account": "Account",
+      "token": "Token",
+      "preferences": "Preferences",
+      "done": "Done"
+    },
+    "stepOf": "Step {current} of {total}",
+    "account": {
+      "title": "Welcome to Monochord",
+      "intro": "This dashboard has no owner yet. The first ListenBrainz account to finish the setup becomes its owner, and from then on is the only one who can sign in.",
+      "tokenLabel": "ListenBrainz token",
+      "tokenHelp": "You'll find it in <link>your ListenBrainz settings</link>. It also powers loves and deleting listens, and stays on this server.",
+      "verify": "Check",
+      "verifying": "Checking…",
+      "verified": "ListenBrainz account: {name}",
+      "introOwner": "This dashboard is reserved for the {name} account. Paste its ListenBrainz token to finish the setup."
+    },
+    "preferences": {
+      "title": "Your preferences",
+      "intro": "You can change all of this later. Leave a field empty to keep the default.",
+      "timezoneLabel": "Time zone",
+      "timezoneHelp": "Used to sort your listens into days, months and hours.",
+      "localeLabel": "Default language",
+      "localeHelp": "Used when a visitor's browser language isn't available.",
+      "fanartLabel": "fanart.tv key (optional)",
+      "fanartHelp": "Finds more artist photos and covers. Free key at <link>fanart.tv</link>.",
+      "fromEnv": "Set by the {name} environment variable"
+    },
+    "done": {
+      "title": "You're all set",
+      "intro": "Monochord is set up for {name}. You're signed in, and your listening history is downloading in the background: the numbers will fill in over the next few minutes.",
+      "cta": "Go to my dashboard"
+    },
+    "back": "Back",
+    "next": "Continue",
+    "finish": "Finish setup",
+    "finishing": "Setting up…",
+    "errors": {
+      "alreadyConfigured": "Someone else just set up this instance.",
+      "tokenFormat": "That's not a ListenBrainz token: it looks like 8a1b2c3d-…, with dashes.",
+      "tokenInvalid": "ListenBrainz doesn't recognise this token. Check it in your ListenBrainz settings.",
+      "unreachable": "ListenBrainz isn't answering right now. Try again in a moment.",
+      "rateLimited": "Too many attempts in a row. Wait a minute.",
+      "badTimezone": "Unknown time zone.",
+      "badLocale": "This language isn't available.",
+      "badFanartKey": "This fanart.tv key doesn't have the right format.",
+      "saveFailed": "Couldn't save the configuration on the server. Check that the data folder is writable.",
+      "signInFailed": "Setup is done, but signing in failed. Sign in with your token.",
+      "tokenNotOwner": "This token belongs to a different ListenBrainz account than yours."
+    },
+    "accountMb": {
+      "intro": "This dashboard hasn't been set up yet. Sign in with the owner's MetaBrainz account to begin.",
+      "button": "Sign in with MetaBrainz"
+    },
+    "token": {
+      "title": "ListenBrainz token (optional)",
+      "intro": "Signed in as {name}. The token lets you love tracks and delete listens from Monochord. Add it now or later.",
+      "skip": "Skip"
+    },
+    "missingOwner": {
+      "title": "OWNER_USERNAME is missing",
+      "body": "MetaBrainz sign-in is configured (<code>AUTH_MUSICBRAINZ_ID</code> and <code>AUTH_MUSICBRAINZ_SECRET</code>), but MusicBrainz can't tell who created the application. Add your username to the <code>OWNER_USERNAME</code> environment variable, restart the container, and only that account will be able to finish the setup."
+    }
   }
 }

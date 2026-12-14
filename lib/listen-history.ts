@@ -1,6 +1,7 @@
 import "server-only";
 
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { getListensPage, ListenBrainzError } from "@/lib/clients/listenbrainz";
@@ -74,7 +75,9 @@ function intervalMinutes(): number {
 }
 
 function historyPath(owner: string): string {
-  return path.join(dataDir(), `listens-${owner.toLowerCase()}.json`);
+  // Encoded: the name now comes from ListenBrainz via the setup wizard,
+  // so it must never be able to point outside DATA_DIR.
+  return path.join(dataDir(), `listens-${encodeURIComponent(owner.toLowerCase())}.json`);
 }
 
 async function load(): Promise<HistoryFile> {
@@ -95,13 +98,16 @@ async function load(): Promise<HistoryFile> {
 async function save(file: HistoryFile): Promise<void> {
   rt.file = file;
   const target = historyPath(file.user);
+  // One temp file per write: two overlapping saves must never
+  // interleave in the same file before the atomic rename.
+  const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`;
   try {
     await mkdir(path.dirname(target), { recursive: true });
-    const tmp = `${target}.${process.pid}.tmp`;
     await writeFile(tmp, JSON.stringify(file));
     await rename(tmp, target);
   } catch (err) {
     console.warn("[listen-history] couldn't write the history file:", err);
+    await unlink(tmp).catch(() => {});
   }
 }
 
@@ -153,6 +159,8 @@ async function backfill(start: HistoryFile): Promise<HistoryFile> {
 
 /** Fetch what's new, then keep filling in the past. Single-flight. */
 export function syncHistory(): Promise<void> {
+  // Nothing to sync before the setup wizard has named an owner.
+  if (!ownerUsername()) return Promise.resolve();
   rt.syncing ??= (async () => {
     try {
       let file = await load();
