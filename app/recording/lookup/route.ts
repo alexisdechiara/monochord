@@ -2,7 +2,7 @@ import {
   searchRecordings,
   withLookupDeadline,
 } from "@/lib/clients/musicbrainz";
-import { cachedRedirect, noMatchUrl, uncachedRedirect } from "@/lib/lookup-redirect";
+import { cachedRedirect, noMatchUrl, uncachedRedirect, isRouterPrefetch, skipPrefetch } from "@/lib/lookup-redirect";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 /**
@@ -15,6 +15,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
  * somewhere useful.
  */
 export async function GET(request: Request) {
+  if (isRouterPrefetch(request)) return skipPrefetch();
   const url = new URL(request.url);
   const artist = url.searchParams.get("artist")?.trim() ?? "";
   const title = url.searchParams.get("title")?.trim() ?? "";

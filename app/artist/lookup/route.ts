@@ -1,5 +1,5 @@
 import { resolveArtistMbidByName } from "@/lib/clients/musicbrainz";
-import { cachedRedirect, noMatchUrl, uncachedRedirect } from "@/lib/lookup-redirect";
+import { cachedRedirect, noMatchUrl, uncachedRedirect, isRouterPrefetch, skipPrefetch } from "@/lib/lookup-redirect";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 /**
@@ -12,6 +12,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
  * lands somewhere useful instead of a 404.
  */
 export async function GET(request: Request) {
+  if (isRouterPrefetch(request)) return skipPrefetch();
   const url = new URL(request.url);
   const name = url.searchParams.get("name")?.trim() ?? "";
   // Over per-IP budget (a crawler following every lookup link) → skip the
