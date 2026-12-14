@@ -48,9 +48,16 @@ export async function GET(_req: NextRequest, ctx: RouteContext) {
       },
     );
   } catch (err) {
+    // ListenBrainz down or returning HTML: the on-air indicator is
+    // decorative, so degrade to "nothing playing" instead of a 5xx the
+    // poller would log as an error on every page.
+    console.warn(
+      "[playing-now] upstream failed:",
+      err instanceof Error ? err.message : err,
+    );
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "fetch failed" },
-      { status: 502 },
+      { listen: null, unavailable: true },
+      { headers: { "Cache-Control": "no-store" } },
     );
   }
 }
