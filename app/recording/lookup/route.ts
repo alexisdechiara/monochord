@@ -2,7 +2,7 @@ import {
   searchRecordings,
   withLookupDeadline,
 } from "@/lib/clients/musicbrainz";
-import { cachedRedirect, uncachedRedirect } from "@/lib/lookup-redirect";
+import { cachedRedirect, noMatchUrl, uncachedRedirect, isRouterPrefetch, skipPrefetch } from "@/lib/lookup-redirect";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 /**
@@ -11,32 +11,30 @@ import { checkRateLimit } from "@/lib/rate-limit";
  * deferred resolution so chart rows / scrobble fallbacks don't hit
  * MB's 1 req/sec rate limit at render time.
  *
- * Falls back to /search?q=… on no match so users always land
+ * Falls back to MusicBrainz search on no match so users always land
  * somewhere useful.
  */
 export async function GET(request: Request) {
+  if (isRouterPrefetch(request)) return skipPrefetch();
   const url = new URL(request.url);
   const artist = url.searchParams.get("artist")?.trim() ?? "";
   const title = url.searchParams.get("title")?.trim() ?? "";
   // Over per-IP budget (a crawler following every lookup link) → skip the
-  // MB search and send them to /search. Fail-open on any Upstash error.
+  // MB search and send them to MusicBrainz search. Fail-open on any limiter error.
   const limit = await checkRateLimit("lookup", request);
   if (!limit.ok) {
     const q = `${artist} ${title}`.trim();
     return uncachedRedirect(
-      new URL(q ? `/search?q=${encodeURIComponent(q)}` : "/search", request.url),
+      noMatchUrl("recording", q),
     );
   }
   if (!artist || !title) {
     // RSC prefetch hits these eagerly — empty params shouldn't 400.
-    // Redirect to /search with whatever we have so the user lands
+    // Redirect to MusicBrainz search with whatever we have so the user lands
     // somewhere useful and the logs stay quiet.
     const fallback = title || artist;
     return cachedRedirect(
-      new URL(
-        fallback ? `/search?q=${encodeURIComponent(fallback)}` : "/search",
-        request.url,
-      ),
+      noMatchUrl("recording", fallback),
       { matched: false },
     );
   }
@@ -45,7 +43,7 @@ export async function GET(request: Request) {
     const results = await withLookupDeadline(searchRecordings(q, 5));
     const top = results[0];
     if (top?.id) {
-      return cachedRedirect(new URL(`/recording/${top.id}`, request.url), {
+      return cachedRedirect(`/recording/${top.id}`, {
         matched: true,
       });
     }
@@ -53,7 +51,7 @@ export async function GET(request: Request) {
     /* fall through */
   }
   return cachedRedirect(
-    new URL(`/search?q=${encodeURIComponent(`${artist} ${title}`)}`, request.url),
+    noMatchUrl("recording", `${artist} ${title}`),
     { matched: false },
   );
 }

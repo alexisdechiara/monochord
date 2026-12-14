@@ -1,12 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Radio } from "lucide-react";
 import type { PlayingNowListen } from "@/lib/clients/listenbrainz";
-import { parachordListenAlong } from "@/lib/parachord";
 import { artistHref, recordingHref } from "@/lib/entity-links";
 import { cn } from "@/lib/utils";
-import { ListenAlongLink } from "./listen-along-link";
 import { OnAirText } from "./on-air-text";
 
 // Adaptive polling: when the user is actively on-air, run fast (track
@@ -34,8 +31,6 @@ interface LiveOnAirIndicatorProps {
    * they were already on air.
    */
   initialListen: PlayingNowListen | null;
-  /** When true, hide the listen-along action (own profile = loop). */
-  hideListenAlong?: boolean;
   /** "compact" — single line under a username. "default" — bigger. */
   size?: "compact" | "default";
   className?: string;
@@ -50,7 +45,6 @@ interface LiveOnAirIndicatorProps {
 export function LiveOnAirIndicator({
   username,
   initialListen,
-  hideListenAlong = false,
   size = "default",
   className,
 }: LiveOnAirIndicatorProps) {
@@ -169,10 +163,6 @@ export function LiveOnAirIndicator({
   if (!listen) return null;
 
   const meta = listen.track_metadata;
-  const listenAlongHref = parachordListenAlong({
-    service: "listenbrainz",
-    user: username,
-  });
   const recordingMbid =
     meta.mbid_mapping?.recording_mbid ??
     meta.additional_info?.recording_mbid;
@@ -221,22 +211,6 @@ export function LiveOnAirIndicator({
       >
         {dot}
         {trackText}
-        {!hideListenAlong && (
-          // No IconTooltip wrap — the visible "Listen along" label
-          // already self-explains, and the wrapper's
-          // group-hover/focus-within style changes on touch trigger
-          // iOS Safari's "first tap = hover, second tap = click"
-          // behavior, which makes tapping look broken to users.
-          <ListenAlongLink
-            target={username}
-            href={listenAlongHref}
-            aria-label={`Listen along with ${username} in Parachord`}
-            className="bg-primary text-primary-foreground inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[10px] font-medium transition-opacity hover:opacity-90"
-          >
-            <Radio className="size-2.5" />
-            Listen along
-          </ListenAlongLink>
-        )}
       </div>
     );
   }
@@ -256,26 +230,6 @@ export function LiveOnAirIndicator({
     >
       {dot}
       {trackText}
-      {!hideListenAlong && (
-        // No IconTooltip wrap — the wrapper's group-hover /
-        // group-focus-within style changes trigger iOS Safari's
-        // "first tap = hover, second tap = click" behavior, so
-        // mobile users can never reach the parachord:// navigation.
-        // The native `title` attribute carries the hover hint for
-        // desktop (free, no double-tap problem). Touch (pointer-
-        // coarse) grows the trigger into a labeled pill so the
-        // affordance is self-explanatory without any tooltip.
-        <ListenAlongLink
-          target={username}
-          href={listenAlongHref}
-          title={`Listen along with ${username} in Parachord`}
-          aria-label={`Listen along with ${username} in Parachord`}
-          className="bg-primary/90 text-primary-foreground hover:bg-primary inline-flex size-4 shrink-0 items-center justify-center gap-1 rounded-full transition-colors pointer-coarse:h-6 pointer-coarse:w-auto pointer-coarse:px-2 pointer-coarse:text-[10px] pointer-coarse:font-medium"
-        >
-          <Radio className="size-2.5" />
-          <span className="hidden pointer-coarse:inline">Listen along</span>
-        </ListenAlongLink>
-      )}
     </div>
   );
 }

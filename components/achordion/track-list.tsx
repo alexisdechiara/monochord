@@ -1,12 +1,10 @@
 import Link from "next/link";
 import type { ReleaseDetail, Track } from "@/lib/clients/musicbrainz";
 import { formatArtistCredit } from "@/lib/clients/musicbrainz";
-import { parachordPlayTrack } from "@/lib/parachord";
 import { recordingHref } from "@/lib/entity-links";
 import { ArtistCreditLinks } from "./artist-credit-links";
-import { InlineTrackLinks } from "./inline-track-links";
-import { PlayOverNumberCell } from "./parachord-button";
 import { TrackActionsMenuSlot } from "./track-actions-menu-slot";
+import { useFormatter, useTranslations } from "next-intl";
 
 /** MusicBrainz's special "Various Artists" entity. */
 const VARIOUS_ARTISTS_MBID = "89ad4ac3-39f7-470e-963a-56509c546377";
@@ -55,17 +53,15 @@ function TrackRow({
   showArtist: boolean;
   releaseMbid: string;
 }) {
+  const format = useFormatter();
   const recordingMbid = track.recording?.id;
   const credit = formatArtistCredit(track["artist-credit"]);
   const artist = credit.name || fallbackArtist;
   return (
     <li className="group flex items-center gap-4 py-2.5">
-      <PlayOverNumberCell
-        number={track.number ?? track.position ?? ""}
-        href={parachordPlayTrack({ artist, title: track.title })}
-        align="center"
-        className="w-8"
-      />
+      <span className="text-muted-foreground w-8 shrink-0 text-center text-xs tabular-nums">
+        {track.number ?? track.position ?? ""}
+      </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">
           <Link
@@ -95,12 +91,8 @@ function TrackRow({
         aria-hidden={listenCount === undefined}
         className="text-muted-foreground/80 shrink-0 tabular-nums text-right text-xs min-w-[7ch]"
       >
-        {listenCount !== undefined ? listenCount.toLocaleString() : ""}
+        {listenCount !== undefined ? format.number(listenCount) : ""}
       </span>
-      {/* Streaming-link pill sits directly left of the duration so
-          the right edge has a consistent shape across rows: links →
-          duration → overflow. Renders nothing without an MBID. */}
-      <InlineTrackLinks recordingMbid={recordingMbid} />
       <span className="text-muted-foreground shrink-0 tabular-nums text-xs">
         {formatLength(track.length ?? track.recording?.length)}
       </span>
@@ -121,11 +113,12 @@ function TrackRow({
 }
 
 export function TrackList({ release, listenCounts }: TrackListProps) {
+  const t = useTranslations("Entity");
   const media = release.media ?? [];
   if (media.length === 0 || media.every((m) => !m.tracks?.length)) {
     return (
       <p className="text-muted-foreground text-sm">
-        No track listing on file.
+        {t("noTracklistShort")}
       </p>
     );
   }
@@ -138,7 +131,7 @@ export function TrackList({ release, listenCounts }: TrackListProps) {
         <div key={i}>
           {showDiscHeading && (
             <p className="text-muted-foreground/70 mt-3 mb-1 text-xs tracking-wide uppercase">
-              {medium.format ?? "Disc"} {medium.position ?? i + 1}
+              {medium.format ?? t("disc")} {medium.position ?? i + 1}
               {medium.title ? ` · ${medium.title}` : ""}
             </p>
           )}

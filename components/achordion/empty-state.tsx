@@ -16,15 +16,15 @@ import { cn } from "@/lib/utils";
  * call sites that relied on the defaults keep rendering identically.
  */
 interface EmptyStateProps {
-  title?: string;
+  title: string;
   description?: ReactNode;
   hint?: ReactNode;
   className?: string;
 }
 
 export function EmptyState({
-  title = "Coming soon",
-  description = "This page is part of the Phase 1 route skeleton — it will get real ListenBrainz data in a later phase.",
+  title,
+  description,
   hint,
   className,
 }: EmptyStateProps) {

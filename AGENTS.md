@@ -6,15 +6,43 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 ---
 
-# Achordion — agent guide
+# Monochord — agent guide
 
-Companion to [`README.md`](./README.md) (which explains the product). This file covers the conventions, gotchas, and contracts you need to know to work in this codebase without breaking things, plus the contract Parachord agents need to know to keep the two projects in sync.
+Companion to [`README.md`](./README.md). Monochord is a **single-owner ListenBrainz dashboard**, forked from [Achordion](https://github.com/jherskowitz/achordion) (MIT). One instance shows one person's listening (`OWNER_USERNAME`); visitors browse read-only, and only the owner, signed in with MusicBrainz, can change anything (love / unlove, delete a listen). Anyone can run their own instance for their own account: nothing may be hard-coded to a specific user.
 
-## What this is
+Stack: Next.js 16 (App Router) + TypeScript, Tailwind CSS v4, shadcn/ui (Base UI), Auth.js v5 (MusicBrainz OAuth), next-intl, Zod, React Query, Recharts. **Heed the warning at the top**: read `node_modules/next/dist/docs/` before reaching for an API.
 
-Achordion is **the data view**; [Parachord](https://github.com/Parachord/parachord) is **the player**. Every playable thing here emits a `parachord://` deep link; Parachord wakes (if it isn't running) and plays it. The two projects are designed to feel like one product.
+What was removed from Achordion and must not come back without the owner asking: multi-user surfaces (feed, follows, search, community, similar users), playlists and radio, Parachord deep links, Bluesky, CritiqueBrainz, Odesli / track-links cache, external charts, feature flags, announcements, Upstash, Vercel Analytics. `/user/*` redirects to `/`.
 
-The codebase is a Next.js 16 (App Router) + TypeScript app with Tailwind CSS v4, shadcn/ui, Auth.js v5 (MusicBrainz OAuth), and Zod for external-API runtime validation. **Heed the warning at the top** — read `node_modules/next/dist/docs/` before reaching for an API; this is not the Next.js you know.
+---
+
+## Monochord-specific rules
+
+### Every user-facing string goes through next-intl
+
+- The interface follows the **visitor's** language: `NEXT_LOCALE` cookie → `Accept-Language` → `DEFAULT_LOCALE` env → English. No locale prefix in URLs. Config: `lib/i18n/config.ts`, `i18n/request.ts`.
+- Messages live in `messages/en.json` and `messages/fr.json`. **Add every key to both files**; `lib/i18n/messages.test.ts` fails on any key present in one and not the other.
+- Server components: `getTranslations(ns)` / `getFormatter()` in async components, `useTranslations(ns)` / `useFormatter()` in sync ones (both work in server and client components). Client components: `useTranslations`.
+- Numbers and dates: `format.number(...)`, `format.dateTime(...)`, `<RelativeTime>` (uses `Intl.RelativeTimeFormat`). Never `toLocaleString()` without the visitor's locale.
+- Plurals use ICU (`{count, plural, one {# listen} other {# listens}}`). Rich text uses `t.rich` with tag callbacks.
+- Pure helpers that produce text (bio, archetypes, milestones, upstream errors) return **ids + params**, never sentences; the component renders them through messages. Server actions return **error codes** (`ActionErrorCode`), not sentences.
+- MusicBrainz enum values (artist type, release type) are translated through `Entity.artistType.*` / `Entity.releaseType.*` with `t.has()` and a raw-value fallback.
+- French copy uses "tu". Brand names are never abbreviated (see the convention below).
+- HTML varies by language, so pages are never shared-CDN-cached.
+
+### Owner vs visitor
+
+- `lib/owner-name.ts` (`ownerUsername()`) reads `OWNER_USERNAME`. Profile routes live in `app/(app)/(profil)/` at `/`, `/listens`, `/stats`, `/loves`.
+- Write actions must check the signed-in user is the owner before doing anything; the server-side ListenBrainz token (`LISTENBRAINZ_TOKEN`) is only ever used for the owner's requests and never sent to the client. Visitors get no write buttons server-rendered.
+
+### Storage: no database
+
+- Persistent caches are JSON files under `DATA_DIR` (`lib/json-kv.ts`), with an in-memory fallback. Rate limiting is in-memory per instance (`lib/rate-limit.ts`) and fails open.
+- Monochord runs as a single Docker container behind a reverse proxy. There is no edge cache or firewall in front of it; `proxy.ts` blocks scraper user agents and rate-limits page renders.
+
+### Public URL
+
+- Anything that needs an absolute URL (canonical links, sitemap, robots, embeds, share cards) uses `NEXT_PUBLIC_SITE_URL`. Never hard-code a domain.
 
 ---
 
@@ -66,33 +94,14 @@ const albumHref = resolvedMbid
 
 **Don't add (b) on top of (a) when LB already provides the MBID.** Pass the existing MBID into `*Href` and the helper returns a direct URL. The lookup-href fallback is for cases where neither the source nor the cover-resolver has produced an MBID yet.
 
-### 3. Two-state Play buttons via shared presence
-
-`lib/use-parachord-presence.ts` is a **module-level singleton** that probes `ws://127.0.0.1:9876` (Parachord's desktop listener) once and pushes state to all subscribers. Any number of `<PlayOnHoverFab>` / `<ParachordCtaButton>` / `<OpenInParachordButton>` / etc. on a page share one connection.
-
-Every "Play" surface has two visual states:
-
-- **Connected** → Parachord brand purple `#7c3aed`, pulsing green status dot on the CTAs, anchor opens the `parachord://` URL.
-- **Not connected** → muted `aria-disabled`, no navigation, custom Tooltip pitches *"Parachord isn't running. **Get Parachord →**"*.
-
-Default render is the disconnected state so SSR/hydration agree; the hook flips it once the WS opens.
-
-### 4. Album grids share `<PlayOnHoverFab>`
-
-Every cover-art grid (Apple Music chart, Earshot Top 50, Top Albums, Fresh Releases, YIM new releases, recording-page "Also appears on", artist Discography, Critical Darlings) wraps its cover in `group relative overflow-hidden rounded-md` and drops `<PlayOnHoverFab>` inside as a sibling of the cover Link. The fab fades in on hover, has its own presence-aware tooltip, and never nests anchors.
-
-### 5. Two tooltip primitives, intentionally
+### 3. Two tooltip primitives, intentionally
 
 - **`<Tooltip>` / `<TooltipTrigger asChild>` / `<TooltipContent>`** (Radix-based, `components/ui/tooltip.tsx`) — used for **button-shaped triggers**: filter pills, CTAs, hover-fabs, inline play icons.
 - **`<IconTooltip label="…">`** (CSS-only, `components/ui/icon-tooltip.tsx`) — used for **anchor-shaped triggers** in icon rows: external-link favicons, Odesli row, "+ Add sources" tile.
 
-Why two? Radix's `<TooltipTrigger asChild>` slot-clone chain resolves to different element types under SSR vs client when a browser extension (Parachord, ad-blockers, dark-readers) mutates anchor attributes. That tree-shape mismatch tears down the whole client tree. `IconTooltip` is pure CSS group-hover — no slot, no JS state, hydration-stable.
+Why two? Radix's `<TooltipTrigger asChild>` slot-clone chain resolves to different element types under SSR vs client when a browser extension (ad-blockers, dark-readers, password managers) mutates anchor attributes. That tree-shape mismatch tears down the whole client tree. `IconTooltip` is pure CSS group-hover — no slot, no JS state, hydration-stable.
 
-### 6. The site nav active-state lives in `components/layout/main-nav.tsx`
-
-`SiteHeader` is async (calls `auth()`); `MainNav` is the client component that uses `usePathname()` for the active-tab highlight. Prefix-match: `/charts/apple-music` lights up the **Charts** tab, etc.
-
-### 7. Breadcrumbs only when there's a real navigable hierarchy
+### 4. Breadcrumbs only when there's a real navigable hierarchy
 
 - `/artist/<mbid>` → no breadcrumb (top of the entity tree).
 - `/release-group/<mbid>` → `Artist › Album`.
@@ -102,7 +111,7 @@ Why two? Radix's `<TooltipTrigger asChild>` slot-clone chain resolves to differe
 
 Decorative `Section › ThisPage` crumbs are removed across the app. Don't add them back.
 
-### 8. Pure helpers used by both server and client live in `/lib`, never in `"use client"` files
+### 5. Pure helpers used by both server and client live in `/lib`, never in `"use client"` files
 
 If a server component (`async function Page(...)`) imports a function that lives in a file marked `"use client"`, Next will throw at runtime: *"Attempted to call X from the server but X is on the client."* Re-exporting the function from the client file doesn't help — Next tags any binding sourced from a client module as client-only.
 
@@ -140,13 +149,13 @@ If you find yourself adding `import "server-only"` to a module that already expo
 
 Same rule applies to function props (callbacks), Map/Set instances, Date objects with custom prototypes, and class instances — none of those cross. Strings, numbers, plain objects, arrays, and JSX elements do.
 
-### 9. Cover images always go through `<CoverArt>`, never raw `<Image>`
+### 6. Cover images always go through `<CoverArt>`, never raw `<Image>`
 
 `<CoverArt>` has built-in `onError` swap-to-`Disc3`-placeholder, so a 404 from Cover Art Archive (which is *common* for older / niche releases) never paints the browser's broken-image glyph + alt text. Even when you have a known-good URL, use `<CoverArt>` — the consistency means a downstream API regression doesn't surface as broken images on your page.
 
 `<CoverArt>` also handles the **300ms ease-out load fade**. So does `<LazyAlbumCover>` (full-bleed tiles), `<FadeInImage>` (drop-in for raw `<Image>` when CoverArt's shape doesn't fit — e.g. Apple Music's inline `artworkUrl`), and `<AvatarImage>` (artist / user avatars, fades in via `animate-in fade-in duration-300` since base-ui only mounts the `<img>` once loaded). Use one of these for **every async image surface** so the whole app's image swaps share the same calm motion vocabulary. Don't introduce raw `<Image>` for cover art / artwork without one of them wrapping it.
 
-### 10. Never abbreviate ListenBrainz / MusicBrainz / MetaBrainz in user-facing copy
+### 7. Never abbreviate ListenBrainz / MusicBrainz / MetaBrainz in user-facing copy
 
 In code comments, identifiers, and internal docs, "MB" / "LB" are fine shorthand. **In any string a user could read** — page copy, headings, button labels, alt text, metadata titles, error messages, feature-flag descriptions — write the brand names out in full: **ListenBrainz**, **MusicBrainz**, **MetaBrainz**. New users have no idea what "LB Radio" or "the MB artist page" means; the friction is real.
 
@@ -157,7 +166,7 @@ Exceptions, both narrow:
 
 If you're tempted to write "LB" or "MB" anywhere a user could see it, expand it. If the sentence reads awkwardly with the full name twice, restructure rather than abbreviate.
 
-### 11. Don't block first paint on slow lookups — paint placeholder, swap in
+### 8. Don't block first paint on slow lookups — paint placeholder, swap in
 
 Wikidata image resolution (artists), MB recording-metadata (track covers), CAA URL resolution (radio rewind tracklists) all involve external round-trips that should never block initial render. The pattern:
 
@@ -166,9 +175,9 @@ Wikidata image resolution (artists), MB recording-metadata (track covers), CAA U
 3. After mount, client fires a fetch to the appropriate `/api/...` route.
 4. On success, swap the placeholder for the real image, **and surface the resolved MBID** (rule #2 path b) so the row's links stop rounding-tripping through `/release-group/lookup` on click.
 
-Examples: `<LazyArtistAvatar>` (in search typeahead), `<LazyTrackCover>` / `<LazyAlbumCover>` (radio rewinds, charts), the artist images that lazy-load in `<SearchTypeahead>` rows. The lazy cover components both expose an `onResolved({ url, mbid })` callback. When LB / source data didn't already ship the MBID, capture it via `useState` and use it for the album href + Parachord play target. See `CollegeAlbumCard`, `RadioRewindRow`, `ChartsAlbumCard` (Apple Music) for the canonical implementations.
+Example: `<LazyArtistAvatar>` paints a DiceBear placeholder, then swaps in the Wikidata / fanart.tv image from `/api/artist-image`. `<CoverArt>` falls back to the iTunes / Deezer catalog via `/api/album-cover` when Cover Art Archive has nothing.
 
-### 12. CSS Grid tracks need explicit `min: 0` or they overflow on mobile
+### 9. CSS Grid tracks need explicit `min: 0` or they overflow on mobile
 
 Bug class that bit us repeatedly: a long playlist title or annotation pushed cards past the viewport on mobile, even with `truncate` + `min-w-0` + `flex-1` correctly applied to the inner H3.
 
@@ -203,9 +212,9 @@ Belt-and-suspenders helpers for cards that wrap variable-width content:
 
 The mass fix landed in commit 611e2ba sweeps every page with this bug. **If you add a new grid layout that holds entity names, playlist titles, or any user-supplied text, follow the explicit-`minmax(0, ...)` pattern from the start.**
 
-### 13. Every layout must work on mobile
+### 10. Every layout must work on mobile
 
-Achordion is used as much on phones as on laptops. **No change ships without a mobile pass.** When you add or modify any layout, resize the viewport to <640px (or use the device toolbar) and confirm it doesn't overflow, stack weirdly, or hide content behind fixed chrome.
+Monochord is used as much on phones as on laptops. **No change ships without a mobile pass.** When you add or modify any layout, resize the viewport to <640px (or use the device toolbar) and confirm it doesn't overflow, stack weirdly, or hide content behind fixed chrome.
 
 Concrete rules that cover the cases that have actually broken:
 
@@ -216,7 +225,7 @@ Concrete rules that cover the cases that have actually broken:
 
 If you can't actually preview at narrow widths in your environment, at minimum read the JSX and confirm every horizontal layout has either a stacking variant, a truncating child, or both.
 
-### 14. Touch / coarse-pointer affordances
+### 11. Touch / coarse-pointer affordances
 
 Every hover-revealed UI is invisible on touch. Tailwind 3.5+ gates `hover:` rules behind `(hover: hover)`, so `opacity-0 group-hover:opacity-100` patterns never fire on phones. The standard fix is the `pointer-coarse:` variant — same modifier the existing play family uses now:
 
@@ -229,7 +238,7 @@ className="size-7 pointer-coarse:size-9"
 
 Concrete rules:
 
-- **Don't hide primary actions behind hover.** Play buttons, follow buttons, action menus, "+" tiles — anything actionable — must have a visible coarse-pointer fallback. The four play affordances (`PlayOnHoverFab`, `ParachordPlayButton`, `PlayOverNumberCell`, `PlayOverCover`) follow this pattern; new ones should mirror it.
+- **Don't hide primary actions behind hover.** Play buttons, follow buttons, action menus, "+" tiles — anything actionable — must have a visible coarse-pointer fallback. 
 - **Tap targets ≥ 44 CSS px on coarse pointers.** Use `pointer-coarse:size-9` / `pointer-coarse:size-11` to grow icon-only buttons. For tightly placed icons that can't grow visibly, expand the hit area via `pointer-coarse:before:absolute pointer-coarse:before:-inset-2`.
 - **Tooltips don't replace labels on touch.** Hover-only `<Tooltip>` and `<IconTooltip>` are decorative on phones. Always set `aria-label` on the trigger so screen readers + voice control still work, and promote text out of the tooltip when the label carries actual user-facing info ("Listen along", platform names, etc.).
 - **Hover-toggled disclosures must also support tap.** No "popover that only opens on hover" — Base UI menus and Radix dropdowns already handle both, but custom CSS-hover panels need an explicit click handler.
@@ -238,13 +247,11 @@ Concrete rules:
 - **Cards can grow on coarse pointers.** Don't fight to keep a card the same height across pointer types — desktop benefits from density, touch benefits from generous tap targets, and the row layouts handle taller siblings fine. Adding `pointer-coarse:py-*` / bumping interior text size is preferable to cramming a 24px tap target onto a phone.
 - **Reserve slots for streamed/conditional row content.** Anywhere a row has a Suspense'd or conditional element that may or may not appear (an `<OnAirIndicator>` only when the user is playing, a streamed favicon row that may resolve empty), wrap it in a fixed `min-h-[*] pointer-coarse:min-h-[*]` slot so the row's height doesn't reflow when the content arrives. Cards next to each other in a grid stay aligned; the user's eye doesn't jump as content streams in.
 
-`useParachordPresence` short-circuits to `true` on coarse pointers (see `lib/use-parachord-presence.ts`) — phones can't reach the desktop WebSocket listener, so we trust the OS to handle the parachord:// deep-link instead. New play surfaces inherit this for free; don't try to gate them behind a separate "is mobile?" check.
-
 ---
 
 ## Browser-extension hydration gotchas
 
-The Parachord browser extension (and other extensions some users run) **mutates anchor attributes between SSR and hydration**. This has caused multiple subtle outage classes:
+Browser extensions some visitors run **mutates anchor attributes between SSR and hydration**. This has caused multiple subtle outage classes:
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -258,221 +265,13 @@ The Parachord browser extension (and other extensions some users run) **mutates 
 
 ---
 
-## Recommendation filtering ("Familiarity" slider)
-
-The Recommended Artists / Recommended Tracks rails on `/explore` (and the dedicated pages under `/explore/recommended-{artists,tracks}`) carry a slider that biases the results between "show me familiar music" and "show me only stuff I haven't heard". The pattern:
-
-- **`lib/familiarity.ts`** — pure module, server-and-client safe. Maps slider values 0–100 (step 10) to a listen-count threshold via 11 buckets. `describeFamiliarity(v, kind?)` returns the human-readable hint text, with `kind` ∈ `"artist" | "track"` for correct copy.
-- **`<FamiliaritySlider>`** — client component, takes `param` (URL key), `kind` (artist/track), `label`, `defaultValue`. URL-syncs via `router.replace` on `mouseup` / `touchend` / `keyup`. **Does not** wrap in `useTransition` — the previous UI staying visible during the transition was misread as "the slider does nothing." Eager replace + Suspense skeleton is the right cue.
-- **`lib/exclude-listened.ts`** — `buildExcludedArtistSet(username, threshold)` and `buildExcludedRecordingSet(username, threshold)`. Pull top 1000 artists / recordings from LB (the documented per-page max) and return the set of MBIDs whose `listen_count > threshold`.
-
-**Track filtering's reliability gotcha.** `recording_mbid` matches between LB recommendations and the user's listen history are *unreliable* — different release editions / remix MBIDs can refer to the same conceptual track. The MBID-based `exclude` set therefore misses real duplicates. The fix: **also use LB's per-recommendation `latest_listened_at` field**, which is set by LB based on whatever canonicalization their backend uses. So the final filter is: at any non-zero slider value, hide recs with `latest_listened_at !== null` AND hide MBIDs in the listen-count exclude set.
-
-**Suspense keys** on the recommendation sections key on the resolved threshold (`thresholdFromFamiliarity(...)`), not the raw slider value, so within-bucket nudges don't trigger pointless skeleton flashes.
-
----
-
 ## Content-Security-Policy
 
-`next.config.ts` ships an **enforcing** Content-Security-Policy via the `CSP` constant — full directive set (default-src / script-src / style-src / connect-src / img-src / font-src / frame-src / frame-ancestors / object-src / base-uri / form-action / upgrade-insecure-requests). The allowlist is inventoried from the codebase: every external host the app intentionally talks to (LB, MB, Wikidata, Wikipedia, CAA, archive.org family, DiceBear, Odesli, RSS / Earshot / Spinbin, Apple Music CDN, Google s2 favicons, Vercel telemetry, the localhost Parachord WS) is named.
+`next.config.ts` ships an **enforcing** Content-Security-Policy via the `CSP` constant — full directive set (default-src / script-src / style-src / connect-src / img-src / font-src / frame-src / frame-ancestors / object-src / base-uri / form-action / upgrade-insecure-requests). The allowlist is inventoried from the codebase: every external host the app intentionally talks to (ListenBrainz, MusicBrainz, Wikidata, Wikipedia, Cover Art Archive, archive.org, DiceBear, iTunes / Deezer covers, Google s2 favicons) is named.
 
 **When adding a new external API / image source / favicon CDN, extend the right CSP directive in `next.config.ts`** — otherwise the request gets blocked outright (no more report-only safety net) and the page silently misses content / functionality.
 
 The smoke suite at `tests/e2e/` catches the gross-regression case (own-origin failures + console errors), so a missed allowlist that breaks rendering surfaces as a red CI run on the PR that introduced it. For a soft rollout when adding a particularly risky new directive, swap `key: "Content-Security-Policy"` to `key: "Content-Security-Policy-Report-Only"` for one deploy, walk the routes again, then re-flip.
-
-## Bot-protection exemptions (two layers)
-
-Bot protection runs in **two independent layers**, and an exemption usually has to be made in **both** — fixing only one leaves the other still blocking:
-
-1. **Vercel Attack Challenge Mode** (the "Vercel Security Checkpoint" JS challenge) — runs at the **edge, before `proxy.ts`** AND before the custom firewall rules engine. Intermittent: Vercel turns it on under attack load. A non-browser client (a programmatic `fetch`, cURL, the Parachord apps' deep-link loaders) can **never** solve the JS challenge, so any challenge on a route they must reach is a hard failure. **⚠️ Attack Challenge Mode CANNOT be exempted by a custom Bypass rule.** Verified empirically 2026-09-24: with ACM on, `curl`-ing routes covered by published, enabled, correctly-ordered Bypass rules (`/api/critical-darlings/*`, `/api/announcements`) still returned `429 x-vercel-mitigated: challenge`, identical to an uncovered page. ACM runs ahead of the custom-rule engine, so **the only way to unblock automation (IFTTT, the Parachord apps) past ACM is to toggle ACM off.** Custom Bypass rules only exempt traffic from your *other custom rules* (the rate-limit / challenge / deny rules in the same list), not from the ACM toggle. If a scraper needs a durable answer instead of ACM, use a **Vercel managed bot rule** (fingerprint-based) — it filters bots without challenging legitimate automation.
-2. **`proxy.ts`** (the Next 16 rename of `middleware.ts`) — the ASN block + known-bad-UA block + per-IP rate limit. Runs in the Edge runtime after the firewall. A `NextResponse.next()` here **cannot** undo an edge challenge from layer 1.
-
-Three standing exemptions, each wired at **both** layers:
-
-- **Link-preview crawlers** — `ALLOWLIST_UA` short-circuit in `proxy.ts` + a UA Bypass rule at the Firewall. Matches `facebookexternalhit` / `Slackbot` / `Discordbot` / `Applebot` / etc. so paste-unfurl cards work (see the table in the browser-extension section).
-- **Public consume-side API routes** — `PUBLIC_CONSUME_API` short-circuit in `proxy.ts` (regex `^/api/(playlist/[0-9a-f-]{36}/(xspf|meta|preview)|announcements|critical-darlings/feed\.xml|track-links/lookup)$`) + a **path Bypass rule** at the Firewall. These are the read-only, public, CDN-cached endpoints external clients fetch programmatically: `/api/playlist/<mbid>/xspf` (playlist load via `parachord://play/playlist?url=…/xspf`), `/meta` + `/preview` (share cards), `/api/announcements` (polled on launch), `/api/critical-darlings/feed.xml` (the Critical Darlings RSS feed), and `/api/track-links/lookup` (the open MBID→streaming-links lookup shared with MusicBrainz/MetaBrainz — pure Redis read with its own route-level limiter; see `docs/musicbrainz-track-links-api.md`). Chosen path-based over a shared-secret client header because every route serves only **public** data (private playlists 404 to tokenless callers) — the challenge protected nothing there, and a header token is spoofable once extracted from the client binary. If scraping abuse ever appears, tighten to a header match (`X-Parachord-Client`) at both layers and have the apps send it.
-- **Critical Darlings ingest** — `AUTHED_INGEST_API` short-circuit in `proxy.ts` (`^/api/critical-darlings/ingest$`) + the same Firewall path Bypass rule. Unlike the public consume routes this endpoint is **bearer-authed** (`CRITICAL_DARLINGS_INGEST_TOKEN`) — but IFTTT POSTs to it from AWS, whose ASN is in `BLOCKED_ASNS`, so without the exemption the request 403s at the ASN block before the route's auth ever runs. Safe to edge-un-gate because the bearer is the real gate; the ASN/UA/rate-limit block was only a reachability tax.
-
-**The Firewall Bypass rule (layer 1) — must be set in the Vercel dashboard, it is not in this repo:**
-
-- Vercel dashboard → the project → **Firewall** → **⋯ → Configure → Add New → Rule**.
-- Conditions as deployed (2026-07), split across two rules (a single regex covering everything works too — the split just reflects how they were created): one with **Request Path** `matches` (regex) `^/api/(playlist/[0-9a-f-]{36}/(xspf|meta|preview)|announcements)$` for the playlist/announcements consume routes, plus an "Allow Critical Darlings" rule with **Request Path** `Contains` `api/critical-darlings/` covering both the ingest webhook and the RSS feed. (`Contains` is safe here: the prefix `/api/` keeps it from matching the `/explore/critical-darlings` page.)
-- Action: **Bypass**. A custom-rule Bypass skips your other **custom** rules (the rate-limit / challenge / deny rules in the same list) — that's what keeps IFTTT and the Parachord apps exempt from the "Throttle entity crawl" challenge. **It does NOT skip Attack Challenge Mode** (see layer 1 above — ACM runs before the custom-rule engine and ignores these rules entirely). So this Bypass rule earns its keep whenever ACM is *off*; while ACM is *on*, these routes are challenged regardless and the only remedy is turning ACM off.
-- **Order it ABOVE any Challenge/Deny rules** — first-match-wins, the same ordering lesson as the OG-image-fetcher Bypass rule (a bypass sitting below a deny/challenge never runs). (Ordering is moot against ACM, which isn't in this list — it only matters relative to the other custom rules.)
-
-When adding a new programmatic endpoint a non-browser client must reach, extend the `proxy.ts` short-circuit (`PUBLIC_CONSUME_API` for public reads, `AUTHED_INGEST_API` for bearer-authed writes) **and** the Firewall Bypass rule's path regex together.
-
-## Bot Management, scraper cost, and the reactive-ACM posture
-
-Standing config (Firewall → **Bot Management**): **Bot Protection = Challenge** ("challenge non-browser sources, excluding verified bots") + **AI Bots = Deny** ("block known AI bots and scrapers"). Leave both on. Do **not** wire up BotID (the `npm i botid` Kasada integration) unless a recurring sophisticated attack justifies the code integration — it's the escalation, not the baseline.
-
-Two hard-won facts about what these actually buy you:
-
-1. **Bot Management IS bypassable by custom rules — the opposite of Attack Challenge Mode.** Verified 2026-10-06 with Bot Protection live: `curl`-ing `/api/critical-darlings/*` (covered by the "Allow Critical Darlings" Bypass) returned 200/405, while the same non-browser client hitting `/` returned `429 x-vercel-mitigated: challenge`. So the existing Bypass rules keep IFTTT and the Parachord apps exempt from Bot Management, and verified crawlers (Googlebot/Bingbot) are auto-excluded — none of ACM's collateral. Watch the Parachord bearer-authed *read* endpoints though (`/api/entity-link`, `/api/embed-code`): they're non-browser callers not on any Bypass path, so if Parachord reports them 429'ing, add them to a Bypass (by path, or on the `Authorization` header).
-
-2. **Bot Management does NOT stop a sophisticated residential-proxy scraper**, and neither does the rate-limit rule. The Sep–Oct 2026 scraper ran up ~$37/cycle (7M function invocations, 2M firewall rate-limit hits) *with Bot Protection + AI Bots + the "Throttle entity crawl" rate limit all already on*. It mimics real browsers (passes the challenge) and is distributed across residential IPs (evades per-IP limits). The only thing that reliably stops it is **Attack Challenge Mode** — which is unbypassable (breaks IFTTT + crawlers), so it is a **reactive brake, not standing policy**.
-
-**Why it's expensive, and the structural mitigation.** The cost is almost entirely **Fluid Provisioned Memory** — Vercel bills wall-clock while a function is alive, including time parked on I/O. A bot enumerating *unique* MBIDs forces a cold entity render per URL (CDN cache can't help — each unique URL is cold exactly once), and each cold render blocks on `getReleaseGroup`/`getArtist`/`getRecording` through the per-instance 1-req/sec MB queue. Those getters are `cache()`-wrapped (commit d559f7c) so the page body + `generateMetadata` share one queue slot instead of two — a real ~2× cut — but a cold render **must** call MB, so enumeration can never be made free. Caching/leanness reduce the per-render cost; they don't eliminate the attack surface.
-
-**Standing posture (do this, in order):**
-- Bot Protection = Challenge + AI Bots = Deny (free, catches the naive majority; IFTTT/Parachord bypassed).
-- **Spend alerts** (Settings → Billing → Spend Management): notify at **$10** and **$25** (baseline quiet months are ~$2–5; the scraper month was ~$37, so $25 is the pre-pain warning). These are the early-warning trigger, and matter more than any rule.
-- **Attack Challenge Mode as the manual brake:** when a spend alert fires (scraper's back at scale), flip ACM **on** for the 2–3 days of the spike, then **off**. That turns a ~$30 month into ~$3. Accept the temporary IFTTT/crawler breakage during an *active* attack — it's the right trade only then.
-- **$75 ceiling** with action = **Pause** as the final circuit breaker. Do **not** set the ceiling action to auto-enable ACM (it would silently break IFTTT without context); the $10/$25 alerts are what should prompt the manual ACM flip.
-
-## Feature flags
-
-`lib/flags.ts` gates new surfaces behind a runtime allowlist so we can dogfood / canary in production without redeploying. Identity is the MusicBrainz username from the Auth.js session (`session.user.mbUsername`). Logged-out users are never on an allowlist — only flags whose default is `on` reach them.
-
-**Usage from a server component / page:**
-
-```ts
-import { isFeatureEnabledForViewer } from "@/lib/flags";
-import { FeatureFlag } from "@/components/achordion/feature-flag";
-
-// Imperative — branch on the flag:
-if (await isFeatureEnabledForViewer("reviews")) { … }
-
-// Declarative — wrap the gated surface:
-<FeatureFlag flag="reviews"><AlbumReviews mbid={mbid} /></FeatureFlag>
-```
-
-`isFeatureEnabled(flag, user)` is also exported when you need to gate by an explicit username (e.g. an API route that already has the session in hand).
-
-**Resolution order (first match wins):**
-
-1. Redis `GET flag:<name>:default` = `"on"` → enabled for everyone (rollout / kill-switch override-on).
-2. Redis `GET flag:<name>:default` = `"off"` → disabled for everyone (kill switch).
-3. Redis `SISMEMBER flag:<name>:users <mb-username>` → enabled for that user (allowlist).
-4. Default → disabled.
-
-**Local-dev fallback when Upstash isn't configured** — the same resolution but against env vars: `FEATURE_<NAME>` ∈ `"on"|"off"` and `FEATURE_<NAME>_USERS` (comma-separated list).
-
-**Admin ops** — run against the same Upstash database that backs the MB rate limiter (Upstash console "CLI" tab, `redis-cli --tls -u …`, or the REST API):
-
-```redis
-SADD flag:reviews:users alice bob   # add to allowlist
-SREM flag:reviews:users alice       # remove
-SET  flag:reviews:default on        # ship to everyone
-SET  flag:reviews:default off       # kill switch
-DEL  flag:reviews:default           # back to allowlist mode
-```
-
-The helper is per-request memoized via React `cache()` (so multiple checks on one render share one Redis round trip), but **not** cached across requests — a flag flip takes effect on the very next page load. No CDN cache invalidation needed.
-
-**When to add a flag:** any user-facing surface that you want to dogfood for a few days before opening up, any feature that depends on an external API whose stability is unproven (so you can kill the surface fast without a deploy), and anything you'd want to A/B test later. **When not to:** internal refactors, bugfixes, or changes you'd never want to dark-launch — those should ship unconditionally.
-
-**Active flags:**
-
-| Flag | What it gates |
-|---|---|
-| `reviews` | The Reviews section on `/release-group/<mbid>` (CritiqueBrainz reviews + Wikipedia "Critical reception" fallback). |
-| `write_reviews` | The inline write-a-review form on the same album page; posts to CritiqueBrainz via the OAuth flow under `app/api/critiquebrainz/`. Requires `AUTH_CRITIQUEBRAINZ_ID` / `_SECRET` to be configured. The server action also re-checks this flag, so flipping the flag off mid-session blocks new submissions even from clients that already had the form rendered. |
-
----
-
-## Site-wide announcement banner
-
-`lib/announcements.ts` + `components/layout/announcement-banner.tsx` drive a site-wide banner you can update *without* a redeploy. Storage is a single Upstash row at `announcements:json` holding a JSON array — same row that backs Parachord-desktop's in-app banner, so admin edits propagate to both surfaces from one place.
-
-**Admin workflow** — Upstash CLI / console / REST. Schema:
-
-```json
-[
-  {
-    "id": "downtime-2026-05-12",
-    "title": "Scheduled maintenance Tuesday 2am UTC",
-    "severity": "warn",
-    "body": "Listening data may be unavailable for ~10 minutes.",
-    "icon": "🛠️",
-    "cta": { "label": "Status", "url": "https://status.example.com/" },
-    "surfaces": ["achordion"],
-    "expiresAt": "2026-05-13T00:00:00Z"
-  }
-]
-```
-
-```redis
-SET announcements:json '[…]'   # publish (replaces every banner — see "one slot" below)
-DEL announcements:json         # clear every banner
-```
-
-**Fields:**
-
-- `id` (req, stable) — dismissals key off this. To force users who already dismissed to see a re-published banner, bump the id (`downtime-…-v2`).
-- `title` (req) — main line.
-- `severity` — `info` | `success` | `warn` | `error`. Drives the tint. Defaults to `info`.
-- `body` (opt) — second line, smaller. Plain text.
-- `icon` (opt) — short glyph / emoji, ≤4 chars. Rendered in the leading slot.
-- `iconUrl` (opt) — https-only image URL (≤20×20 visible) for when an emoji won't do. Honored only if `icon` is absent.
-- `cta` (opt) — `{ label, url }`. Renders as an inline link at the right edge.
-- `surfaces` (opt) — `("achordion" | "parachord")[]`. **Omit to show on every surface** (back-compat default for entries written before the field existed). Scope to `["achordion"]` for Achordion-only notices (typical for site downtime); scope to `["parachord"]` to avoid leaking desktop-app-specific banners into the web.
-- `minVersion` / `maxVersion` (opt) — Parachord-desktop applies these; Achordion ignores them.
-- `expiresAt` (opt, ISO-8601) — Achordion drops expired items server-side so they vanish automatically with no follow-up `DEL`.
-
-**Resolution & caching:**
-
-1. `lib/announcements.ts` loads the array (Upstash, falling back to `ANNOUNCEMENTS_JSON` env var for local dev).
-2. `loadAllAnnouncements` is `unstable_cache`-wrapped (60s revalidate, tagged `announcements`) — server-component mounts in the `(content)` layout don't flip those static-rendered pages dynamic.
-3. `getActiveAnnouncementsFor("achordion")` filters surface + drops expired.
-4. `<AnnouncementBanner>` (server) hands the filtered list to `<AnnouncementBannerClient>` (client island), which picks the **first non-dismissed item** (one banner slot — admin controls priority by array order) and remembers dismissals in `localStorage` keyed by `id`.
-
-**Where it's mounted:** above `<SiteHeader>` in both `app/(app)/layout.tsx` and `app/(content)/layout.tsx`, each Suspense-wrapped so a cold cache doesn't block first paint.
-
-**`/api/announcements` route** is the public, unauthenticated feed Parachord-desktop polls — it hands back the full validated list (no surface or expiry filtering, since the desktop client does its own `minVersion`/`maxVersion`/expiry pass). Don't add Achordion-specific server-side filtering there; use the helpers in `lib/announcements.ts` for Achordion surfaces instead.
-
-**When to use:** scheduled downtime (MB / LB / Parachord), partial outages, feature launches worth a one-line "hey, this is new" callout, urgent-but-not-disruptive notices. **When not to:** marketing copy ("check out X this week"), evergreen promos, anything that should live in a real surface (changelog / about / feed). Banners interrupt; treat the slot as expensive.
-
----
-
-## Synthesised feed events (Achordion-side notifications)
-
-LB's feed endpoint emits pins / loves / recommendations / follows from the viewer's network. Anything OUTSIDE that — bsky-friend linkages, @-mention pings, future Achordion-specific surfaces — gets merged into `/feed` as **synthetic FeedEvent objects** that share the LB FeedEvent shape so `<FeedEventList>` can branch on `event_type` and render them in one pass.
-
-Five live today, all following the same pattern:
-
-| Helper | Source | Event type | Flag |
-|---|---|---|---|
-| `getLovedRecordingEvents()` | fan-out over viewer's following → each user's recent feedback | `loved_recording` | _(unflagged)_ |
-| `getBskyFriendLinkEvents()` | reverse `bsky-link-by-did` lookup against viewer's Bluesky follows | `bsky_friend_linked` | `bsky-link` |
-| `getMentionEvents()` | Upstash mention-index (sorted set per mentioned user) | `mention` | `mentions` |
-| `getListenAlongEvents()` | Upstash listen-along index (dual-keyed actor + target), beacon-driven from `<LiveOnAirIndicator>` only when `useParachordPresence()` confirms connected | `listen_along` | `listen-along-events` |
-| `getPlaylistPublishedEvents()` | Upstash playlist-published index (sorted set per owner), recorded on the false→true `isPublic` edge inside `setPlaylistVisibilityAction` / `editPlaylistAction`. Reader re-checks visibility on render so a flipped-back playlist filters out | `playlist_published` | `playlist-published-events` |
-
-**Where they get merged**:
-- `app/(app)/feed/page.tsx` — fetches LB's `getUserFeed` + all five synthetics in parallel, merges, sorts by `created` desc, slices to 50, hands the array to `<FeedEventList>`. The `following` list is resolved once at the top and shared with the readers that need it (`loved_recording`, `listen_along`, `playlist_published`) so we don't fan out N parallel `getFollowing()` calls.
-- `app/api/me/feed-unread/route.ts` — same synthetics counted alongside LB events for the badge + browser-notification trigger. All fail-soft (Promise.all with .catch fallbacks) so any single source going down doesn't suppress the others.
-
-**Each renderer in `feed-event-list.tsx`** is a small function that takes the FeedEvent + reads its `metadata` payload as a typed shape; renderers branch via the central `switch (e.event_type)` block at the bottom of the file. Adding a fourth event type is the smallest possible PR: add a helper that returns `FeedEvent[]`, register a constant for the event-type string, write a renderer function, add a case to the switch.
-
-**Passive backfill for mentions** lives at `lib/index-pin-mentions.ts` (called fire-and-forget from `getUserPins` / `getCurrentPin` call sites — `/user/<name>` and `/user/<name>/pins` pages). Parses `@username` tokens out of each pin's blurb and `ZADD mention:<lb-username>` for each mentioned recipient. Sorted-set trimmed to 200 entries per user, 90-day TTL.
-
-**Mention rendering** at the visual layer:
-- `lib/mentions.ts` — `parseMentions(text)` returns alternating `{ kind: "text" | "mention" }` segments; `extractMentions(text)` returns the unique lower-cased username set for indexing.
-- `<MentionText text={...}>` in `components/achordion/mention-text.tsx` wraps mention segments in `<Link href="/user/<name>">@name</Link>` and leaves text segments as-is. No HTML strings, no `dangerouslySetInnerHTML` — every output is a typed React element.
-- Used in both `<PinnedTrackCard>` (profile-page pins) and the `PinEvent` renderer (feed pins). Add it to any future free-text surface where `@mentions` should be clickable.
-
-Behind the `mentions` flag in the admin registry — flip via `/admin/flags`.
-
----
-
-## Tag-voting blocklist
-
-Tag voting + add-tag is OPEN to every signed-in user — this is community-driven classification, gating it behind allowlists defeats the purpose. But every open vote system attracts the occasional bad actor (spammy tags, downvote campaigns, slurs in custom tag names). The blocklist at `lib/tag-blocklist.ts` is the moderation lever.
-
-Storage is a Redis set at key `tag:blocked:users` containing the MB usernames (case-sensitive) of blocked users. The check is enforced in `app/api/musicbrainz/[entity]/[mbid]/tags/route.ts` before any MB call — blocked users get a vague 403 ("tag voting is unavailable for this account") so they can't probe for the reason. Their existing votes on MB stay untouched (we don't have authority to retract them upstream).
-
-Admin ops via Upstash CLI:
-```
-SADD     tag:blocked:users alice bob
-SREM     tag:blocked:users alice
-SMEMBERS tag:blocked:users
-DEL      tag:blocked:users        # clear everyone
-```
-
-Env-var fallback for local dev (when Upstash isn't configured): `TAG_BLOCKLIST=alice,bob` in `.env.local`. Comma-separated MB usernames. Lets us hit the blocked-user code path without standing up Redis.
-
-When triggering blocks, prefer the lightest touch — most "polluting" tag activity is fixed by reverting MB's tag votes manually rather than blocking the user. Reach for the blocklist when MB-side cleanup isn't keeping up.
 
 ---
 
@@ -530,30 +329,27 @@ Reference: `triggerReAuth` in `components/achordion/tag-chips.tsx`. MB's full pa
 
 ### 3. MB creates a new grant per scope set — old grants linger
 
-When you widen a scope at MB, MB doesn't migrate the existing grant — it creates a parallel one. Users will see duplicate "Achordion" rows on https://musicbrainz.org/account/applications, one per scope set. The most recent token issued is the one in effect; the others are orphaned and can be revoked without signing the user out. Worth knowing if support questions surface — the duplication is MB's design, not a bug on our side.
+When you widen a scope at MB, MB doesn't migrate the existing grant — it creates a parallel one. Users will see duplicate rows for the app on https://musicbrainz.org/account/applications, one per scope set. The most recent token issued is the one in effect; the others are orphaned and can be revoked without signing the user out. Worth knowing if support questions surface — the duplication is MB's design, not a bug on our side.
 
 ---
 
-## Auth-gated content on edge-cached routes (client-island pattern)
+## Render resilience: fetch timeouts, fail-open deps, first paint
 
-Public entity routes (`/release-group/:mbid`, `/artist/:mbid`, `/recording/:mbid`, `/charts/*`, `/about`, `/faq`, etc.) carry a shared `CDN-Cache-Control: public, s-maxage=21600, stale-while-revalidate=86400` header (see `PUBLIC_ENTITY_CACHE` in `next.config.ts`). The Vercel edge serves a single SSR'd response to every visitor for 6h, refreshing in the background — the entire reason these pages feel instant, and what keeps the rate-limited MB calls behind them rare. (Raised 1h → 6h since entity metadata changes on the order of days; per-user/fast-moving data lives in client islands, so the longer TTL doesn't stale it.)
+Hard-won from a run of "page stuck on its skeleton" / intermittent-503 incidents. These recur — internalize them.
 
-That cache is **shared across all visitors**, so any server-rendered output that depends on the session cookie or a per-user flag would either (a) leak personalized content to anonymous viewers (if your render hit the cache as a logged-in allowlisted user) or (b) hide that content from real users (if the first render was anonymous). Both modes are bugs.
+**1. Every outbound `fetch` MUST have a timeout — use `fetchWithTimeout` (`lib/fetch-timeout.ts`).** A bare `await fetch()` with no timeout can hang forever when the upstream is slow. In a server-component render path (directly or inside a Suspense boundary) that hang wedges the *whole* render — the page sits on its skeleton, and on CDN-cached routes the origin render never completes. **`try/catch` does NOT save you: a hang is never a rejection**, so `.catch(() => fallback)` only rescues real errors. This bit three times in one session — MusicBrainz, ListenBrainz, Odesli — each as a stuck skeleton / "Connection closed" until the client got a timeout. Every client routes through `fetchWithTimeout` (8s default) except `mbFetch` (8s inline) and Odesli (6s inline), which keep service-specific timeouts. New external client → `fetchWithTimeout`, never a raw `fetch`.
 
-**The pattern: render auth-gated sections as a client island that fetches a `private, no-store` API.**
+**2. Per-request external deps MUST fail open.** The proxy (`proxy.ts`) runs `checkRateLimit` on every non-prefetch page request. A limiter that throws would crash the proxy → 5xx → "Connection closed" → stuck skeleton, so `checkRateLimit` and the JSON cache reads catch-and-allow. Any new per-request storage read: catch, return the permissive default. A limiter or cache going down must never take the app down with it.
 
-Worked example for the Reviews block (`flag:reviews` / `flag:write_reviews` on `/release-group/:mbid`):
+**3. MB/LB throttle is 1 req/sec PER INSTANCE — no cross-instance coordination.** Running several replicas would multiply the upstream rate, so Monochord runs one instance. `mbFetch` honors `Retry-After` and retries once before surfacing the rate-limit page. Practical consequence: entity pages that fan out many MB calls serialize through this queue, so **sequential awaits before first paint are expensive** (≈≥1s each). Hence #4.
 
-1. **Server page** (`app/(app)/release-group/[mbid]/page.tsx`) renders the public surface only and mounts `<AlbumReviews mbid={mbid} />` unconditionally — no flag check, no auth read at the page level. The page output is identical for everyone, so the edge cache stays valid.
-2. **Server-component shell** (`components/achordion/album-reviews.tsx`) is a one-liner that imports the client island. Server-only files (CB client, flags, cb-token) never get pulled into a `"use client"` graph this way.
-3. **Client island** (`components/achordion/album-reviews-client.tsx`) is `"use client"`, uses `useQuery` against `/api/release-group/[mbid]/reviews`, renders a skeleton while loading, nothing on error/empty, the actual content otherwise. SWR-style cache settings: `staleTime: Infinity`, `refetchOnWindowFocus: false` — reviews shift slowly.
-4. **Per-user API** (`app/api/release-group/[mbid]/reviews/route.ts`) does `isFeatureEnabledForViewer()`, `auth()`, and the upstream data fetches. Marked `dynamic = "force-dynamic"` and explicitly `Cache-Control: private, no-store, max-age=0, must-revalidate` — never CDN-share a per-user payload, even briefly.
+**4. Don't block first paint on slow/serialized data — split Suspense, stream the rest.** Reference: `app/(app)/release-group/[mbid]/page.tsx`. `AlbumBody` awaits ONLY `getReleaseGroup`, renders the header, and hands `getRelease` + the artist-recordings fetch to Suspense'd children as **unawaited promises** (so they run concurrently and stream in). Cover art renders even in the skeleton — `caaReleaseGroupUrl(mbid)` is derived from the mbid (no fetch). Viewer-agnostic slow/hang-prone data (listener stats, reviews) lives in **lazy client islands** backed by **CDN-cacheable** API routes (`/api/<entity>/[mbid]/listeners`, `.../reviews`; generalized island `components/achordion/entity-listener-stats.tsx`), keeping the rate-limited LB/MB calls off the cached render path entirely. This is also the auth-gated-content pattern (see "Auth-gated content on edge-cached routes").
 
-When adding a new auth-gated section to any cached route, copy this four-piece structure. Don't put `auth()` or `isFeatureEnabledForViewer()` in a server component on a cached route — that breaks the cache split. Don't pass the personalized state through props from the page either; the JSX shape needs to be byte-identical between viewers for the edge cache to hit.
+**5. `prefetch={false}` on dense entity-link grids.** Next prefetches every visible `<Link>` on viewport entry. A dense page can fire 150+ RSC requests in one wave, and a failed prefetch on the link you clicked makes soft navigation silently no-op. Dense grids (`discography`, `top-tracks-list`, `top-artists-list`, `top-albums-grid`, …) set `prefetch={false}` on their `<Link>`s. Never prefetch high-cardinality grid links.
 
-Out-of-scope cases (do NOT use this pattern):
-- Routes that aren't in `PUBLIC_ENTITY_CACHE` (`/feed`, `/u/[name]`, `/user/[name]/*`) — those are already per-user, regular server components are fine.
-- Auth state that's just *displayed* in the header / nav — that's already client-side via `useSession()`.
+**6. `<CoverArt>` rides out transient Cover Art Archive failures.** CAA 302-redirects to individually-flaky archive.org storage nodes; `<CoverArt>` retries once (cache-busted, re-resolving the redirect to a fresh node) before the Disc3 placeholder. Don't simplify that away.
+
+**7. Playlist cards show the CREATED date, not `last_modified_at`.** A client sync that edits playlists in place bumps `last_modified_at`; showing that on the card made a library-wide sync look like every playlist's creation date reset. `playlist-card.tsx` prefers `p.date` (created, stable), matching the detail page.
 
 ---
 
@@ -572,18 +368,12 @@ When an action mutates data that's surfaced by both a server-rendered page AND a
 
 `revalidateTag` busts the in-process Next.js data-fetch cache that `lbFetch` / `mbFetch` populate inside the route handler. But the route's HTTP **response** can also live in two places `revalidateTag` doesn't reach:
 
-1. **Vercel's edge CDN cache** — set by the response's `Cache-Control: public, s-maxage=N` header. A subsequent same-URL request can be served directly from the edge without re-running the function. Anonymous "Load more" type calls on a tagged-but-CDN-cached route can serve up to `s-maxage` seconds of stale data after a mutation.
+1. **Any HTTP cache in front of the app** (a reverse proxy or browser honoring `Cache-Control: public, s-maxage=N`) can serve a stale copy of the same URL for up to `s-maxage` seconds after a mutation.
 2. **The RSC payload cache** on the client — set per route segment when Next ships a server-rendered page. Without a path-level revalidation, navigating back to the page after a mutation serves a stale render.
 
 Call `revalidatePath(...)` on every affected path in addition to the tag bust. Reference implementation: `bustCache()` in `app/(app)/playlist/[mbid]/actions.ts` — busts `lb:playlist:<mbid>` and `lb:user:<viewer>:playlists` tags, and revalidates the four affected paths (`/user/<viewer>/playlists`, `/user/<viewer>`, `/api/user/<viewer>/playlists`, `/api/playlist/<mbid>/preview`).
 
 Rule of thumb: every URL that surfaces the mutated data should be in the `revalidatePath` list. Skipping the API-route paths is the easy miss — they don't show up in `git grep` for the page route.
-
-### Manual cache bust via the admin Cache tab
-
-For stale slots that happen out of band — a tag vote performed before `revalidateTag` was wired in, an edit made directly on musicbrainz.org, a Parachord-side write whose submit auto-bust failed quietly — the `/admin/cache` page exposes a manual revalidate. Accepts entity = `recording` / `release-group` / `artist` / `release` (MB cache tags) or `playlist` (busts the `lb:playlist:<mbid>` tag + `/playlist/<mbid>` page path) + a UUID. Backed by the `revalidateMbEntity` / `revalidatePlaylist` server actions in `app/admin/actions.ts`. Admin-only; useful when you don't want to wait out the 24h MB-cache / 60-min playlist-page revalidate window.
-
-Companion read-through: `GET /api/admin/playlist-links?mbid=<uuid>` returns the raw `PlaylistLinksEntry` from Upstash so you can confirm whether Parachord's submit landed before deciding the page render is the bug.
 
 ---
 
@@ -607,76 +397,6 @@ The `href` rendered for Apple Music / iTunes / Spotify URLs is run through `norm
 Favicon hosts are normalized through `faviconUrl(host)` / `faviconHost(host)` in `lib/favicon.ts` — currently rewrites `<artist>.bandcamp.com` to `bandcamp.com` so artist subdomains always show the canonical Bandcamp orange-dot favicon instead of whatever (or nothing) each artist has configured. Add new rewrite rules to `FAVICON_HOST_REWRITES` if other tenant-subdomain services join the row.
 
 `<IconTooltip>` shows the friendly site name (X for twitter.com / x.com, MusicBrainz for musicbrainz.org, etc.).
-
----
-
-## Render resilience: fetch timeouts, fail-open deps, first paint
-
-Hard-won from a run of "page stuck on its skeleton" / intermittent-503 incidents. These recur — internalize them.
-
-**1. Every outbound `fetch` MUST have a timeout — use `fetchWithTimeout` (`lib/fetch-timeout.ts`).** A bare `await fetch()` with no timeout can hang forever when the upstream is slow. In a server-component render path (directly or inside a Suspense boundary) that hang wedges the *whole* render — the page sits on its skeleton, and on CDN-cached routes the origin render never completes. **`try/catch` does NOT save you: a hang is never a rejection**, so `.catch(() => fallback)` only rescues real errors. This bit three times in one session — MusicBrainz, ListenBrainz, Odesli — each as a stuck skeleton / "Connection closed" until the client got a timeout. Every client routes through `fetchWithTimeout` (8s default) except `mbFetch` (8s inline) and Odesli (6s inline), which keep service-specific timeouts. New external client → `fetchWithTimeout`, never a raw `fetch`.
-
-**2. Per-request external deps MUST fail open.** The proxy (`proxy.ts`) runs `checkRateLimit` (Upstash) on every non-prefetch page request. An unguarded Upstash call that throws crashes the proxy → Vercel 503 → mid-stream that surfaces to the client as "Connection closed" → stuck skeleton. `checkRateLimit` and the track-links cache reads now catch-and-allow on Upstash error. Any new per-request Upstash/Redis read: catch, return the permissive default. A limiter or cache going down must never take the app down with it.
-
-**3. MB/LB throttle is 1 req/sec PER INSTANCE — no cross-instance coordination.** N warm Vercel instances can collectively blow past the upstream limit → 429. `mbFetch` honors `Retry-After` and retries once before surfacing the rate-limit page. Practical consequence: entity pages that fan out many MB calls serialize through this queue, so **sequential awaits before first paint are expensive** (≈≥1s each). Hence #4.
-
-**4. Don't block first paint on slow/serialized data — split Suspense, stream the rest.** Reference: `app/(app)/release-group/[mbid]/page.tsx`. `AlbumBody` awaits ONLY `getReleaseGroup`, renders the header, and hands `getRelease` + the artist-recordings fetch to Suspense'd children as **unawaited promises** (so they run concurrently and stream in). Cover art renders even in the skeleton — `caaReleaseGroupUrl(mbid)` is derived from the mbid (no fetch). Viewer-agnostic slow/hang-prone data (listener stats, reviews) lives in **lazy client islands** backed by **CDN-cacheable** API routes (`/api/<entity>/[mbid]/listeners`, `.../reviews`; generalized island `components/achordion/entity-listener-stats.tsx`), keeping the rate-limited LB/MB calls off the cached render path entirely. This is also the auth-gated-content pattern (see "Auth-gated content on edge-cached routes").
-
-**5. `prefetch={false}` on dense entity-link grids.** Next prefetches every visible `<Link>` on viewport entry. A dense page (explore/charts: nav + footer + sidebar + 12 cards + per-row entity links) fired ~150 RSC requests in one wave, tripping Vercel request-shedding (503s) — and a shed 503 on the link you clicked makes the soft navigation silently no-op (looks like "clicking does nothing"). All dense grids (`fresh-releases-grid`, `explore-track-list`, `recommended-artists-list`, `charts-list`, `lb-charts-list`, `college-charts-list`, `top-tracks/artists/listeners-list`, `discography`, `critical-darling-card`, `top-albums-grid`, `user-card`) set `prefetch={false}` on their `<Link>`s. Never prefetch high-cardinality grid links. Play controls (`PlayOnHoverFab`, `PlayOverNumberCell`) are `<a>`/buttons and never take `prefetch`.
-
-**6. `<CoverArt>` rides out transient Cover Art Archive failures.** CAA 302-redirects to individually-flaky archive.org storage nodes; `<CoverArt>` retries once (cache-busted, re-resolving the redirect to a fresh node) before the Disc3 placeholder. Don't simplify that away.
-
-**7. Playlist cards show the CREATED date, not `last_modified_at`.** A client sync that edits playlists in place bumps `last_modified_at`; showing that on the card made a library-wide sync look like every playlist's creation date reset. `playlist-card.tsx` prefers `p.date` (created, stable), matching the detail page.
-
----
-
-## Track-links cache (Redis) + resolver
-
-Persistent MBID → external-streaming-URL store backed by Upstash Redis. Lives in **`lib/track-links-store.ts`** (raw cache CRUD) + **`lib/track-links-resolver.ts`** (the read-through pipeline). Read by every favicon row on the site and populated by Parachord submissions, Achordion's own Odesli / MB lookups, and the source URLs Parachord scrobbles passively report (`origin_url`). Disclosed publicly in the About page section "The recording-to-streaming-link gap (and why we're filling it)" — the long-term goal is an open, community-curated mapping fed by Parachord playback, not a private cache.
-
-### Resolver pipeline
-
-`resolveTrackLinks({ mbid, entity, seedUrl?, prefetched? })` runs steps in order, returning the first non-empty result:
-
-1. **Direct cache hit** — `getCachedTrackLinks(mbid, entity)`. Recording uses key `track-links:<mbid>`; release-group uses `track-links:release-group:<mbid>`. On a hit, if a `seedUrl` (a scrobble's `origin_url`) names a streaming host the cached set doesn't have yet, that one link is merged in fire-and-forget (fill-only `parachord-scrobble`) so a track accumulates services as it gets played from new sources — otherwise the hit is a pure read.
-2. **MB fetch** — for cache miss, fetches the recording / release-group from MB to extract url-rels + ISRCs (recording only). Skipped when caller passes `prefetched` (entity pages already have the recording loaded).
-3. **ISRC alias fallback** (recording only) — `getCachedTrackLinksByIsrcs(isrcs)`. Same audio is often modeled as two distinct recording MBIDs (single + album-track variants); ISRC is the canonical "same audio" identifier MB exposes. On hit, back-fills the per-MBID cache.
-4. **Name alias fallback** (recording only) — `getCachedTrackLinksByName(artist, title)`. Last-resort bridge for the "same song, two MBIDs, no shared ISRC" case. Keyed on exact normalized `(artist, title)`: includes the artist (covers by other artists never match) and the exact title (MB's parenthetical ETI keeps live / demo / remix variants on separate keys). On hit, back-fills the per-MBID cache.
-5. **Odesli + MB merge** — calls `getOdesliLinks(seedUrl ?? mbStreamingUrls[0])` and merges with any MB url-rels. Skipped when seed is unavailable.
-6. **Played-source capture** — if a `seedUrl` was passed (a scrobble's `origin_url`) and its host wasn't already covered by Odesli/MB, the played URL is kept as a fill-only `parachord-scrobble` link, so a track that was actually played retains at least its played-from link even when Odesli can't expand it.
-7. **Write-through** — writes the resolved set under MBID + each ISRC alias key + the `(artist, title)` name-alias key (90-day TTL), tagging each link by source. Always pass through `setCachedTrackLinks` even on partial resolves so the next ISRC- or name-equivalent lookup hits.
-
-Output is sorted by `sortByPlatformPriority` against the same `STREAMING_HOST_PRIORITY` table the renderer uses.
-
-### Source priority
-
-Each cached link is tagged with its origin: `parachord` > `odesli` > `mb` > `parachord-scrobble`. `mergeLinks` in the store resolves host conflicts by priority, ties going to the incoming link — a Parachord-confirmed Spotify URL overrides an Odesli-resolved one, which overrides an MB url-rel.
-
-**`parachord` vs `parachord-scrobble`** (both come from Parachord, very different trust):
-
-- **`parachord`** (highest) — an explicit, above-confidence-threshold submission to `/api/track-links/submit`. Parachord played the track, confirmed the match, and *pushed* the links. Most authoritative; can override Odesli/MB.
-- **`parachord-scrobble`** (lowest) — the `origin_url` a scrobble passively reported it streamed from, captured by the resolver on the read side. The URL is real, but its recording MBID came from ListenBrainz's mapper (which can pick the wrong sibling recording), so it ranks lowest and is **fill-only**: it only ever populates a host no better source covered, and never overrides a resolved or confirmed link. It exists to catch plays *below* Parachord's submit threshold, which still scrobble their source.
-
-**Parachord's top tier exists because those URLs are implicit-human-curated** (a real listener picked the MBID, picked a service, pressed play, and audio came out — see About page framing).
-
-### Where the cache is read
-
-| Surface | Pattern |
-|---|---|
-| Recording page favicon row | `<StreamingLinksRow entity="recording">` (client island) |
-| Album page favicon row | `<StreamingLinksRow entity="release-group">` (client island) |
-| Embed track widget | server-await `resolveTrackLinks` (iframe context, no client JS bloat) |
-| Embed album widget | server-await `resolveTrackLinks` |
-| Pin cards | server-await `resolveTrackLinks` (1-5 cards per page; cheap; eliminates client variability) |
-| Per-track click-to-expand pills | `<InlineTrackLinks>` → `/api/track-links` GET (lazy on click) |
-
-**When to pick which:** server-side resolution is the default. Use the `<StreamingLinksRow>` client island only when SSR-blocking is a concern (entity hero rows where a cold Odesli call would block the page paint). The client island server-renders the MB url-rels as initial paint then upgrades on mount via `/api/track-links`.
-
-**Don't reach for `<OdesliLinks>` for new code** — it's the legacy SSR-only path that bypasses the cache. New favicon rows should go through `<StreamingLinksRow>` or `resolveTrackLinks` directly.
-
-### Local dev caveat
-
-Without `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_URL` / `KV_REST_API_TOKEN`) in `.env.local`, the Redis client doesn't get instantiated and every cache call no-ops. Resolver still works but loses the cache layer — you'll only see MB url-rels + Odesli-resolved entries, never Parachord-submitted ones. Pull the same creds prod uses to match production behavior locally.
 
 ---
 
@@ -713,391 +433,11 @@ Artist / album / track pages share one component tree:
 
 - **`<PageHeader>`** for the structural shell — `breadcrumbs`, `eyebrow`, `title`, `description`, `leading` (cover or avatar), `afterTitle` (action row), `actions` (right-justified slot).
 - **`<EntityHeaderStats>`** in the `actions` slot for the listens / listeners "big numbers stacked over uppercase eyebrow labels" treatment. Single source of truth for that block — three pages used to define it inline as duplicate JSX.
-- **Cover / avatar** wrapped in a `group relative aspect-square overflow-hidden rounded-md` container with `<PlayOnHoverFab>` overlay (or no overlay for non-playable entities). Replaces the old "Play in Parachord" pill that used to sit under the byline.
+- **Cover / avatar** wrapped in a `group relative aspect-square overflow-hidden rounded-md` container.
 - **Action row in `afterTitle`** carries `<TrackActionsMenuSlot>` / `<TrackListActionsMenu>` (overflow ⋮), `<StreamingLinksRow>` (favicons), and `<EmbedShareButton>` (track / album only). All three share one row directly under the byline.
 - **Tags + page-level actions** render BELOW `<PageHeader>` in a sibling row — `<TagChips>` left, no longer flush with the embed button (the embed button moved into the favicons row).
 
 When adding a new entity page, copy the pattern from `app/(app)/recording/[mbid]/page.tsx` — it's the most current reference.
-
----
-
-## Parachord interop contract
-
-This section is for **Parachord agents** modifying the `parachord-desktop` / `parachord-mobile` / `parachord-website` / `parachord-browser-extension` codebases who need to keep Achordion in sync.
-
-### What Achordion expects from Parachord
-
-1. **Localhost WS listener** at `ws://127.0.0.1:9876`. Achordion's `useParachordPresence` opens a connection; an `onopen` event = "running", `onclose` = "not running". The presence hook retries on a backoff (5s → 15s → 60s → 5min cap). Achordion does not send any messages over this WS — connection success alone is the signal.
-2. **`parachord://` protocol handlers** for the URLs in the table below. PR [#755](https://github.com/Parachord/parachord/pull/755) is the spec source.
-3. **No mutation of the user's library** from any URL except `parachord://import?…`.
-
-| Achordion action | URL |
-|---|---|
-| Play a single track | `parachord://play?artist=…&title=…` |
-| Play an album | `parachord://play/album?mbid=…` or `?artist=…&title=…&tracks=<base64>` |
-| Play a hosted playlist (XSPF / JSPF) | `parachord://play/playlist?url=…` or `?tracks=<base64>` |
-| Play LB Radio | `parachord://play/radio?url=…&refill=…&displayName=…` |
-| Listen along | `parachord://listen-along?service=listenbrainz&user=…` |
-| Import a playlist | `parachord://import?title=…&creator=…&tracks=<base64>` |
-| Open an artist | `parachord://artist/<name>` |
-| Queue add | `parachord://queue/add?artist=…&title=…&album=…` |
-
-`<base64>` is UTF-8 base64 of `JSON.stringify(tracks)` where each track is `{ title, artist, album?, duration? }` (duration in **seconds**, not ms — protocol spec).
-
-Helpers in `lib/parachord.ts`. Do not change those URL shapes without coordinating with the Parachord protocol owner.
-
-### LB Radio handoff: pre-fetched pool + refill, not raw prompt
-
-`parachord://play/radio?prompt=…` (Mode B) is the wrong tool for any "play this user's radio" affordance. Parachord's prompt mode falls through to its in-app spinoff seed when LB rejects the input — and LB *will* reject anything malformed, returning silent 0-track stations.
-
-The shape that actually plays music is **Mode C-inline**:
-
-```
-parachord://play/radio?tracks=<base64-of-initial-pool>&refill=<lb-radio-api-url>&name=<displayName>
-```
-
-Pattern:
-
-1. Build the LB Radio prompt per [Troi's syntax](https://troi.readthedocs.io/en/latest/lb_radio.html). For stats: **`stats:<user>::<range>`** (double colon before range). Other mode prefixes: `tag:(...)`, `country:(...)`, `artist:(...)`, `artist:(<mbid>)`.
-2. Fetch the initial 50-track pool server-side via `tryGetLbRadio(prompt, mode)` (in `lib/clients/listenbrainz.ts`). The LB token is server-only, so client widgets that need this must call the proxy route at **`/api/lb-radio?prompt=…&mode=easy`** (returns `{ tracks: ParachordTrack[] }`).
-3. Hand Parachord both `tracks=` (immediate playback) and `refill=https://api.listenbrainz.org/1/explore/lb-radio?prompt=…&mode=easy` (so it can extend with the user's local LB token when the pool runs low).
-
-Reference implementations: server-side, `LbRadioSection` (used on `/radio` and the user-radio rails). Client-side with a click-time fetch, `UserStatsRadioWidget` (range slider drives a different prompt per click).
-
-Don't try to use `parachord://play/radio?url=<lb-radio-api-url>` (Mode C, URL-only) for LB Radio — Parachord's URL-pool path expects a static playlist, not an LB-Radio JSPF endpoint that needs a token. Always pre-fetch and inline.
-
-### Mobile (iOS / Android) — Universal Links + App Links
-
-As of 2026-05-21 (issue #63), every Parachord URL Achordion emits is the HTTPS Universal Link / App Link form (`https://parachord.com/<verb>`) — not the legacy `parachord://` custom scheme. The constant lives at `lib/parachord.ts` (`PROTOCOL`); the rest of the builder is verb-agnostic so the change cascaded automatically across every play surface.
-
-The desktop WS-presence story doesn't translate to phones: Parachord-mobile is a sandboxed app, not a process running a localhost listener, and iOS/Safari blocks `ws://127.0.0.1` from web pages anyway. So `useParachordPresence` short-circuits to `true` on `(pointer: coarse)` clients and trusts the OS to dispatch the deep-link.
-
-For that trust to be earned, **Parachord-mobile registers Universal Links (iOS) and App Links (Android)** for every Parachord URL shape Achordion produces:
-
-- **iOS — Universal Links**
-  - Pick a host you control for the universal version of the protocol — typically `https://parachord.com/play`, `https://parachord.com/play/album`, `https://parachord.com/listen-along`, etc., one path per protocol verb. Mirror the existing `parachord://` query-string shape verbatim so the same URL works in both forms.
-  - Host an `apple-app-site-association` (AASA) JSON at `https://parachord.com/.well-known/apple-app-site-association` with the app's team-id-prefixed bundle ID and the path patterns above. No file extension; served as `application/json`; no redirect.
-  - In the iOS app's entitlements, add `com.apple.developer.associated-domains = applinks:parachord.com`.
-  - Implement `application(_:continue:restorationHandler:)` (UIKit) or the SwiftUI `onOpenURL` / `onContinueUserActivity(type: NSUserActivityTypeBrowsingWeb, ...)` handler to receive the inbound URL and route it the same way the `parachord://` scheme handler does.
-  - **Fallback for users without the app installed:** the Universal-Link host page (`https://parachord.com/play?…`) should server-render a "Get Parachord" pitch with the destination context (track name, etc.) preserved. iOS only opens the app when the AASA permits the path *and* the app is installed; otherwise Safari renders the URL — meaning a not-installed user lands on a useful page instead of an OS error.
-
-- **Android — App Links**
-  - Same idea, different ceremony. Add `<intent-filter android:autoVerify="true">` for each Universal-Link path host on the activity that handles the deep link. Host the matching `assetlinks.json` at `https://parachord.com/.well-known/assetlinks.json` with the app's package name + signing-cert SHA-256 fingerprint.
-  - Verified App Links open the app directly without the OS chooser; an unverified or unmatched path opens the URL in the user's default browser, again landing on the install pitch.
-
-- **Android — `parachord://listen-along` doesn't launch the app (likely host-scoped intent filter)**
-  - Symptom: `parachord://play/album|playlist|radio|...` URLs from Achordion's hover-Play FABs and "Play in Parachord" buttons launch the Android app correctly. `parachord://listen-along?service=...&user=...` from the user-card listen-along buttons does **not** — Chrome falls through (or our `intent://` form lands on the `S.browser_fallback_url`).
-  - Cause is almost certainly that Parachord-Android's `<intent-filter>` declares `<data android:scheme="parachord" android:host="play" />` (and probably `host="import"`, `host="queue"`) but no host entry for `listen-along`. Filters with a `host=` attribute only match URLs whose host segment equals that value, so `parachord://listen-along?...` finds no claimant and the OS treats it as un-handleable.
-  - Quick diagnostic — this should error with "Activity not started, unable to resolve Intent" if the host scoping is the cause:
-    ```
-    adb shell am start -W -a android.intent.action.VIEW \
-      -d "parachord://listen-along?service=listenbrainz&user=kutx"
-    ```
-  - **Fix on the Android side**: either add a sibling `<data android:host="listen-along" />` entry to the existing filter, drop the `host=` attribute entirely so every `parachord://*` URL matches (simplest), or split into one `<intent-filter>` per protocol verb. The complete protocol surface Achordion ships today is `play/album`, `play/playlist`, `play/radio`, `import`, `queue/add`, and **`listen-along`** — make sure every host shown in [`lib/parachord.ts`](./lib/parachord.ts) is reachable.
-  - After the Android fix lands, raw `parachord://listen-along?...` from a regular anchor click will launch the app the same way Play does today. No Achordion-side change needed.
-
-- **Custom-scheme fallback** (`parachord://...`) should keep working as today — it's still useful from contexts that don't go through a browser (in-app webviews, share sheets). On iOS in particular, `parachord://` URLs invoked from within Safari are subject to the same OS dialog ("Cannot Open Page") when the app isn't installed; that's why the Universal-Link form is preferred from web pages and we keep `parachord://` for app-to-app deep linking.
-
-If those pieces are in place, Achordion's mobile UX needs **no further changes** — every play surface taps a `parachord://` URL, the OS routes it to the app or the web fallback, and the user either plays the track or gets pitched on installing.
-
-If they aren't yet:
-- Tapping a play affordance on mobile from a non-installed user opens the OS's "Cannot Open Page" alert (iOS) or does nothing visible (Android).
-- The `parachord://` URL is still valid for installed users — they get correct behavior.
-- We accept that as a bridging trade-off; the install pitch lives at the homepage / `/apps` Marketplace until the Universal-Link path is live.
-
-### Playlist sync — reconcile against existing LB playlists, never re-create
-
-This is the contract for **any** Parachord client (notably **parachord-mobile / Android**) that syncs the user's local playlists up to ListenBrainz. Achordion is a read-mirror of the user's LB playlists; a sync that gets this wrong corrupts the library Achordion displays.
-
-**Context — the 2026-05 incident.** Parachord-Android's sync duplicated the user's entire LB playlist library: every playlist reappeared as a brand-new record with a new MBID, `dateCreated` reset to the sync day, and **all public**. Achordion was confirmed *not* the cause (its only create path is the user-initiated single-track "new playlist" button; it has no bulk-create or sync). The duplication + date reset is the unmistakable signature of a sync that **re-creates** playlists instead of updating the existing ones, with visibility left unset.
-
-**Golden rule: a playlist that already exists on LB must be UPDATED in place, never re-created.** LB playlists are keyed by MBID. Sync must persist a local→LB MBID mapping and drive everything off it.
-
-1. **First upload** of a local playlist: `POST /1/playlist/create`, then **store the returned `playlist_mbid`** against that local playlist's stable id. This mapping is the source of truth for every later sync.
-2. **Subsequent syncs**: look up the stored MBID and update in place. LB exposes three distinct edit endpoints, all keyed by MBID — pick the right one for the operation:
-   - metadata (title / description / visibility): `POST /1/playlist/edit/{mbid}`
-   - **add** tracks: `POST /1/playlist/{mbid}/item/add`
-   - **remove** tracks: `POST /1/playlist/{mbid}/item/delete`
-
-   Don't conflate these — `/edit/{mbid}` does NOT accept a track list and a track-mutation call to `/edit/{mbid}` 400s. And **never** call `/playlist/create` for a playlist that already has a mapping.
-3. **Mapping persistence must survive any save bug.** Don't store the local→MBID mapping as a single field on the playlist data shape — that field gets stripped by save paths that forget to forward it, and stranding the mapping triggers re-creation on the next sync. Parachord-desktop learned this the hard way and now keeps the mapping in a separate, main-process-owned key (`sync_playlist_links`) that's written independently of the playlist object. Any client doing LB sync needs an equivalent: a storage layer where dropping the mapping requires *two* simultaneous bugs, not one.
-4. **A failed fetch is not a confirmed-empty result.** Before deciding "the stored MBID is gone, recreate it" the sync must have a *successful* response from LB confirming the playlist is missing. Distinguish three states:
-   - HTTP success, MBID present in response → reuse mapping ✓
-   - HTTP success, MBID definitively absent (404 on direct lookup, or a complete paginated `/1/user/{user}/playlists` walk with no match) → handle per rule 5
-   - HTTP error / timeout / 5xx / 429 / malformed body / partial pagination → **abort the sync cycle for this playlist; preserve the mapping**; retry next cycle.
-
-   Treating transient unreachability as confirmed-empty is exactly how the 2026-05 incident compounded to 6,397 duplicates — the dedup repeatedly "discovered" the remote was gone every time LB had a hiccup.
-5. **Missing on LB** (a *successful* lookup confirmed the stored MBID 404s, because the user deleted it server-side): treat as gone — create once and re-map. Don't keep recreating on every sync.
-6. **Idempotency is a hard requirement, and it's stronger than "count unchanged."** Running sync twice with no local changes must produce **identical remote state** — same MBIDs, same `dateCreated`, same titles, same track lists. Counting playlists alone misses the failure mode where a buggy sync deletes-then-recreates with the same count (net zero in cardinality, but every MBID is fresh and every `dateCreated` is reset). The test: diff `GET /1/user/{user}/playlists` before/after a no-op sync and assert the diff is empty.
-7. **Never touch `dateCreated`** — it's immutable on LB and only *stays* correct if you never re-create. A reset creation date is the canary that something is recreating; bake it into the idempotency test above.
-
-**Visibility — always send an explicit `public` flag derived from the local playlist; default private; never use `true` as a sync-side default.**
-
-There are two related ways a sync can publish playlists the user didn't ask to publish:
-
-- **Omitting the flag.** ListenBrainz defaults a playlist whose JSPF extension has no `public` field to public. (Achordion's own reader mirrors this: `isPublic: ext?.public ?? true` in `lib/clients/listenbrainz.ts`.) So a create payload that doesn't set `extension["https://musicbrainz.org/doc/jspf#playlist"].public` at all is silently publishing everything.
-- **Explicitly defaulting to `true`.** The Parachord-Android sync that caused the 2026-05 incident wasn't omitting the field — its `ListenBrainzSyncProvider.createPlaylist` literally passed `isPublic = true` as a hard-coded constant to the LB client, ignoring the local playlist's real visibility. An "always send explicit" rule alone would not have caught that; the implementer wrote `true` deliberately. Both failure modes need closing.
-
-Rules:
-
-1. Every create/edit payload must set `extension["https://musicbrainz.org/doc/jspf#playlist"].public` **explicitly**, derived from the local playlist's real visibility state.
-2. When the local visibility is unknown or unset, default to **private** (`public: false`). Publishing is a deliberate user action, never a sync side-effect.
-3. Never pass `public: true` (or `isPublic = true`, `visibility: "public"`, etc.) as a default in any sync-provider call. The only place `public: true` may appear in sync code is reading a *user-set* explicit-public flag off the local playlist and forwarding it unchanged. Grep for `true` literals in any LB create/edit construction during review — that's the smell.
-
-Reference payload shapes: `createPlaylistOnLb` and `editPlaylist` in [`lib/clients/listenbrainz.ts`](./lib/clients/listenbrainz.ts) — Achordion always passes an explicit `public` value derived from the user action that opened the create surface (single-track favicon click), which is why its create path never had this bug.
-
-### What Parachord expects from Achordion
-
-- Achordion never auto-fires a `parachord://` URL. Every link is user-initiated.
-- The smart-link pages at `go.parachord.com/<id>` use the same WS contract — Achordion's UX treats Parachord identically.
-- The "Get Parachord" disabled-state link points at `https://parachord.com` (constant `PARACHORD_HOMEPAGE` in `parachord-button.tsx` and `play-on-hover-fab.tsx`). If the canonical install URL changes, search both files.
-- On `(pointer: coarse)` clients we render every play surface as Parachord-present-by-default — assume installed, deep-link through the OS. Don't add a separate "is mobile?" check inside individual components; piggyback on `useParachordPresence` which handles the gate centrally.
-
-### Track-links submission (POST `/api/track-links/submit`)
-
-Parachord can push confirmed-on-playback MBID → external-streaming-URL matches into Achordion's persistent links cache. Each submitted link is stored with `source: "parachord"`, which outranks the Odesli + MB lookups Achordion does itself — so the next user who clicks the favicon row sees the playback-verified URL, not Odesli's best-effort match. Works for both **recordings** (per-track URLs) and **release-groups** (per-album URLs).
-
-- **Auth:** bearer token. Achordion reads `PARACHORD_TRACK_LINKS_TOKEN` from its env; Parachord side configures the matching value and presents `Authorization: Bearer <token>` on every request.
-- **Client attribution (telemetry):** send `X-Parachord-Client: desktop | android | ios` to attribute the contribution by platform. The server normalizes it against that allowlist (`lib/parachord-client.ts`) — anything else (or absent) is recorded as `unknown` — logs it (`[track-links-submit] client=…`), and echoes it back as `client` in the response. It's **telemetry only** (client-controlled → never used for authz); omitting it is fine and changes nothing.
-- **Endpoint:** `POST https://achordion.xyz/api/track-links/submit` (or `localhost:3000/api/track-links/submit` for dev).
-- **Body:**
-  ```json
-  {
-    "mbid": "<entity-mbid>",
-    "isrc": "GBAYE0601498",
-    "entity": "recording",
-    "links": [
-      { "url": "https://open.spotify.com/track/...", "label": "Spotify", "host": "spotify.com" },
-      { "url": "https://music.apple.com/...", "host": "music.apple.com" }
-    ],
-    "trackName": "Song Title",
-    "artistName": "Artist Name",
-    "albumName": "Album Name"
-  }
-  ```
-  - **One of `mbid` or `isrc` is required.** Supply `mbid` directly when you have it; supply `isrc` (12-char, `^[A-Z]{2}[A-Z0-9]{3}\d{7}$`, case-insensitive) when you don't. When `mbid` is absent, Achordion resolves the ISRC to a recording MBID server-side via MusicBrainz's exact `/ws/2/isrc/{isrc}` lookup (first result — ISRC is an exact recording identifier, so no fuzzy-search risk), then runs the normal recording-keyed flow. This lets ISRC-only clients contribute during LB MBID-mapper outages and for streaming-resolved tracks (Spotify `externalIds.isrc` / Apple Music `attributes.isrc` come for free, often before any MBID is known). An unresolvable ISRC (not in MB, or MB unreachable) returns **400** — Achordion never writes a placeholder, so the client should retry later. The resolved MBID comes back in `stored_as.mbid`. The submitted ISRC is always aliased onto the cache entry (`track-links:isrc:<isrc>`) even if MB's `recording.isrcs` hasn't caught up. `isrc` only makes sense with `entity: "recording"` (the default).
-  - `entity` (optional, default `recording`):
-    - `recording` (alias `track`) — per-track URLs (Spotify track links etc.). Cached under recording.
-    - `release-group` (alias `album`) — per-album URLs. Cached under release-group.
-    - `release` — per-album URLs against a *specific edition* MBID. Achordion looks up the release in MB and redirects the cache write to its parent release-group; the response's `stored_as` field surfaces the resolved release-group MBID so Parachord can update its own mapping if useful.
-
-    The two storage entity types (`recording` and `release-group`) use separate cache namespaces so MBIDs can't collide.
-  - `label` and `host` are optional — Achordion derives `host` from the URL and capitalises the second-level domain when missing. `trackName` / `artistName` / `albumName` are also optional but encouraged: they make the stored cache entry self-describing (so admins can scan keys without an MB roundtrip to identify what each entry is) and unlock future search-by-name features over the cache.
-- **Response:** `200 { ok: true, accepted: <n>, stored_as: { entity, mbid } }` on success — `stored_as` echoes the storage key Achordion actually used (matters when `entity: "release"` was redirected to a release-group, or when an `isrc` was resolved to a recording MBID). `400` for malformed payload, neither `mbid` nor `isrc` supplied, a malformed ISRC, an unresolvable ISRC, or an unresolvable release MBID; `401` when the bearer is missing or wrong; `503` when the env var isn't configured (Achordion's signal that submissions aren't accepted on this deploy).
-- **TTL:** 90 days per MBID per entity. Re-submit periodically to keep the entry warm.
-- **ISRC alias coverage (recording entity only):** when Achordion writes a recording's links to the cache, it ALSO writes the same blob under each of the recording's ISRCs (`track-links:isrc:<isrc>`). On a cache miss for a recording MBID the resolver falls back to ISRC aliases — so a Parachord submission against the single's MBID also serves the album-track MBID for the same audio (and vice versa). Submit + resolver both fetch ISRCs from MB lazily; Parachord doesn't need to send them.
-- **Cache busting:** the submit endpoint calls `revalidatePath` for the entity's user-facing route (`/recording/<mbid>` + `/embed/track/<mbid>` for recordings, `/release-group/<mbid>` for release-groups) so the new links appear immediately without waiting out the page-level edge cache.
-
-Submit only matches Parachord has actually played back successfully — that's the whole point of the source-priority. Drive-by URL matching belongs in Achordion's own Odesli/MB resolution path.
-
-### `POST /api/playlist-links/submit`
-
-Parachord push endpoint for playlist mirror-link mappings. Accepts:
-
-  {
-    "mbid":         "<listenbrainz-playlist-mbid (UUID)>",
-    "name":         "<playlist title>",                       // optional
-    "creatorName":  "<playlist creator>",                     // optional
-    "trackCount":   <int>,                                    // optional
-    "links":        [
-      { "host": "open.spotify.com",  "url": "https://...",  "label": "Spotify" },
-      { "host": "music.apple.com",   "url": "https://...",  "label": "Apple Music" },
-      { "host": "listenbrainz.org",  "url": "https://...",  "label": "ListenBrainz" }
-    ]
-  }
-
-Storage: per-MBID Redis key with 90-day TTL via `lib/playlist-links-store.ts`. Source is always `"parachord"`. Same bearer (`PARACHORD_TRACK_LINKS_TOKEN`) and same rate-limit class as track-links/submit.
-
-Cache busting: on successful write, the submit route calls `revalidateTag('lb:playlist:<mbid>')` + `revalidatePath('/playlist/<mbid>')` so the new "Listen on" favicon row appears on the next visit instead of waiting out the page's `s-maxage=3600, stale-while-revalidate=86400` edge cache. Without this, even a known-good submit can sit invisible on the page for up to 25 hours.
-
-Diagnostics: every attempt logs a `[pl-links] submit: …` line with the failure mode (`endpoint not configured` / `no bearer token` / `bearer mismatch` / `rate-limited` / `invalid JSON` / `invalid body` / `mbid=… recorded=…`). For one-off cache busting, `/admin/cache` accepts `entity=playlist` + a UUID and runs the same `revalidateTag` + `revalidatePath` pair. To peek at the stored entry, `GET /api/admin/playlist-links?mbid=<uuid>` returns the raw `PlaylistLinksEntry` (admin-only).
-
-Used by `/playlist/<mbid>` page to render "Listen on Spotify / Apple Music / ListenBrainz" links. Also surfaced via `/api/entity-link?type=playlist` as the canonical URL for sharing.
-
-### `POST /api/listen-along/event`
-
-Records one listen-along event in the Upstash `listen-along:from:<actor>` + `listen-along:to:<target>` sorted-set pair, which the `getListenAlongEvents()` reader fans out into `/feed` as a synthetic `listen_along` event (see "Synthesised feed events"). Same flag gate (`listen-along-events`), same dedupe (60s per actor → target pair), same indexer regardless of who's calling.
-
-Two auth surfaces share the same body+gate+indexer:
-
-**Surface A — browser beacon (session-cookie auth).** Used by `<ListenAlongLink>` when a signed-in viewer clicks the Listen along pill anywhere on Achordion AND `useParachordPresence()` confirms Parachord is connected. Fire-and-forget via `navigator.sendBeacon` so the `parachord://` navigation never blocks.
-
-  Body: `{ "target": "<lb-username>" }`
-  Auth: Auth.js session cookie — viewer = `session.user.mbUsername`.
-
-**Surface B — Parachord apps (bearer-token auth).** Use when the user starts a listen-along session inside Parachord desktop / mobile directly (not via the Achordion pill) so the event still lands in Achordion feeds — the target sees "X tuned into your stream in Parachord," the actor's followers see "X listened along with Y in Parachord," and X themselves sees "You listened along with Y in Parachord" in their own feed.
-
-  Body: `{ "viewer": "<lb-username>", "target": "<lb-username>" }`
-  Auth: `Authorization: Bearer <PARACHORD_TRACK_LINKS_TOKEN>` — the same env var used by `/api/track-links/submit` and `/api/playlist-links/submit`, since this is one logical writer (Parachord) writing through one bearer.
-
-Both surfaces respond with `{ "ok": true, "recorded": <bool> }`. `recorded=false` means the request was accepted but dropped (flag off, self-target, dedupe window, or storage outage). Fire-and-forget callers can ignore the field; richer clients can use it to surface "tuned in" UI.
-
-When to call from the apps: at the moment a user actually starts a listen-along session in Parachord (i.e. the point at which audio begins playing along to the target's stream). Don't call on UI-open / hover / preview — the event represents a real "I'm listening with you right now" intent, the same threshold the Achordion-side pill represents.
-
-Diagnostics:
-
-- Every attempt logs a `[listen-along] <source>: …` line where `<source>` is `beacon` (session-cookie path) or `submit` (bearer path). Failure modes are tagged: `no session, no bearer` / `bearer mismatch` / `invalid payload` / `dropped (flag off …)` / `self-target dropped` / success-with-recorded.
-- `GET /api/admin/listen-along?user=<lb-username>` returns the raw `from` + `to` Upstash entries for that user (admin-only) so you can confirm a submit landed without grepping logs.
-
-Used by the `/feed` page and the `/api/me/feed-unread` count (alongside the other synthetic events) — no other downstream surface today.
-
-### Entity-link lookup (GET `/api/entity-link`)
-
-Parachord can ask Achordion for the canonical Achordion URL for any artist / album / track MBID. Use this instead of hard-coding our URL convention — if Achordion ever moves a route (e.g. `/release-group/<mbid>` → somewhere else), the change ships through this endpoint without any client update.
-
-- **Auth:** bearer token (gated on rollout). Achordion reads `ACHORDION_API_READ_TOKEN` from its env; Parachord configures the matching value and presents `Authorization: Bearer <token>` on every request. Gating is initially conservative — the data itself is non-sensitive (just URLs derivable from MBIDs), but unbounded read traffic could pile MB API calls onto the names-enrichment path. Plan to drop the gate once we understand caller volume.
-- **Endpoint:** `GET https://achordion.xyz/api/entity-link?type=<type>&mbid=<mbid>[&include=names]`
-- **Inputs:**
-  - `type`: `artist` | `release-group` | `recording`. Aliases: `album` → release-group, `track` → recording.
-  - `mbid`: 36-char UUID for the entity.
-  - `include` (optional, comma-separated): pass `names` to enrich the response with track / artist / album names. One MB API call; skip when you only need the URL.
-- **Response shape:**
-  ```json
-  {
-    "type": "recording",
-    "mbid": "de699185-9580-4308-a45b-f9ed98c7ce23",
-    "url": "https://achordion.xyz/recording/de699185-...",
-    "embed_url": "https://achordion.xyz/embed/track/de699185-...",
-    "name": "Los Angeles",
-    "artist_name": "Big Thief",
-    "album_name": "Double Infinity"
-  }
-  ```
-  `embed_url` is only present for `recording` (Achordion's iframe-friendly track widget). `name` / `artist_name` / `album_name` only present when `?include=names`. Status codes: `400` on malformed `type` / `mbid`, `401` on missing/wrong bearer, `503` when the env var isn't configured (this deploy doesn't accept lookups). Name-enrichment failures degrade silently rather than 502'ing — the URL is always derivable from MBID alone.
-- **Cache:** `private, no-store`. Auth'd responses aren't safely edge-cacheable without `Vary: Authorization`, and at current volume the function-per-request cost is negligible. Revisit if usage grows.
-
-Use case: every Parachord surface that wants a "View on Achordion" link (Now Playing card, library detail views, share sheet) can resolve through this endpoint without coordinating route shapes with Achordion.
-
-### Critical Darlings feed (GET `/api/critical-darlings/feed.xml`)
-
-RSS 2.0 feed of the Critical Darlings picks — the drop-in replacement for the retired RSSground feed (`rssground.com/p/uncoveries`) that Parachord desktop + android used to poll via `loadCriticsPicks()` / `parseCriticsPicksRSS()`. **Parachord's migration is a URL swap only** — the item shape is byte-compatible with the old feed:
-
-- `<title>` is `"Album Title by Artist Name"` (split on the last `" by "`).
-- `<description>` carries the critic-summary blurb with the Spotify album URL appended, so the existing `extractSpotifyUrl`-style regex finds it.
-- `<link>` is the Metacritic review URL; `<guid isPermaLink="false">` is Achordion's stable pick id; `<pubDate>` is RFC-822.
-
-Details:
-
-- **Auth:** none — public, read-only.
-- **Source:** the webhook-fed store (`critical-darlings:json` in Upstash, populated by IFTTT via `POST /api/critical-darlings/ingest`). No rssground fallback — this feed is only as fresh as ingestion.
-- **Cache:** `public, s-maxage=1800, stale-while-revalidate=86400`; the ingest route revalidates the path on every new pick, so Parachord sees new entries on its next poll without waiting out the window.
-- **Reachability:** in the `PUBLIC_CONSUME_API` proxy short-circuit + the Firewall Bypass rule (see "Bot-protection exemptions") so Parachord's programmatic fetch is never challenged.
-- Parachord resolves cover art itself (MB + CAA) after parsing, same as with the old feed — no cover URLs in the items.
-
-### Embed-code lookup (GET `/api/embed-code`)
-
-Companion to the entity-link endpoint: returns a ready-to-paste iframe snippet for Achordion's track / album embed widgets. Lets Parachord render a "Copy embed code" UI in its share sheet without hard-coding our embed URL conventions or recommended dimensions — both ship from this endpoint.
-
-- **Auth:** bearer token. Same `ACHORDION_API_READ_TOKEN` as the entity-link endpoint.
-- **Endpoint:** `GET https://achordion.xyz/api/embed-code?entity=<entity>&mbid=<mbid>[&width=<n>&height=<n>]`
-- **Inputs:**
-  - `entity`: `track` | `album`. Aliases: `recording` → track, `release-group` → album.
-  - `mbid`: 36-char UUID.
-  - `width` (optional): override the iframe `width` attribute. Default 600. Range 200–2000.
-  - `height` (optional): override the iframe `height` attribute. Defaults match what `<EmbedShareButton>` ships in-app (180 for track, 260 for album). Range 200–2000.
-  - `entityName` (optional): track or album title. Joined with `artistName` to form the iframe `title=` attribute as `"Track — Artist"`. Falls back to a generic `"Achordion track"` / `"Achordion album"` when not supplied. Encouraged: screen readers + host-page hover-text describe the embed by what it actually plays. Up to 500 chars.
-  - `artistName` (optional): primary credited artist. Same purpose as `entityName`. Up to 500 chars.
-- **Response shape:**
-  ```json
-  {
-    "entity": "track",
-    "mbid": "de699185-...",
-    "embed_url": "https://achordion.xyz/embed/track/de699185-...",
-    "page_url": "https://achordion.xyz/recording/de699185-...",
-    "width": 600,
-    "height": 180,
-    "html": "<iframe src=\"https://achordion.xyz/embed/track/...\" width=\"600\" height=\"180\" loading=\"lazy\" style=\"border:0;border-radius:12px\" title=\"Achordion track\"></iframe>"
-  }
-  ```
-  `400` on a malformed `entity` / `mbid` / out-of-range dimensions; `401` on missing/wrong bearer; `503` when the env var isn't configured.
-- **Cache:** `private, no-store`. Pure string formatting; no external calls; per-request render is negligibly cheap.
-
-Use case: Parachord's share sheet renders a "Copy embed code" pill alongside its existing "Copy link" pill, sourced from this endpoint so the recommended height stays in sync with the in-app `<EmbedShareButton>` defaults.
-
----
-
-## File map (where things live)
-
-### Auth + session
-- `auth.ts` — Auth.js v5 config with the custom MB OAuth provider
-- `app/(app)/settings/connections/` — token / music-services management
-
-### Top-level routes
-- `app/(app)/` — main user-facing surfaces (artist, album, recording, user, charts, radio, explore, feed, search, …)
-- `app/(app)/charts/` — sub-tabbed Charts: Apple Music (lazy MBID resolution), Spotify (placeholder), College Radio (Earshot Top 50 with country picker)
-- `app/(app)/radio/` — sub-tabbed Radio: Rewinds (default), Builder
-- `app/(app)/explore/` — Overview / Year-in-Music / Critical Darlings / Fresh Releases
-- `app/api/` — internal API routes:
-  - `search/` — typeahead JSON endpoint (artists/albums/songs/users + popularity sort + `artist:` `album:` `song:` `user:` power filters)
-  - `track-cover/` — `(artist, title, album)` → CAA URL resolver for radio rewinds
-  - `track-links/` — recording MBID → external streaming-service URLs. Read-through cached in Upstash Redis (`track-links:<mbid>` blob, 90-day TTL). Cold cache resolves via Odesli + MB url-rels and writes back. The companion `track-links/submit` endpoint accepts authenticated POSTs from Parachord (bearer token via `PARACHORD_TRACK_LINKS_TOKEN`) so confirmed-on-playback matches override the lookup-derived ones — see Parachord interop contract section.
-  - `artist-image/` — MBID → Wikidata-hosted thumbnail for typeahead artist rows
-  - `playlist/[mbid]/xspf/` — XSPF export
-- `app/{artist,recording,release-group}/lookup/route.ts` — click-time MBID resolvers (outside the (app) group on purpose, since they 302 elsewhere)
-
-### Data clients
-- `lib/clients/musicbrainz.ts` — MB read API + search, Zod schemas, rate-limited `mbFetch`
-- `lib/clients/listenbrainz.ts` — LB API: listens, stats, feedback, playlists, fresh releases, LB Radio, YIM, feed, popularity
-- `lib/clients/odesli.ts` — song.link cross-service link lookup, cached 24h, 10 req/min ceiling
-- `lib/clients/coverart.ts` — Cover Art Archive URL builders + listen → CAA URL helper
-- `lib/clients/earshot.ts` — Canada NCRA chart scraper (with cover-art resolver)
-- `lib/clients/apple-charts.ts` — Apple Music RSS chart feeds
-- `lib/clients/wikidata.ts` — artist photo P18 → upload.wikimedia.org
-- `lib/clients/fanart.ts` — fanart.tv `artistthumb` fallback for artists without a usable Wikidata photo. Requires `FANART_API_KEY`; no key → returns null silently. ToS requires attribution: artist page surfaces a `Photo by fanart.tv` tooltip + link-back on the hero avatar AND adds a `fanart.tv` entry to the sidebar's Other Links whenever fanart supplied the image.
-- `lib/clients/critical-darlings.ts` — editorial RSS feed parser
-
-### Helpers
-- `lib/entity-links.ts` — **the** way to render a name as a link
-- `lib/parachord.ts` — `parachord://` URL builders, protocol-spec aligned
-- `lib/use-parachord-presence.ts` — singleton WS presence hook
-- `lib/familiarity.ts` — slider value → listen-count threshold (server + client safe)
-- `lib/exclude-listened.ts` — `buildExcludedArtistSet` / `buildExcludedRecordingSet` for recommendation filtering
-- `lib/dicebear-shapes.ts` — generated avatar palette (deliberately non-violet so it doesn't fight the Parachord-purple Play CTAs)
-- `lib/apple-charts-countries.ts`, `lib/college-charts-countries.ts` — country pickers
-- `lib/track-links-store.ts` — Upstash Redis CRUD for the MBID → external-link cache (`server-only`)
-- `lib/track-links-resolver.ts` — read-through pipeline: cache → MB → ISRC alias → Odesli → write-through
-- `lib/host.ts` — `canonicalHost(host)` for cache dedup (strips `www.` / `m.` / `open.` / etc.; non-server-only so client components can import)
-- `lib/favicon.ts` — `faviconUrl(host)` / `faviconHost(host)` with per-tenant rewrites (Bandcamp subdomains → `bandcamp.com`)
-
-### Components
-- `components/ui/` — shadcn primitives + custom `tooltip.tsx`, `icon-tooltip.tsx`
-- `components/achordion/` — application components (track lists, charts grids, sidebars, hero cards, etc.). Notable patterns:
-  - `play-on-hover-fab.tsx` — universal album-grid hover play button
-  - `parachord-button.tsx` — `<ParachordCtaButton>`, `<ParachordPlayButton>`, `<PlayOverNumberCell>`
-  - `open-in-parachord-button.tsx` — playlist / radio / import variants
-  - `streaming-links-row.tsx` — client-island favicon row that server-renders MB rels then upgrades from cache via `/api/track-links`
-  - `inline-track-links.tsx` — per-row click-to-expand favicon pill (lazy `/api/track-links` fetch on click)
-  - `entity-header-stats.tsx` — shared big-numbers listens / listeners block for artist / album / track headers
-  - `relative-time.tsx` — hydration-stable "X ago" wrapper + pure helpers
-  - `embed-share-button.tsx` — copy-ready iframe snippet dialog (track + album)
-  - `artist-credit-links.tsx` — multi-artist credit with preserved join phrases
-  - `release-type-chip.tsx` — Album/EP overlay for mixed-type album grids
-  - `add-sources-button.tsx` — "+" tile linking to MB `/edit` page
-  - `familiarity-slider.tsx` — recommendation-rail strictness control
-  - `search-typeahead.tsx` — live search with `latest_listened_at` + popularity sort
-  - `lazy-track-cover.tsx` — non-blocking CAA cover-art lookup for radio rewinds
-- `components/layout/` — site header, main nav, wordmark, theme toggle, footer
-- `components/providers/` — Theme / Query / Tooltip providers (one mount of `TooltipProvider` for the whole app)
-
----
-
-## Codebase smells / things to never do
-
-1. **Don't add `<Link>` for nav-style controls that have to work despite extensions.** Use `<button onClick={router.push}>` (see filter-pills.tsx).
-2. **Don't render an artist/album/track name as plain text** — even in fallback branches. Use the helpers.
-3. **Don't `<TooltipTrigger asChild>` an `<a>`** — use `<IconTooltip>`. Other element types are fine.
-4. **Don't fetch MB at render time per-row.** Use lookup routes.
-5. **Don't open a fresh WebSocket per component.** The presence singleton handles it.
-6. **Don't add per-card `Suspense` to chart grids.** That was a workaround for per-card MB lookups, which we removed in favor of click-time resolution.
-7. **Don't reach for native browser `title=` tooltips** unless you genuinely have no other option. Both tooltip primitives are available; pick the right one.
-8. **Don't bypass `mbFetch`** for MusicBrainz calls — the rate limit is real, and the cache tags matter.
-9. **Don't add `<OdesliLinks>` to new code.** It bypasses the track-links cache and the ISRC alias path. Use `<StreamingLinksRow>` (client island) or `resolveTrackLinks()` (server-side) instead.
-10. **Don't render `relativeTime(...)` directly inline.** Use `<RelativeTime value={...} />` so the SSR/CSR clock-drift mismatch gets `suppressHydrationWarning` automatically. Mixed-text parents can take `suppressHydrationWarning` directly if there are multiple relative-time children.
-11. **Don't render listens / listeners stats inline.** Use `<EntityHeaderStats totalListens totalListeners />` from `components/achordion/entity-header-stats.tsx` — three pages used to define duplicate copies of the block.
-12. **Don't `await fetch()` a third party without a timeout.** Use `fetchWithTimeout` (`lib/fetch-timeout.ts`) / `mbFetch`. A hang in a render path wedges the page and `.catch()` won't save you — see "Render resilience" above.
-13. **Don't let a per-request Upstash/Redis read throw uncaught** (especially in the proxy / `proxy.ts`). Catch and return the permissive default — fail open.
-14. **Don't prefetch high-cardinality grid links.** Dense entity-link grids set `prefetch={false}`; an un-throttled prefetch wave trips Vercel request-shedding (503s) and silently breaks navigation.
-15. **Don't add a sequential `await` of slow/serialized data ahead of an entity page's first paint.** Await only the minimal blocking fetch, stream the rest via Suspense + unawaited promises (release-group page is the reference).
 
 ---
 
@@ -1110,9 +450,9 @@ Every entity route ships a colocated `opengraph-image.tsx` next to its `page.tsx
 - No `server-only` imports inside the OG file. The helpers it calls (LB / MB clients, the bsky display helper, `caaReleaseUrl`) are fine because they don't pull in `server-only` themselves; double-check before importing anything new.
 - Plain `<img>` is correct — the linter's `@next/next/no-img-element` doesn't apply inside ImageResponse JSX, and `next/image` won't compile in this sandbox.
 - CAA URLs that 307-redirect to archive.org work fine; `ImageResponse` follows redirects.
-- MB / LB / Bluesky failures must fall through to a generic Achordion-branded card — never throw. Scrapers always need a valid PNG.
+- MusicBrainz / ListenBrainz failures must fall through to a generic Monochord-branded card — never throw. Scrapers always need a valid PNG.
 
-**Per-page openGraph metadata** is separate from the image and MUST be set in `generateMetadata` on each entity page. The root layout sets a static `openGraph.title = "Achordion"` that otherwise leaks to every page — Meta then dedupe-caches "no preview" across the whole site. Each entity page returns:
+**Per-page openGraph metadata** is separate from the image and MUST be set in `generateMetadata` on each entity page. The root layout sets a static `openGraph.title = "Monochord"` that otherwise leaks to every page — Meta then dedupe-caches "no preview" across the whole site. Each entity page returns:
 
 ```ts
 return {
@@ -1147,13 +487,33 @@ Iframe-friendly widgets at `/embed/track/<mbid>` (180px) and `/embed/album/<mbid
 
 ---
 
-## Changelog convention
+## File map (where things live)
 
-`/changelog` (`app/(content)/changelog/page.tsx`) is a curated, day-by-day list of user-visible improvements — not a 1:1 mirror of git log. The data lives in a typed `ENTRIES: ChangelogEntry[]` array at the top of the file; add new days at the **head** of the array as you ship them.
+- `app/(app)/(profil)/` — owner profile: overview (`/`), `/listens`, `/stats`, `/loves`.
+- `app/(app)/{artist,release-group,recording,release}/` — read-only catalog pages.
+- `app/{artist,recording,release-group}/lookup/route.ts` — click-time name → MBID resolvers (MusicBrainz search as the no-match fallback).
+- `app/embed/` — iframe widgets. `app/api/` — cover / image lookups, entity listener counts, the owner's now-playing and recent listens.
+- `lib/clients/` — MusicBrainz, ListenBrainz, Cover Art Archive, Wikidata, Wikipedia, fanart.tv clients.
+- `lib/i18n/`, `i18n/request.ts`, `messages/` — languages.
+- `lib/entity-links.ts` — **the** way to render a name as a link.
+- `components/achordion/` — application components (folder name kept from the fork). `components/layout/` — header, footer, wordmark, theme toggle. `components/ui/` — shadcn primitives.
 
-Each entry needs a `date` (ISO `YYYY-MM-DD`), an optional one-line `intro` framing the day's theme, and an array of `highlights` strings. Keep the language at the level a regular visitor would notice — what's actually different for them as a listener — not engineering minutiae. The page comment in the file restates the curation criteria; lean on that when in doubt.
+---
 
-Footer link is in `components/layout/site-footer.tsx`.
+## Codebase smells / things to never do
+
+1. **Don't add `<Link>` for nav-style controls that have to work despite extensions.** Use `<button onClick={router.push}>` (see filter-pills.tsx).
+2. **Don't render an artist/album/track name as plain text** — even in fallback branches. Use the helpers.
+3. **Don't `<TooltipTrigger asChild>` an `<a>`** — use `<IconTooltip>`. Other element types are fine.
+4. **Don't fetch MB at render time per-row.** Use lookup routes.
+5. **Don't reach for native browser `title=` tooltips** unless you genuinely have no other option. Both tooltip primitives are available; pick the right one.
+6. **Don't bypass `mbFetch`** for MusicBrainz calls — the rate limit is real, and the cache tags matter.
+7. **Don't render `relativeTime(...)` directly inline.** Use `<RelativeTime value={...} />` so the SSR/CSR clock-drift mismatch gets `suppressHydrationWarning` automatically. Mixed-text parents can take `suppressHydrationWarning` directly if there are multiple relative-time children.
+8. **Don't render listens / listeners stats inline.** Use `<EntityHeaderStats totalListens totalListeners />` from `components/achordion/entity-header-stats.tsx` — three pages used to define duplicate copies of the block.
+9. **Don't `await fetch()` a third party without a timeout.** Use `fetchWithTimeout` (`lib/fetch-timeout.ts`) / `mbFetch`. A hang in a render path wedges the page and `.catch()` won't save you — see "Render resilience" above.
+10. **Don't let a per-request cache / storage read throw uncaught** (especially in the proxy / `proxy.ts`). Catch and return the permissive default — fail open.
+11. **Don't prefetch high-cardinality grid links.** Dense entity-link grids set `prefetch={false}`; an un-throttled prefetch wave floods the server with RSC requests and silently breaks navigation.
+12. **Don't add a sequential `await` of slow/serialized data ahead of an entity page's first paint.** Await only the minimal blocking fetch, stream the rest via Suspense + unawaited promises (release-group page is the reference).
 
 ---
 
@@ -1162,10 +522,11 @@ Footer link is in `components/layout/site-footer.tsx`.
 - `npm run dev` for local. **Both dev AND the production build use webpack, not Turbopack.** See the next subsection for the why.
 - **Typecheck before committing:** `npx --no-install tsc --noEmit`. The project ships TS strict.
 - **Lint:** `npx --no-install eslint <files>`.
-- **Smoke tests:** `npm run e2e` runs the Playwright suite under `tests/e2e/` against a fresh `next build && next start` boot. The same suite runs against an arbitrary deployment via `E2E_BASE_URL=https://… npm run e2e` (skips the local web server). CI runs it on every PR + push to main via `.github/workflows/e2e.yml`. Coverage is intentionally a small surface area: static pages, charts, one canonical artist/release-group/recording, and the utility routes (robots, sitemap, OG image, auth providers). Add to it when you find a regression class the existing specs would have caught.
+- **Smoke tests:** `npm run e2e` runs the Playwright suite under `tests/e2e/` against a fresh `next build && next start` boot. The same suite runs against an arbitrary deployment via `E2E_BASE_URL=https://… npm run e2e` (skips the local web server). CI runs it on every PR + push to main via `.github/workflows/e2e.yml`. Coverage is intentionally a small surface area: the profile pages, one canonical artist/release-group/recording, the French interface, and the utility routes (robots, sitemap, OG image, auth providers). Add to it when you find a regression class the existing specs would have caught.
 - Commits follow a focused-and-themed style — see `git log --oneline` for the cadence. Subject lines describe what the user-facing change does, not the implementation.
 - Do not amend commits unless explicitly requested.
-- Production deploy is Vercel from `main`; the WS-to-localhost approach works in production because Chrome / Edge / Firefox treat `ws://127.0.0.1` as a "potentially trustworthy origin" exception from mixed-content blocks.
+- Production deploy is a Docker standalone build (see `Dockerfile` and the README). Nothing is deployed without the owner's explicit go-ahead.
+- Unit tests: `npm run test:unit` (`node --test`, files named `lib/**/*.test.ts`).
 
 ### Why both dev and the prod build run webpack, not Turbopack
 
@@ -1177,7 +538,7 @@ There are **two independent** Turbopack-on-Next-16 problems behind this. Either 
 
 The fixes, together:
 
-1. **`npm run dev` uses `--webpack`** and **`npm run build` uses `--webpack`.** `npm run dev:turbo` / `npm run build:turbo` stay wired up for testing whether a future Next release has fixed either bug — when both are confirmed fixed upstream, flip `build`/`dev` back to Turbopack for the faster builds. Trade-off today: webpack prod builds take ~2-3× longer on Vercel (~1m vs ~40s), which is an easy trade against 7-second user hydration stalls.
+1. **`npm run dev` uses `--webpack`** and **`npm run build` uses `--webpack`.** `npm run dev:turbo` / `npm run build:turbo` stay wired up for testing whether a future Next release has fixed either bug — when both are confirmed fixed upstream, flip `build`/`dev` back to Turbopack for the faster builds. Trade-off today: webpack prod builds take ~2-3× longer (~1m vs ~40s), which is an easy trade against 7-second user hydration stalls.
 2. **`globals.css` pins `@source "../app"`, `@source "../components"`, `@source "../lib"`.** Default Tailwind v4 source detection is heuristic-based and would occasionally miss edits; explicit paths force a deterministic scan tree (helps Problem 1).
 
 **Gotcha when flipping the build flag:** Turbopack's build was *not* running the same route-type check webpack does. The switch surfaced a latent error — `app/api/search/route.ts` exported a helper (`parseSearchQuery`) alongside its `GET` handler, which makes the file fail Next's "Route does not match the required types" check under webpack. `route.ts` files may only export route handlers (`GET`/`POST`/…) and known route config; move any helper to a sibling module (or unexport it if only used in-file). If you re-enable Turbopack later and then switch back, watch for this class of error reappearing.

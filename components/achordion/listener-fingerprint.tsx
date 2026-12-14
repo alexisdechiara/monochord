@@ -1,6 +1,4 @@
-import { auth } from "@/auth";
 import { getListenerFingerprint } from "@/lib/listener-fingerprint";
-import { isFeatureEnabled } from "@/lib/flags";
 import { ListenerFingerprintInteractive } from "./listener-fingerprint-interactive";
 
 /**
@@ -30,9 +28,6 @@ export async function ListenerFingerprint({
   name: string;
   size?: "lg" | "sm";
 }) {
-  const session = await auth();
-  const viewer = session?.user?.mbUsername ?? null;
-  if (!(await isFeatureEnabled("listener-fingerprint", viewer))) return null;
 
   const data = await getListenerFingerprint(name);
   if (!data) return null;

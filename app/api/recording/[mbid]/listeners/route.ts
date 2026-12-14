@@ -19,8 +19,6 @@ import { getRecordingPopularity } from "@/lib/clients/listenbrainz";
 interface ListenersPayload {
   totalListens: number | null;
   totalListeners: number | null;
-  listeners: Array<{ user_name: string; listen_count: number }>;
-  bskyAvatars: Record<string, string>;
 }
 
 const CACHE: Record<string, string> = {
@@ -39,8 +37,6 @@ export async function GET(
   const payload: ListenersPayload = {
     totalListens: popularity?.totalListenCount ?? null,
     totalListeners: popularity?.totalUserCount ?? null,
-    listeners: [],
-    bskyAvatars: {},
   };
   return NextResponse.json(payload, { headers: CACHE });
 }

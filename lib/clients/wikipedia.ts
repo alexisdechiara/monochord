@@ -3,8 +3,8 @@ import { fetchWithTimeout } from "@/lib/fetch-timeout";
 
 import { z } from "zod";
 import type { ArtistExternalLink } from "./musicbrainz";
+import { USER_AGENT } from "@/lib/user-agent";
 
-const USER_AGENT = "Achordion/0.1 (jherskow@gmail.com)";
 
 const SummarySchema = z
   .object({

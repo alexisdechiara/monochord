@@ -12,32 +12,23 @@ import {
   withLookupDeadline,
   type ReleaseDetail,
 } from "@/lib/clients/musicbrainz";
-import { parachordPlayAlbum, type ParachordTrack } from "@/lib/parachord";
 import { getTopRecordingsForArtist } from "@/lib/clients/listenbrainz";
 import { caaReleaseGroupUrl } from "@/lib/clients/coverart";
 import { mergeTagsAndGenres } from "@/lib/merge-tags-genres";
 import { PageHeader } from "@/components/achordion/page-header";
 import { PageShell } from "@/components/achordion/page-shell";
 import { CoverArt } from "@/components/achordion/cover-art";
-import { PlayOnHoverFab } from "@/components/achordion/play-on-hover-fab";
 import { TrackList } from "@/components/achordion/track-list";
-import {
-  EntityHeaderListenerStats,
-  EntityTopListeners,
-} from "@/components/achordion/entity-listener-stats";
+import { EntityHeaderListenerStats } from "@/components/achordion/entity-listener-stats";
 import {
   ExternalLinks,
   categorizeLinks,
-  normalizeStreamingUrl,
-  tooltipLabel,
 } from "@/components/achordion/external-links";
-import { StreamingLinksRow } from "@/components/achordion/streaming-links-row";
-import { TrackListActionsMenu } from "@/components/achordion/track-list-actions-menu";
 import { EmbedShareButton } from "@/components/achordion/embed-share-button";
 import { TagChips } from "@/components/achordion/tag-chips";
 import { EmptyState } from "@/components/achordion/empty-state";
-import { AlbumReviews } from "@/components/achordion/album-reviews";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getTranslations } from "next-intl/server";
 
 interface PageParams {
   params: Promise<{ mbid: string }>;
@@ -122,29 +113,6 @@ async function AlbumBody({ mbid }: { mbid: string }) {
       ).catch(() => [] as Recordings)
     : Promise.resolve([] as Recordings);
 
-  // Header streaming favicons seed from the release-group's OWN MB
-  // url-rels only — release-level rels stream in with the tracklist,
-  // and the <StreamingLinksRow> client island enriches via Odesli /
-  // cache after mount regardless, so first paint isn't gated on
-  // getRelease.
-  const rgStreaming = categorizeLinks(
-    partitionArtistRelations(rg).urls,
-  ).streaming;
-  const initialStreamingItems = rgStreaming
-    .map((link) => {
-      const normalized = normalizeStreamingUrl(link.url);
-      if (!normalized) return null;
-      let host: string;
-      try {
-        host = new URL(normalized).hostname.toLowerCase();
-      } catch {
-        return null;
-      }
-      return { url: normalized, label: tooltipLabel(link), host };
-    })
-    .filter((x): x is { url: string; label: string; host: string } => x !== null);
-  const albumOdesliSeed = rgStreaming[0]?.url ?? null;
-
   // Artist › Album breadcrumb. Primary credited artist only, so guest
   // features in the byline don't pollute the trail.
   const primary = credit.parts[0];
@@ -162,18 +130,19 @@ async function AlbumBody({ mbid }: { mbid: string }) {
   // the curated-genre list. See lib/merge-tags-genres.ts.
   const tags = mergeTagsAndGenres(rg.tags, rg.genres);
   const year = rg["first-release-date"]?.slice(0, 4);
-  const albumType =
+  const t = await getTranslations("Entity");
+  const rawType =
     rg["primary-type"] ??
-    (rg["secondary-types"]?.length ? rg["secondary-types"][0] : "Release");
+    (rg["secondary-types"]?.length ? rg["secondary-types"][0] : null);
+  const albumType =
+    rawType && t.has(`releaseType.${rawType}`)
+      ? t(`releaseType.${rawType}`)
+      : (rawType ?? t("release"));
 
   return (
     <>
-      {/* Track-page-mirroring header: cover with hover play fab,
-          title + artist byline, ⋮ list-actions menu inline with
-          the streaming favicons row, listens/listeners stats
-          right-justified. Tag chips + Embed share button render
-          BELOW the header in their own row, same as the
-          recording page. */}
+      {/* Header: cover, title + artist byline, embed button,
+          listens/listeners stats right-justified. */}
       <PageHeader
         breadcrumbs={breadcrumbs}
         leading={
@@ -186,12 +155,6 @@ async function AlbumBody({ mbid }: { mbid: string }) {
               rounded="md"
               fallbackArtist={credit.name}
               fallbackAlbum={rg.title}
-            />
-            {/* Play by release-group MBID — no track list needed, so
-                the fab works on first paint before getRelease. */}
-            <PlayOnHoverFab
-              href={parachordPlayAlbum({ mbid: rg.id })}
-              label={`Play "${rg.title}" by ${credit.name} in Parachord`}
             />
           </div>
         }
@@ -239,21 +202,6 @@ async function AlbumBody({ mbid }: { mbid: string }) {
         }
         afterTitle={
           <div className="flex flex-wrap items-center gap-2">
-            {/* Actions menu needs the full track list (release fetch),
-                so it streams in rather than blocking the header. */}
-            <Suspense fallback={null}>
-              <AlbumActionsMenu
-                promise={releasePromise}
-                albumTitle={rg.title}
-                creditName={credit.name}
-              />
-            </Suspense>
-            <StreamingLinksRow
-              entity="release-group"
-              mbid={rg.id}
-              initialItems={initialStreamingItems}
-              seedUrl={albumOdesliSeed}
-            />
             <EmbedShareButton
               entity="album"
               mbid={rg.id}
@@ -277,7 +225,7 @@ async function AlbumBody({ mbid }: { mbid: string }) {
         <div className="min-w-0 space-y-12">
           <section>
             <h2 className="mb-4 text-sm font-semibold tracking-wide uppercase">
-              Tracks
+              {t("tracks")}
             </h2>
             <Suspense fallback={<TracksSkeleton />}>
               <AlbumTracks
@@ -287,17 +235,9 @@ async function AlbumBody({ mbid }: { mbid: string }) {
             </Suspense>
           </section>
 
-          {/* Per-user reviews block. Renders nothing for viewers
-              without the feature flag; otherwise streams in CB/
-              Wikipedia content from the per-user API endpoint after
-              hydration. See `components/achordion/album-reviews.tsx`. */}
-          <AlbumReviews mbid={mbid} />
         </div>
 
         <aside className="space-y-8">
-          <EntityTopListeners
-            endpoint={`/api/release-group/${mbid}/listeners`}
-          />
           {/* Other Links merges rg-level + release-level url-rels, so
               it streams in with the release fetch rather than blocking
               the sidebar. */}
@@ -307,43 +247,6 @@ async function AlbumBody({ mbid }: { mbid: string }) {
         </aside>
       </div>
     </>
-  );
-}
-
-/** Streams the Parachord actions menu into the header once the release
- *  (and thus the full track list) resolves. */
-async function AlbumActionsMenu({
-  promise,
-  albumTitle,
-  creditName,
-}: {
-  promise: Promise<ReleaseDetail | null>;
-  albumTitle: string;
-  creditName: string;
-}) {
-  const release = await promise;
-  const tracks: ParachordTrack[] = release
-    ? (release.media ?? [])
-        .flatMap((m) => m.tracks ?? [])
-        .map((t): ParachordTrack => {
-          const trackArtist =
-            formatArtistCredit(t["artist-credit"]).name || creditName;
-          const lengthMs = t.length ?? t.recording?.length;
-          return {
-            title: t.title,
-            artist: trackArtist,
-            album: albumTitle,
-            ...(lengthMs ? { duration: Math.round(lengthMs / 1000) } : {}),
-          };
-        })
-    : [];
-  return (
-    <TrackListActionsMenu
-      title={`${albumTitle} — ${creditName}`}
-      creator={creditName}
-      tracks={tracks}
-      triggerLabel={`${albumTitle} actions`}
-    />
   );
 }
 
@@ -361,11 +264,12 @@ async function AlbumTracks({
     releasePromise,
     recordingsPromise,
   ]);
+  const t = await getTranslations("Entity");
   if (!release) {
     return (
       <EmptyState
-        title="No track listing"
-        description="MusicBrainz doesn't have a release on file we can show tracks from."
+        title={t("noTracklistTitle")}
+        description={t("noTracklistDescription")}
       />
     );
   }
@@ -406,11 +310,12 @@ async function AlbumOtherLinks({
         { type: "musicbrainz entry", url: mbReleaseGroupUrl },
       ];
   if (otherUrls.length === 0) return null;
+  const t = await getTranslations("Entity");
   return (
     <div>
       {/* h2 (sidebar): sibling of the main column's "Tracks" h2. */}
       <h2 className="mb-3 text-xs tracking-wide uppercase text-muted-foreground">
-        Other Links
+        {t("otherLinks")}
       </h2>
       <ExternalLinks links={otherUrls} />
     </div>
@@ -434,14 +339,16 @@ function TracksSkeleton() {
 
 export async function generateMetadata({ params }: PageParams) {
   const { mbid } = await params;
+  const t = await getTranslations("Entity");
   try {
     const rg = await getReleaseGroup(mbid);
     const credit = formatArtistCredit(rg["artist-credit"]);
     const year = rg["first-release-date"]?.slice(0, 4);
     const title = credit.name ? `${rg.title} — ${credit.name}` : rg.title;
+    const label = year ? `${rg.title} (${year})` : rg.title;
     const description = credit.name
-      ? `${rg.title}${year ? ` (${year})` : ""} by ${credit.name} on Achordion. Play any track on Spotify, Apple Music, Bandcamp, or any other service you use.`
-      : `${rg.title} on Achordion.`;
+      ? t("byOnMonochord", { title: label, artist: credit.name })
+      : t("onMonochord", { title: label });
     return {
       title,
       description,
@@ -457,7 +364,7 @@ export async function generateMetadata({ params }: PageParams) {
       },
     };
   } catch {
-    return { title: "Album" };
+    return { title: t("album") };
   }
 }
 

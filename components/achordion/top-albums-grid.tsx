@@ -2,8 +2,7 @@ import Link from "next/link";
 import { CoverArt } from "./cover-art";
 import { caaReleaseGroupUrl } from "@/lib/clients/coverart";
 import { artistHref, releaseGroupHref } from "@/lib/entity-links";
-import { PlayOnHoverFab } from "./play-on-hover-fab";
-import { parachordPlayAlbum } from "@/lib/parachord";
+import { useTranslations } from "next-intl";
 
 interface AlbumEntry {
   release_group_name: string;
@@ -26,10 +25,11 @@ function coverFor(rg: AlbumEntry): string | null {
 }
 
 export function TopAlbumsGrid({ albums }: { albums: AlbumEntry[] }) {
+  const t = useTranslations("Stats");
   if (albums.length === 0) {
     return (
       <p className="text-muted-foreground py-8 text-center text-sm">
-        No top albums for this range.
+        {t("noTopAlbums")}
       </p>
     );
   }
@@ -78,17 +78,6 @@ export function TopAlbumsGrid({ albums }: { albums: AlbumEntry[] }) {
               >
                 {rank}
               </span>
-              <PlayOnHoverFab
-                href={parachordPlayAlbum({
-                  ...(rg.release_group_mbid
-                    ? { mbid: rg.release_group_mbid }
-                    : {
-                        artist: rg.artist_name,
-                        title: rg.release_group_name,
-                      }),
-                })}
-                label={`Play "${rg.release_group_name}" by ${rg.artist_name} in Parachord`}
-              />
             </div>
             <p className="mt-2 truncate text-sm font-medium">
               <Link href={albumHref} prefetch={false} className="hover:underline">
@@ -105,7 +94,7 @@ export function TopAlbumsGrid({ albums }: { albums: AlbumEntry[] }) {
               </Link>
             </p>
             <p className="text-muted-foreground/70 text-xs tabular-nums">
-              {rg.listen_count.toLocaleString()} listens
+              {t("listensCount", { count: rg.listen_count })}
             </p>
           </div>
         );

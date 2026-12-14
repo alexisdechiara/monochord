@@ -25,15 +25,20 @@ import {
  * Cached 24h per user via `unstable_cache`.
  */
 
+export type ArchetypeId =
+  | "sameThingOnRepeat"
+  | "broadListener"
+  | "nightOwl"
+  | "morningListener"
+  | "discoverer"
+  | "habitualListener";
+
 export interface Archetype {
-  id: string;
-  label: string;
-  /** Short helper text shown in a `title` attribute on the chip — the
-   *  "why this label?" explanation for hovering users. */
-  why: string;
-  /** Visual tone for the chip — drives Tailwind classes in the
-   *  renderer. "primary" = brand-tinted (rare / standout traits);
-   *  "neutral" = muted (common / context). */
+  /** Message key under `Archetypes.<id>` (label + why). */
+  id: ArchetypeId;
+  /** Values for the "why" sentence (e.g. peak hour, counts). */
+  params?: Record<string, number>;
+  /** Visual tone: "primary" = standout trait, "neutral" = context. */
   tone: "primary" | "neutral";
 }
 
@@ -53,36 +58,12 @@ function gini(values: number[]): number {
   return (2 * weighted) / (n * sum) - (n + 1) / n;
 }
 
-/** Bucket the peak listening hour into a daypart label. Returns null
- *  for daytime peaks — afternoon listening is too universal to read
- *  as a personality trait. */
-function dayPartFromPeakHour(
-  hour: number,
-): { label: "Night owl" | "Morning listener"; why: string } | null {
-  // 0-5 — small hours. "Night owl" reads cleanly.
-  if (hour >= 0 && hour <= 5) {
-    return {
-      label: "Night owl",
-      why: `Listens most at ${formatHour(hour)} — late-night / small-hours peak.`,
-    };
-  }
-  // 5-9 — pre-work morning window. "Morning listener" reads cleanly.
-  if (hour >= 5 && hour <= 9) {
-    return {
-      label: "Morning listener",
-      why: `Listens most at ${formatHour(hour)} — pre-work morning peak.`,
-    };
-  }
-  // 10am-11pm: no chip. "Afternoon listener" and "Evening listener"
-  // describe roughly everyone, so they'd be noise instead of signal.
+/** Bucket the peak listening hour (0–23). Returns null for daytime
+ *  peaks — afternoon listening is too universal to read as a trait. */
+function dayPartFromPeakHour(hour: number): "nightOwl" | "morningListener" | null {
+  if (hour >= 0 && hour <= 5) return "nightOwl";
+  if (hour >= 5 && hour <= 9) return "morningListener";
   return null;
-}
-
-function formatHour(h: number): string {
-  if (h === 0) return "12am";
-  if (h < 12) return `${h}am`;
-  if (h === 12) return "12pm";
-  return `${h - 12}pm`;
 }
 
 async function computeArchetypes(name: string): Promise<Archetype[]> {
@@ -107,19 +88,9 @@ async function computeArchetypes(name: string): Promise<Archetype[]> {
   if (topTracksAllTime.length >= 25) {
     const g = gini(topTracksAllTime.map((t) => t.listen_count));
     if (g > 0.6) {
-      out.push({
-        id: "same-thing-on-repeat",
-        label: "Same-thing-on-repeat",
-        why: "A handful of favorite tracks dominate their listening history — they return to the same songs over and over.",
-        tone: "primary",
-      });
+      out.push({ id: "sameThingOnRepeat", tone: "primary" });
     } else if (g < 0.35) {
-      out.push({
-        id: "broad-listener",
-        label: "Broad listener",
-        why: "Their plays are spread evenly across hundreds of tracks — no single song dominates.",
-        tone: "neutral",
-      });
+      out.push({ id: "broadListener", tone: "neutral" });
     }
   }
 
@@ -138,14 +109,7 @@ async function computeArchetypes(name: string): Promise<Archetype[]> {
   if (totalPlays >= 100) {
     const peakHour = hourTotals.indexOf(Math.max(...hourTotals));
     const dp = dayPartFromPeakHour(peakHour);
-    if (dp) {
-      out.push({
-        id: dp.label.toLowerCase().replace(/\s+/g, "-"),
-        label: dp.label,
-        why: dp.why,
-        tone: "primary",
-      });
-    }
+    if (dp) out.push({ id: dp, params: { hour: peakHour }, tone: "primary" });
   }
 
   // ─── Discovery rate ─────────────────────────────────────────
@@ -170,17 +134,11 @@ async function computeArchetypes(name: string): Promise<Archetype[]> {
     if (newPct >= 0.4) {
       out.push({
         id: "discoverer",
-        label: "Discoverer",
-        why: `${newCount} of this month's top ${topArtistsMonth.length} artists weren't in the all-time top 100 — actively pulling in new music.`,
+        params: { newCount, total: topArtistsMonth.length },
         tone: "primary",
       });
     } else if (newPct <= 0.1 && topArtistsAllTime.length >= 25) {
-      out.push({
-        id: "habitual-listener",
-        label: "Habitual listener",
-        why: `This month is almost entirely the all-time favorites — comfort relistens, not discovery.`,
-        tone: "neutral",
-      });
+      out.push({ id: "habitualListener", tone: "neutral" });
     }
   }
 
@@ -206,10 +164,8 @@ export async function getListenerArchetypes(
   if (!name) return [];
   const cached = unstable_cache(
     () => computeArchetypes(name),
-    // v2 — tooltip copy reworded to remove math jargon
-    // ("Gini X.XX"). Stale v1 entries still carry the developer-
-    // facing phrasing.
-    ["listener-archetypes-v2", name.toLowerCase()],
+    // v3 — returns message ids + params instead of English copy.
+    ["listener-archetypes-v3", name.toLowerCase()],
     {
       revalidate: 86400,
       tags: [`listener-archetypes:${name.toLowerCase()}`],

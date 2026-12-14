@@ -1,3 +1,4 @@
+import { noMatchUrl, uncachedRedirect, isRouterPrefetch, skipPrefetch } from "@/lib/lookup-redirect";
 import { lookupRecordingMbidByIsrc } from "@/lib/clients/musicbrainz";
 
 // 2-letter country + 3-char registrant + 7 digits (year + serial).
@@ -16,13 +17,14 @@ const ISRC_RE = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/;
  *
  * Graceful fallback chain on a malformed / unresolvable ISRC: the
  * optional `?artist=&title=` query params let us drop to the
- * artist/title lookup (which itself falls back to /search), so the
+ * artist/title lookup (which itself falls back to a MusicBrainz search), so the
  * user always lands somewhere useful.
  */
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ isrc: string }> },
 ) {
+  if (isRouterPrefetch(request)) return skipPrefetch();
   const { isrc: rawIsrc } = await params;
   const url = new URL(request.url);
   const isrc = decodeURIComponent(rawIsrc ?? "")
@@ -35,10 +37,7 @@ export async function GET(
     try {
       const mbid = await lookupRecordingMbidByIsrc(isrc);
       if (mbid) {
-        return Response.redirect(
-          new URL(`/recording/${mbid}`, request.url),
-          302,
-        );
+        return uncachedRedirect(`/recording/${mbid}`);
       }
     } catch {
       /* fall through to the artist/title / search fallback */
@@ -49,14 +48,8 @@ export async function GET(
   // name to search, else straight to search.
   if (artist && title) {
     const p = new URLSearchParams({ artist, title });
-    return Response.redirect(
-      new URL(`/recording/lookup?${p}`, request.url),
-      302,
-    );
+    return uncachedRedirect(`/recording/lookup?${p}`);
   }
   const q = [artist, title].filter(Boolean).join(" ") || isrc;
-  return Response.redirect(
-    new URL(q ? `/search?q=${encodeURIComponent(q)}` : "/search", request.url),
-    302,
-  );
+  return uncachedRedirect(noMatchUrl("recording", q));
 }

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { STAT_RANGE_LABELS, type StatRange } from "@/lib/types/stat-range";
+import { useTranslations } from "next-intl";
+import type { StatRange } from "@/lib/types/stat-range";
 import { cn } from "@/lib/utils";
 
 // Full calendar set: each "this_*" (calendar period-to-date, e.g.
@@ -21,6 +22,7 @@ const VISIBLE: StatRange[] = [
 ];
 
 export function StatRangePicker({ active }: { active: StatRange }) {
+  const t = useTranslations("Stats.range");
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -39,7 +41,7 @@ export function StatRangePicker({ active }: { active: StatRange }) {
   return (
     <div
       role="tablist"
-      aria-label="Time range"
+      aria-label={t("label")}
       className="border-border/60 bg-muted/40 inline-flex flex-wrap items-center gap-y-1 rounded-lg border p-1"
     >
       {VISIBLE.map((range) => {
@@ -51,14 +53,14 @@ export function StatRangePicker({ active }: { active: StatRange }) {
             role="tab"
             aria-selected={isActive}
             className={cn(
-              "h-7 rounded-md px-3 text-xs font-medium transition-colors",
+              "h-7 rounded-md px-3 pointer-coarse:h-10 text-xs font-medium transition-colors",
               "flex items-center justify-center",
               isActive
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {STAT_RANGE_LABELS[range]}
+            {t(range)}
           </Link>
         );
       })}

@@ -7,10 +7,8 @@ import {
   MusicBrainzError,
   partitionArtistRelations,
   withLookupDeadline,
-  type ArtistDetail,
 } from "@/lib/clients/musicbrainz";
 import {
-  getLbRadio,
   getSimilarArtists,
   getTopRecordingsForArtist,
 } from "@/lib/clients/listenbrainz";
@@ -19,9 +17,7 @@ import { PageShell } from "@/components/achordion/page-shell";
 import { PageHeader } from "@/components/achordion/page-header";
 import {
   EntityHeaderListenerStats,
-  EntityTopListeners,
 } from "@/components/achordion/entity-listener-stats";
-import { track } from "@vercel/analytics/server";
 import {
   ArtistAvatar,
   resolveArtistImage,
@@ -44,25 +40,25 @@ import {
 } from "@/components/achordion/external-links";
 import { FilterPills } from "@/components/achordion/filter-pills";
 import type { ArtistExternalLink } from "@/lib/clients/musicbrainz";
-import { LbRadioSection } from "@/components/achordion/lb-radio-section";
-import { OpenInParachordButton } from "@/components/achordion/open-in-parachord-button";
 import { SimilarArtists } from "@/components/achordion/similar-artists";
 import { TopTracksList } from "@/components/achordion/top-tracks-list";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { ParachordTrack } from "@/lib/parachord";
+import { getTranslations } from "next-intl/server";
 
-const DISCOGRAPHY_TYPE_OPTIONS = [
-  { value: "studio" as const, label: "Albums + EPs" },
-  { value: "album" as const, label: "Albums" },
-  { value: "ep" as const, label: "EPs" },
-  { value: "single" as const, label: "Singles" },
-  { value: "all" as const, label: "All" },
-] as const;
+// Values only; labels come from the `Entity` messages at render time.
+const DISCOGRAPHY_TYPES = ["studio", "album", "ep", "single", "all"] as const;
+const DISCOGRAPHY_LABEL_KEYS = {
+  studio: "albumsEps",
+  album: "albums",
+  ep: "eps",
+  single: "singles",
+  all: "all",
+} as const;
 
-type DiscographyType = (typeof DISCOGRAPHY_TYPE_OPTIONS)[number]["value"];
+type DiscographyType = (typeof DISCOGRAPHY_TYPES)[number];
 
 function parseDiscographyType(v: string | undefined): DiscographyType {
-  return DISCOGRAPHY_TYPE_OPTIONS.some((o) => o.value === v)
+  return (DISCOGRAPHY_TYPES as readonly string[]).includes(v ?? "")
     ? (v as DiscographyType)
     : "all";
 }
@@ -102,6 +98,7 @@ async function ArtistBody({
   mbid: string;
   discographyType: DiscographyType;
 }) {
+  const t = await getTranslations("Entity");
   let artist;
   try {
     artist = await withLookupDeadline(getArtist(mbid));
@@ -130,16 +127,6 @@ async function ArtistBody({
   // resolution race. Per fanart.tv ToS we must link back to them
   // whenever we display their imagery.
   const heroImage = await resolveArtistImage(mbid, artist, 256);
-  // Fire a lightweight analytics event so we can see, in the Vercel
-  // Analytics dashboard, what fraction of artist pages get their hero
-  // image from each source. `null` source = fell back to the DiceBear
-  // shape placeholder. Only emitted from the artist detail page (one
-  // event per page view), not from every avatar in lists/search —
-  // the detail page is enough signal to compare coverage rates and
-  // decide whether to add another fallback source later.
-  void track("artist-image-resolved", {
-    source: heroImage.source ?? "dicebear",
-  }).catch(() => {});
   const otherWithCredits: ArtistExternalLink[] =
     heroImage.source === "fanart"
       ? [
@@ -200,7 +187,7 @@ async function ArtistBody({
                   />
                 </a>
               </TooltipTrigger>
-              <TooltipContent>Photo by fanart.tv</TooltipContent>
+              <TooltipContent>{t("photoByFanart")}</TooltipContent>
             </Tooltip>
           ) : (
             <ArtistAvatar
@@ -212,7 +199,11 @@ async function ArtistBody({
             />
           )
         }
-        eyebrow={artist.type ?? "Artist"}
+        eyebrow={
+          artist.type && t.has(`artistType.${artist.type}`)
+            ? t(`artistType.${artist.type}`)
+            : (artist.type ?? t("artist"))
+        }
         title={artist.name}
         description={
           artist.disambiguation ? <em>{artist.disambiguation}</em> : undefined
@@ -231,7 +222,6 @@ async function ArtistBody({
              on file for this artist. */
           <ExternalLinks
             links={streaming}
-            addSources={{ mbEntity: "artist", mbid: artist.id }}
           />
         }
       />
@@ -276,12 +266,6 @@ async function ArtistBody({
             </div>
           )}
 
-          <Suspense
-            fallback={<Skeleton className="h-24 w-full rounded-2xl" />}
-          >
-            <LbRadioBlock mbid={mbid} artistName={artist.name} />
-          </Suspense>
-
           {/* No wrapping <section> here: TopTracksSection renders its own
               when it has tracks and returns null when it doesn't, so an
               artist with no popular tracks gets no empty header + no stray
@@ -290,7 +274,7 @@ async function ArtistBody({
             fallback={
               <section>
                 <h2 className="mb-4 text-sm font-semibold tracking-wide uppercase">
-                  Popular tracks
+                  {t("popularTracks")}
                 </h2>
                 <ListSkeleton />
               </section>
@@ -302,14 +286,17 @@ async function ArtistBody({
           <section>
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-sm font-semibold tracking-wide uppercase">
-                Discography
+                {t("discography")}
               </h2>
               <FilterPills
                 param="type"
                 active={discographyType}
-                options={DISCOGRAPHY_TYPE_OPTIONS}
+                options={DISCOGRAPHY_TYPES.map((value) => ({
+                  value,
+                  label: t(DISCOGRAPHY_LABEL_KEYS[value]),
+                }))}
                 defaultValue="all"
-                ariaLabel="Discography type"
+                ariaLabel={t("discographyType")}
               />
             </div>
             <Suspense key={discographyType} fallback={<DiscographySkeleton />}>
@@ -334,37 +321,12 @@ async function ArtistBody({
             artist={artist}
             linksOverride={otherWithCredits}
           />
-          {/* Top Listeners load post-hydration via the cacheable
-              `/api/artist/[mbid]/listeners` endpoint, so the
-              (hang-prone) getArtistListeners call stays off this
-              CDN-cached page's render path. */}
-          <EntityTopListeners endpoint={`/api/artist/${mbid}/listeners`} />
         </div>
       </div>
     </>
   );
 }
 
-
-async function LbRadioBlock({
-  mbid,
-  artistName,
-}: {
-  mbid: string;
-  artistName: string;
-}) {
-  // LB Radio + similar/discography below are all enrichment — wrap
-  // each so an upstream 429 / 5xx degrades the section to empty
-  // instead of taking the artist page down with a generic 429.
-  const tracks = await withLookupDeadline(
-    getLbRadio(`artist:(${mbid})`, "easy"),
-  ).catch(() => null);
-  return (
-    <div className="my-6">
-      <LbRadioSection seedLabel={artistName} tracks={tracks} />
-    </div>
-  );
-}
 
 async function SimilarArtistsSection({ mbid }: { mbid: string }) {
   // 8 instead of 12 — fits 4-up on lg, 2-up on mobile, and saves
@@ -377,10 +339,11 @@ async function SimilarArtistsSection({ mbid }: { mbid: string }) {
   // heading was leaving an empty card visible for artists with no LB
   // similar-artists data on file.
   if (similar.length === 0) return null;
+  const t = await getTranslations("Entity");
   return (
     <section className="mt-16">
       <h2 className="mb-6 text-sm font-semibold tracking-wide uppercase">
-        Fans also like
+        {t("similarArtists")}
       </h2>
       <SimilarArtists artists={similar} />
     </section>
@@ -390,9 +353,7 @@ async function SimilarArtistsSection({ mbid }: { mbid: string }) {
 function SimilarArtistsSkeleton() {
   return (
     <section className="mt-16">
-      <h2 className="mb-6 text-sm font-semibold tracking-wide uppercase">
-        Fans also like
-      </h2>
+      <Skeleton className="mb-6 h-4 w-40" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {Array.from({ length: 8 }).map((_, i) => (
           <div
@@ -471,33 +432,12 @@ async function TopTracksSection({ mbid }: { mbid: string }) {
   ).catch(() => [] as Awaited<ReturnType<typeof getTopRecordingsForArtist>>);
   const top = items.slice(0, 10);
   if (top.length === 0) return null;
-  // Build a ParachordTrack array straight from LB's top-recordings
-  // payload — title, artist, optional album. Hands the whole popular
-  // 10 off to Parachord on a single click.
-  const parachordTracks: ParachordTrack[] = top
-    .map((r) => {
-      if (!r.recording_name || !r.artist_name) return null;
-      return {
-        title: r.recording_name,
-        artist: r.artist_name,
-        ...(r.release_name ? { album: r.release_name } : {}),
-      } as ParachordTrack;
-    })
-    .filter((t): t is ParachordTrack => t !== null);
+  const t = await getTranslations("Entity");
   return (
     <section>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold tracking-wide uppercase">
-          Popular tracks
-        </h2>
-        {parachordTracks.length > 0 && (
-          <OpenInParachordButton
-            kind="playlist"
-            tracks={parachordTracks}
-            label="Play all"
-          />
-        )}
-      </div>
+      <h2 className="mb-4 text-sm font-semibold tracking-wide uppercase">
+        {t("popularTracks")}
+      </h2>
       <TopTracksList
         tracks={top.map((r) => ({
           track_name: r.recording_name,
@@ -551,6 +491,7 @@ function ListSkeleton() {
 
 export async function generateMetadata({ params }: PageParams) {
   const { mbid } = await params;
+  const t = await getTranslations("Entity");
   try {
     const artist = await getArtist(mbid);
     const topGenre =
@@ -559,29 +500,28 @@ export async function generateMetadata({ params }: PageParams) {
         .sort((a, b) => b.count - a.count)[0]?.name?.toLowerCase() ??
       null;
     const country = artist.country ?? null;
-    const description = [
-      topGenre ? `${capitalize(topGenre)}` : null,
-      country,
-      "on Achordion",
-    ]
+    const details = [topGenre ? capitalize(topGenre) : null, country]
       .filter(Boolean)
       .join(" · ");
+    const description = details
+      ? t("detailsOnMonochord", { details })
+      : t("onMonochord", { title: artist.name });
     return {
       title: artist.name,
-      description: description || `${artist.name} on Achordion.`,
+      description: description,
       openGraph: {
         title: artist.name,
-        description: description || `${artist.name} on Achordion.`,
+        description: description,
         type: "profile",
       },
       twitter: {
         card: "summary_large_image" as const,
         title: artist.name,
-        description: description || `${artist.name} on Achordion.`,
+        description: description,
       },
     };
   } catch {
-    return { title: "Artist" };
+    return { title: t("artist") };
   }
 }
 

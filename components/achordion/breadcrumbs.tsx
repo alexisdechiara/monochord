@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { Fragment } from "react";
+import { useTranslations } from "next-intl";
 
 export interface Crumb {
   label: string;
@@ -8,9 +9,10 @@ export interface Crumb {
 }
 
 export function Breadcrumbs({ items }: { items: Crumb[] }) {
+  const t = useTranslations("Common");
   if (items.length === 0) return null;
   return (
-    <nav aria-label="Breadcrumb" className="text-muted-foreground text-sm">
+    <nav aria-label={t("breadcrumb")} className="text-muted-foreground text-sm">
       <ol className="flex flex-wrap items-center gap-1.5">
         {items.map((item, i) => {
           const isLast = i === items.length - 1;

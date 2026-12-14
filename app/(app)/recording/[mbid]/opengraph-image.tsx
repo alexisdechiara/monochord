@@ -6,6 +6,7 @@ import {
 } from "@/lib/clients/musicbrainz";
 import { caaReleaseUrl, caaReleaseGroupUrl } from "@/lib/clients/coverart";
 import { OgBrand } from "@/app/_og-brand";
+import { getTranslations } from "next-intl/server";
 
 /**
  * Dynamic Open Graph image for `/recording/<mbid>`.
@@ -23,7 +24,7 @@ import { OgBrand } from "@/app/_og-brand";
 export const runtime = "nodejs";
 export const contentType = "image/png";
 export const size = { width: 1200, height: 630 };
-export const alt = "Track on Achordion";
+export const alt = "Track on Monochord";
 
 interface OgProps {
   params: Promise<{ mbid: string }>;
@@ -31,6 +32,7 @@ interface OgProps {
 
 export default async function RecordingOg({ params }: OgProps) {
   const { mbid } = await params;
+  const t = await getTranslations("Og");
 
   let recording;
   try {
@@ -130,7 +132,7 @@ export default async function RecordingOg({ params }: OgProps) {
                 color: "#a3a3a3",
               }}
             >
-              Track
+              {t("track")}
             </span>
             <span
               style={{

@@ -1,0 +1,327 @@
+{
+  "Metadata": {
+    "description": "A personal ListenBrainz dashboard: recent listens, stats and loved tracks.",
+    "profileTitle": "{name} · Monochord",
+    "profileDescription": "{name}'s ListenBrainz listens: what's playing now, stats and loved tracks."
+  },
+  "Header": {
+    "home": "Monochord, home",
+    "listenbrainz": "ListenBrainz",
+    "achordion": "Achordion",
+    "externalLink": "{label} (opens in a new tab)",
+    "signIn": "Sign in",
+    "signedInAs": "Signed in · {name}",
+    "signOut": "Sign out",
+    "toggleTheme": "Toggle theme"
+  },
+  "Footer": {
+    "builtOn": "Built on <lb>ListenBrainz</lb> and <mb>MusicBrainz</mb>.",
+    "fork": "Fork of <link>Achordion</link> (MIT)",
+    "source": "Source code"
+  },
+  "Tabs": {
+    "label": "Profile sections",
+    "overview": "Overview",
+    "listens": "Listens",
+    "stats": "Stats",
+    "loves": "Loved tracks"
+  },
+  "Profile": {
+    "eyebrow": "ListenBrainz profile",
+    "nowPlaying": "Now playing",
+    "recentListens": "Recent listens",
+    "seeAllListens": "See all listens",
+    "thisWeek": "This week",
+    "listenBrainzDown": "ListenBrainz isn't responding",
+    "seeAllHistory": "See full history →",
+    "onRepeat": "On repeat this week",
+    "currentlySpinning": "Currently spinning <artists></artists>."
+  },
+  "Listens": {
+    "title": "Listens",
+    "loadError": "Couldn't load listens",
+    "retry": "Try again in a moment.",
+    "older": "Older listens",
+    "empty": "No listens yet",
+    "noListensYet": "No listens yet."
+  },
+  "Stats": {
+    "topArtists": "Top artists",
+    "topAlbums": "Top albums",
+    "topTracks": "Top tracks",
+    "overTime": "Listening over time",
+    "heatmap": "Daily listening heatmap",
+    "loadArtistsError": "Couldn't load top artists",
+    "loadAlbumsError": "Couldn't load top albums",
+    "loadTracksError": "Couldn't load top tracks",
+    "range": {
+      "label": "Time range",
+      "this_week": "This week",
+      "this_month": "This month",
+      "this_year": "This year",
+      "week": "Last week",
+      "month": "Last month",
+      "year": "Last year",
+      "all_time": "All time"
+    },
+    "noActivity": "No listening activity for this range.",
+    "listensUnit": "{count, plural, one {listen} other {listens}}",
+    "peak": "peak:",
+    "bucketTitle": "{range}: {count, plural, one {# listen} other {# listens}}",
+    "noTopArtists": "No top artists for this range.",
+    "noTopTracks": "No top tracks for this range.",
+    "noTopAlbums": "No top albums for this range.",
+    "listensCount": "{count, plural, one {# listen} other {# listens}}",
+    "noDailyActivity": "No daily activity for this range.",
+    "heatmapCell": "{day} {hour}:00 · {count, plural, one {# listen} other {# listens}}",
+    "heatmapLegend": "{count, plural, one {listen} other {listens}} · darker = more"
+  },
+  "Loves": {
+    "title": "Loved tracks",
+    "subtitle": "Tracks {name} loved on ListenBrainz.",
+    "count": "{count, plural, one {# loved track} other {# loved tracks}} · most recent first",
+    "emptyTitle": "No loved tracks yet",
+    "emptyDescription": "Tracks loved on ListenBrainz show up here."
+  },
+  "Entity": {
+    "track": "Track",
+    "tracks": "Tracks",
+    "alsoAppearsOn": "Also appears on",
+    "otherLinks": "Other links",
+    "popularTracks": "Popular tracks",
+    "discography": "Discography",
+    "discographyType": "Release type",
+    "all": "All",
+    "albumsEps": "Albums + EPs",
+    "albums": "Albums",
+    "eps": "EPs",
+    "singles": "Singles",
+    "noTracklistTitle": "No track listing",
+    "noTracklistDescription": "MusicBrainz has no release on file we can show tracks from.",
+    "onMonochord": "{title} on Monochord.",
+    "byOnMonochord": "{title}, by {artist}, on Monochord.",
+    "listens": "Listens",
+    "listeners": "Listeners",
+    "openInMonochord": "Open in Monochord →",
+    "trackCount": "{count, plural, one {# track} other {# tracks}}",
+    "discographyError": "Couldn't load the discography just now: MusicBrainz didn't respond in time.",
+    "retry": "Retry",
+    "photoByFanart": "Photo by fanart.tv",
+    "artist": "Artist",
+    "similarArtists": "Fans also like",
+    "detailsOnMonochord": "{details} · on Monochord",
+    "artistType": {
+      "Person": "Artist",
+      "Group": "Group",
+      "Orchestra": "Orchestra",
+      "Choir": "Choir",
+      "Character": "Character",
+      "Other": "Artist"
+    },
+    "formed": "Formed",
+    "born": "Born",
+    "disbanded": "Disbanded",
+    "died": "Died",
+    "yes": "Yes",
+    "from": "From",
+    "bornIn": "Born in",
+    "alsoKnownAs": "Also known as",
+    "members": "Members",
+    "memberOf": "Member of",
+    "release": "Release",
+    "album": "Album",
+    "backTo": "← Back to {title}",
+    "releaseType": {
+      "Album": "Album",
+      "Single": "Single",
+      "EP": "EP",
+      "Broadcast": "Broadcast",
+      "Other": "Other",
+      "Compilation": "Compilation",
+      "Soundtrack": "Soundtrack",
+      "Live": "Live",
+      "Remix": "Remix",
+      "Mixtape/Street": "Mixtape",
+      "DJ-mix": "DJ mix",
+      "Demo": "Demo"
+    },
+    "tracklist": "Tracklist",
+    "noReleases": "No releases on file at MusicBrainz.",
+    "noTracklistShort": "No track listing on file.",
+    "disc": "Disc",
+    "bucket": {
+      "Album": "Albums",
+      "EP": "EPs",
+      "Single": "Singles",
+      "Broadcast": "Broadcasts",
+      "Other": "Other",
+      "Compilation": "Compilations",
+      "Live": "Live",
+      "Soundtrack": "Soundtracks",
+      "Remix": "Remixes",
+      "Studio": "Albums + EPs"
+    }
+  },
+  "Actions": {
+    "menu": "Track actions",
+    "love": "Love",
+    "unlove": "Unlove",
+    "loved": "Added to loved tracks",
+    "unloved": "Removed from loved tracks",
+    "undo": "Undo",
+    "delete": "Delete this listen",
+    "deleteConfirmTitle": "Delete this listen?",
+    "deleteConfirmBody": "It will be removed from your ListenBrainz history. This can't be undone.",
+    "deleted": "Listen deleted",
+    "cancel": "Cancel",
+    "confirm": "Delete",
+    "error": "Something went wrong. Try again.",
+    "menuFor": "Actions for {track}",
+    "deleteItem": "Delete listen…",
+    "noMbid": "No MusicBrainz identifier for this track.",
+    "errors": {
+      "signedOut": "Sign in to do that.",
+      "noToken": "The ListenBrainz token isn't configured on the server.",
+      "failed": "ListenBrainz didn't accept the change. Try again."
+    }
+  },
+  "Login": {
+    "title": "Sign in",
+    "metaDescription": "Sign in with your MusicBrainz account.",
+    "intro": "Sign in with the MusicBrainz account that owns this dashboard. Visitors don't need to sign in to browse.",
+    "continue": "Continue with MusicBrainz",
+    "retry": "Try again with MusicBrainz",
+    "back": "← Back to home",
+    "deniedTitle": "Sign-in wasn't authorized",
+    "deniedBody": "Sign-in was canceled, or access wasn't granted on MusicBrainz. Try again and approve access.",
+    "expiredTitle": "This sign-in link expired",
+    "expiredBody": "The sign-in link has expired or was already used. Start again below.",
+    "failedTitle": "Couldn't sign you in",
+    "failedBody": "We couldn't reach MusicBrainz to complete sign-in. This is usually temporary. Try again in a moment."
+  },
+  "Common": {
+    "loading": "Loading…",
+    "error": "Something went wrong",
+    "retry": "Try again",
+    "notFound": "Page not found",
+    "backHome": "Back to home",
+    "close": "Close",
+    "breadcrumb": "Breadcrumb"
+  },
+  "Errors": {
+    "rateLimited": "ListenBrainz is rate-limiting us right now. Give it a minute and try again.",
+    "unavailable": "ListenBrainz isn't responding right now. Try again shortly.",
+    "unreachable": "Couldn't reach ListenBrainz. Try again in a moment.",
+    "pageEyebrow": "Something went wrong",
+    "pageRateLimitedEyebrow": "Slow down a sec",
+    "pageTitle": "We hit a snag loading this page.",
+    "pageRateLimitedTitle": "We're being rate-limited by {service}.",
+    "pageBody": "This usually means an upstream music data service is rate-limiting us or briefly unreachable. Try again in a moment.",
+    "pageRateLimitedBody": "{service} caps how often any one client can call it. Try again in a few seconds; once a page is cached, repeat visits don't hit this limit.",
+    "retry": "Try again",
+    "retrying": "Retrying…",
+    "backHome": "Back to home",
+    "reference": "Error reference:"
+  },
+  "Archetypes": {
+    "sameThingOnRepeat": {
+      "label": "Same-thing-on-repeat",
+      "why": "A handful of favourite tracks dominate the listening history: the same songs, over and over."
+    },
+    "broadListener": {
+      "label": "Broad listener",
+      "why": "Plays are spread evenly across hundreds of tracks; no single song dominates."
+    },
+    "nightOwl": {
+      "label": "Night owl",
+      "why": "Listens most around {hour}, a late-night peak."
+    },
+    "morningListener": {
+      "label": "Morning listener",
+      "why": "Listens most around {hour}, an early-morning peak."
+    },
+    "discoverer": {
+      "label": "Discoverer",
+      "why": "{newCount} of this month's top {total} artists weren't in the all-time top 100: lots of new music coming in."
+    },
+    "habitualListener": {
+      "label": "Habitual listener",
+      "why": "This month is almost entirely all-time favourites: comfort listening rather than discovery."
+    }
+  },
+  "Milestones": {
+    "totalPlays": {
+      "label": "{compact} plays",
+      "why": "{full} listens scrobbled to ListenBrainz, all time."
+    },
+    "distinctArtists": {
+      "label": "{compact} artists",
+      "why": "{full} distinct artists in the listening history."
+    },
+    "streak": {
+      "label": "{count}-day streak",
+      "why": "{count, plural, one {# day} other {# consecutive days}} with at least one listen."
+    },
+    "listeningSince": {
+      "label": "Listening since {year}",
+      "why": "First scrobble to ListenBrainz in {year}: {years, plural, one {# year} other {# years}} of history."
+    }
+  },
+  "Fingerprint": {
+    "title": "Listener fingerprint",
+    "help": "Each wedge is one of the top 24 artists. Taller wedge = more plays. Hover for the artist; click to open their page.",
+    "helpLabel": "What is the listener fingerprint?",
+    "chartLabel": "Listener fingerprint with {count, plural, one {# top artist} other {# top artists}}",
+    "wedgeLabel": "{artist} · {count, plural, one {# play} other {# plays}}",
+    "plays": "{count, plural, one {# play} other {# plays}}",
+    "tapHint": "Tap a wedge to see the artist"
+  },
+  "Weekly": {
+    "topArtists": "Top artists",
+    "topAlbums": "Top albums",
+    "topTracks": "Top tracks",
+    "seeAll": "all →",
+    "noListensThisWeek": "No listens recorded in the last week."
+  },
+  "Embed": {
+    "button": "Embed",
+    "title": {
+      "track": "Embed this track",
+      "album": "Embed this album"
+    },
+    "fallbackTitle": {
+      "track": "Monochord track",
+      "album": "Monochord album"
+    },
+    "description": "Paste this snippet into any page to show the widget. No account or API key needed.",
+    "background": "Background",
+    "theme": {
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "copy": "Copy code",
+    "copied": "Copied",
+    "preview": "Preview the widget →"
+  },
+  "Og": {
+    "profileEyebrow": "ListenBrainz profile",
+    "currentlyInto": "Currently into",
+    "artist": "Artist",
+    "track": "Track",
+    "album": "Album",
+    "releaseType": {
+      "Album": "Album",
+      "Single": "Single",
+      "EP": "EP",
+      "Broadcast": "Broadcast",
+      "Other": "Other",
+      "Compilation": "Compilation",
+      "Soundtrack": "Soundtrack",
+      "Live": "Live",
+      "Remix": "Remix",
+      "Mixtape/Street": "Mixtape",
+      "DJ-mix": "DJ mix",
+      "Demo": "Demo"
+    }
+  }
+}

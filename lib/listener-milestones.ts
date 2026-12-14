@@ -24,11 +24,13 @@ import {
  * with embarrassing milestones like "5 plays".
  */
 
+export type MilestoneId = "totalPlays" | "distinctArtists" | "streak" | "listeningSince";
+
 export interface Milestone {
-  id: string;
-  label: string;
-  /** Hover-only context that explains the underlying number. */
-  why: string;
+  /** Message key under `Milestones.<id>` (label + why). */
+  id: MilestoneId;
+  /** The number behind the chip (plays, artists, days, or a year). */
+  value: number;
 }
 
 interface RawData {
@@ -103,57 +105,27 @@ async function fetchData(name: string): Promise<RawData> {
   };
 }
 
-/** Format a play count with a thousand separator and `k`/`M`
- *  suffix where it tightens up. 12,345 → "12k", 1,234,000 → "1.2M". */
-function formatPlayCount(n: number): string {
-  if (n >= 1_000_000) {
-    const m = n / 1_000_000;
-    return `${m >= 10 ? Math.round(m) : m.toFixed(1)}M`;
-  }
-  if (n >= 1_000) {
-    const k = n / 1_000;
-    return `${k >= 10 ? Math.round(k) : k.toFixed(1)}k`;
-  }
-  return n.toString();
-}
-
 function composeMilestones(data: RawData): Milestone[] {
   const out: Milestone[] = [];
 
   if (data.totalPlays >= 500) {
-    out.push({
-      id: "total-plays",
-      label: `${formatPlayCount(data.totalPlays)} plays`,
-      why: `${data.totalPlays.toLocaleString()} listens scrobbled to ListenBrainz, all time.`,
-    });
+    out.push({ id: "totalPlays", value: data.totalPlays });
   }
 
   if (data.distinctArtists !== null && data.distinctArtists >= 50) {
     // LB exposes the exact count via `total_artist_count`, so the
     // chip is precise — no more ">500 artists" floor.
-    out.push({
-      id: "distinct-artists",
-      label: `${formatPlayCount(data.distinctArtists)} artists`,
-      why: `${data.distinctArtists.toLocaleString()} distinct artists in their listening history.`,
-    });
+    out.push({ id: "distinctArtists", value: data.distinctArtists });
   }
 
   if (data.currentStreakDays >= 7) {
-    out.push({
-      id: "streak",
-      label: `${data.currentStreakDays}-day streak`,
-      why: `${data.currentStreakDays} consecutive days with at least one listen.`,
-    });
+    out.push({ id: "streak", value: data.currentStreakDays });
   }
 
   if (data.firstListenYear) {
     const yearsAgo = new Date().getUTCFullYear() - data.firstListenYear;
     if (yearsAgo >= 1) {
-      out.push({
-        id: "listening-since",
-        label: `Listening since ${data.firstListenYear}`,
-        why: `First scrobble to ListenBrainz was in ${data.firstListenYear} — ${yearsAgo} year${yearsAgo === 1 ? "" : "s"} of history here.`,
-      });
+      out.push({ id: "listeningSince", value: data.firstListenYear });
     }
   }
 
@@ -170,7 +142,7 @@ export async function getListenerMilestones(
     // endpoint instead of summing the lagging /stats bucket sum,
     // so the number matches the LB website. Bumping the key evicts
     // v3 entries still holding the stale stats-derived total.
-    ["listener-milestones-v4", name.toLowerCase()],
+    ["listener-milestones-v5", name.toLowerCase()],
     {
       revalidate: 86400,
       tags: [`listener-milestones:${name.toLowerCase()}`],

@@ -8,18 +8,16 @@ import {
 } from "@/lib/clients/musicbrainz";
 import { caaReleaseUrl } from "@/lib/clients/coverart";
 import { CoverArt } from "@/components/achordion/cover-art";
-import { PlayOnHoverFab } from "@/components/achordion/play-on-hover-fab";
-import { categorizeLinks } from "@/components/achordion/external-links";
-import { parachordPlayTrack } from "@/lib/parachord";
-import { resolveTrackLinks } from "@/lib/track-links-resolver";
+import { categorizeLinks, streamingLinkItems } from "@/components/achordion/external-links";
 import { faviconUrl } from "@/lib/favicon";
+import { getTranslations } from "next-intl/server";
 
 /**
  * Embeddable widget for a single track. Designed to drop into a
  * third-party page via iframe at ~600×180px:
  *
  *   <iframe
- *     src="https://achordion.xyz/embed/track/<mbid>"
+ *     src="${site}/embed/track/<mbid>"
  *     width="600"
  *     height="180"
  *     loading="lazy"
@@ -28,7 +26,7 @@ import { faviconUrl } from "@/lib/favicon";
  *
  * The route serves a minimal hero — cover + title + byline + the
  * action row (overflow, inline links, streaming favicons) — and
- * an "Open in Achordion" link that breaks out of the iframe to
+ * an "Open in Monochord" link that breaks out of the iframe to
  * the canonical recording page.
  *
  * No site nav, no analytics call-outs, no auth. Renders identical
@@ -48,7 +46,7 @@ interface PageProps {
  *  shipped with. */
 function resolveTheme(raw: string | string[] | undefined): "light" | "dark" {
   const v = Array.isArray(raw) ? raw[0] : raw;
-  return v === "light" ? "light" : "dark";
+  return v === "dark" ? "dark" : "light";
 }
 
 function pickHeroRelease(
@@ -76,6 +74,8 @@ export default async function EmbedTrackPage({
 }: PageProps) {
   const { mbid } = await params;
   const theme = resolveTheme((await searchParams).theme);
+  const t = await getTranslations("Entity");
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
   let recording;
   try {
     recording = await getRecording(mbid);
@@ -92,26 +92,10 @@ export default async function EmbedTrackPage({
     relations: recording.relations,
   });
   const { streaming } = categorizeLinks(urls);
-  const canonicalHref = `https://achordion.xyz/recording/${mbid}`;
+  const canonicalHref = `${site}/recording/${mbid}`;
 
-  // Cache-first resolve: hits our Upstash track-links store before
-  // calling Odesli or re-walking MB. Pre-feed the streaming url-rels
-  // we already pulled from the recording above so a cache miss
-  // doesn't trigger a duplicate MB round-trip. Renders zero-cost on
-  // every cache hit, which is the vast majority once a track has
-  // been viewed once.
-  const trackLinks = await resolveTrackLinks({
-    mbid,
-    seedUrl: streaming[0]?.url ?? null,
-    prefetched: {
-      streamingUrls: streaming.map((s) => ({ url: s.url, type: s.type })),
-      names: {
-        trackName: recording.title,
-        artistName: credit.name,
-        albumName: heroReleaseGroup?.title,
-      },
-    },
-  });
+  // Streaming favicons straight from the MusicBrainz url-rels.
+  const trackLinks = streamingLinkItems(streaming);
 
   return (
     // `embed-theme-*` re-declares the CSS-var palette on this
@@ -142,17 +126,10 @@ export default async function EmbedTrackPage({
             fallbackAlbum={heroReleaseGroup?.title ?? undefined}
             fallbackTrack={heroReleaseGroup?.title ? undefined : recording.title}
           />
-          <PlayOnHoverFab
-            href={parachordPlayTrack({
-              artist: credit.name,
-              title: recording.title,
-            })}
-            label={`Play "${recording.title}" by ${credit.name} in Parachord`}
-          />
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-between p-3">
           <div className="min-w-0">
-            {/* "Open in Achordion" rides on the eyebrow row in the
+            {/* "Open in Monochord" rides on the eyebrow row in the
                 upper-right corner. Previous placement (trailing the
                 favicon row) put it between two rows of service icons
                 on widget heights where favicons wrapped, which made
@@ -161,7 +138,7 @@ export default async function EmbedTrackPage({
                 the icon strip. */}
             <div className="flex items-baseline justify-between gap-2">
               <p className="text-muted-foreground text-[10px] tracking-wide uppercase">
-                Track
+                {t("track")}
               </p>
               <Link
                 href={canonicalHref}
@@ -169,12 +146,12 @@ export default async function EmbedTrackPage({
                 rel="noopener"
                 className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 text-[11px] underline-offset-4 hover:underline"
               >
-                Open in Achordion →
+                {t("openInMonochord")}
               </Link>
             </div>
             <h1 className="mt-0.5 truncate text-lg font-semibold tracking-tight sm:text-xl">
               {/* Title links break out of the iframe to the
-                  canonical Achordion page (see `target="_top"`). */}
+                  canonical Monochord page (see `target="_top"`). */}
               <a
                 href={canonicalHref}
                 target="_top"
@@ -189,14 +166,14 @@ export default async function EmbedTrackPage({
                   same convention as the canonical recording page. The
                   joinphrase (" feat. ", " & ", etc.) is rendered as
                   plain text between links. Iframe-safe: target="_top"
-                  breaks out so clicks land on Achordion proper. Falls
+                  breaks out so clicks land on Monochord proper. Falls
                   back to a non-linked span when MB doesn't have an
                   artist MBID on that part. */}
               {credit.parts.map((p, i) => (
                 <span key={`${p.id ?? p.name}-${i}`}>
                   {p.id ? (
                     <a
-                      href={`https://achordion.xyz/artist/${p.id}`}
+                      href={`${site}/artist/${p.id}`}
                       target="_top"
                       rel="noopener"
                       className="text-foreground hover:underline"
@@ -213,7 +190,7 @@ export default async function EmbedTrackPage({
                 <>
                   <span className="mx-1.5 opacity-50">·</span>
                   <a
-                    href={`https://achordion.xyz/release-group/${heroReleaseGroup.id}`}
+                    href={`${site}/release-group/${heroReleaseGroup.id}`}
                     target="_top"
                     rel="noopener"
                     className="italic hover:text-foreground"
@@ -308,6 +285,6 @@ export async function generateMetadata({ params }: PageProps) {
       robots: { index: false, follow: false },
     };
   } catch {
-    return { title: "Track", robots: { index: false, follow: false } };
+    return { title: (await getTranslations("Entity"))("track"), robots: { index: false, follow: false } };
   }
 }

@@ -1,3 +1,4 @@
+import { useFormatter, useTranslations } from "next-intl";
 const DAYS = [
   "Monday",
   "Tuesday",
@@ -11,11 +12,19 @@ const DAYS = [
 type DailyActivity = Record<string, Array<{ hour: number; listen_count: number }>>;
 
 export function DailyHeatmap({ data }: { data: DailyActivity }) {
+  const t = useTranslations("Stats");
+  const format = useFormatter();
+  // 2024-01-01 was a Monday: offset from it to get a localized weekday.
+  const weekday = (day: (typeof DAYS)[number], width: "short" | "long") =>
+    format.dateTime(new Date(Date.UTC(2024, 0, 1 + DAYS.indexOf(day))), {
+      weekday: width,
+      timeZone: "UTC",
+    });
   const days = DAYS.filter((d) => data[d]);
   if (days.length === 0) {
     return (
       <p className="text-muted-foreground py-8 text-center text-sm">
-        No daily activity for this range.
+        {t("noDailyActivity")}
       </p>
     );
   }
@@ -46,9 +55,9 @@ export function DailyHeatmap({ data }: { data: DailyActivity }) {
     <div className="border-border/60 rounded-xl border p-4">
       <div className="text-muted-foreground mb-3 text-xs">
         <span className="text-foreground tabular-nums">
-          {total.toLocaleString()}
+          {format.number(total)}
         </span>{" "}
-        listens · darker = more
+        {t("heatmapLegend", { count: total })}
       </div>
       <div className="overflow-x-auto">
         <div
@@ -69,7 +78,7 @@ export function DailyHeatmap({ data }: { data: DailyActivity }) {
           {days.map((day) => (
             <div key={day} className="contents">
               <div className="text-muted-foreground pr-2 text-right">
-                {day.slice(0, 3)}
+                {weekday(day, "short")}
               </div>
               {Array.from({ length: 24 }).map((_, hour) => {
                 const slot = data[day].find((s) => s.hour === hour);
@@ -78,7 +87,7 @@ export function DailyHeatmap({ data }: { data: DailyActivity }) {
                   <div
                     key={hour}
                     className={`aspect-square rounded-[3px] ${intensity(count)}`}
-                    title={`${day} ${hour}:00 — ${count.toLocaleString()} listens`}
+                    title={t("heatmapCell", { day: weekday(day, "long"), hour, count })}
                   />
                 );
               })}

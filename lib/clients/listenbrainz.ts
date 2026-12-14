@@ -5,8 +5,6 @@ import { z } from "zod";
 
 const LB_BASE = "https://api.listenbrainz.org/1";
 const LB_LABS_BASE = "https://labs.api.listenbrainz.org";
-const USER_AGENT =
-  "Achordion/0.1 (+https://github.com/jherskowitz/achordion)";
 
 // Hard ceiling on a single LB HTTP round-trip. LB usually answers in
 // <2s but can leave a connection open indefinitely on some endpoints
@@ -1181,10 +1179,10 @@ export async function unfollowUser(
 
 export {
   STAT_RANGES,
-  STAT_RANGE_LABELS,
   type StatRange,
 } from "@/lib/types/stat-range";
 import type { StatRange } from "@/lib/types/stat-range";
+import { USER_AGENT } from "@/lib/user-agent";
 
 const StatTopArtistsSchema = z.object({
   payload: z.object({

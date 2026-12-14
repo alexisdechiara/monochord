@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { HelpCircle } from "lucide-react";
 import type { ListenerFingerprint as FingerprintData } from "@/lib/listener-fingerprint";
@@ -52,6 +53,7 @@ export function ListenerFingerprintInteractive({
    *  either way. */
   tapToReveal?: boolean;
 }) {
+  const t = useTranslations("Fingerprint");
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   // SVG coordinate system: 100×100. Same constants as the static
@@ -99,7 +101,7 @@ export function ListenerFingerprintInteractive({
           chrome — the chart itself is the affordance). */}
       {showEyebrowRow && (
         <div className="text-muted-foreground inline-flex items-center gap-1 text-[10px] tracking-wide uppercase">
-          <span>Listener fingerprint</span>
+          <span>{t("title")}</span>
           <IconTooltip
             label={
               // `normal-case tracking-normal text-xs` resets the
@@ -108,13 +110,9 @@ export function ListenerFingerprintInteractive({
               // parent. Without these resets the bubble renders as
               // a wall of squished all-caps text.
               <span className="block max-w-[240px] whitespace-normal text-left text-xs leading-snug normal-case tracking-normal">
-                <span className="block font-semibold">
-                  Listener fingerprint
-                </span>
+                <span className="block font-semibold">{t("title")}</span>
                 <span className="text-background/70 mt-0.5 block text-[11px] leading-4">
-                  Each wedge is one of this user&apos;s top 24
-                  artists. Taller wedge = more plays. Hover for
-                  the artist; click to open their page.
+                  {t("help")}
                 </span>
               </span>
             }
@@ -128,7 +126,7 @@ export function ListenerFingerprintInteractive({
           >
             <button
               type="button"
-              aria-label="What is the listener fingerprint?"
+              aria-label={t("helpLabel")}
               className="hover:text-foreground inline-flex size-4 items-center justify-center rounded-full transition-colors"
             >
               <HelpCircle className="size-3" />
@@ -138,7 +136,7 @@ export function ListenerFingerprintInteractive({
       )}
       <svg
         role="img"
-        aria-label={`Listener fingerprint with ${data.topArtists.length} top artists`}
+        aria-label={t("chartLabel", { count: data.topArtists.length })}
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         width={dim}
         height={dim}
@@ -192,7 +190,7 @@ export function ListenerFingerprintInteractive({
             <Link
               key={i}
               href={artistHref({ mbid: seg.artistMbid, name: seg.artistName })}
-              aria-label={`${seg.artistName} · ${seg.listenCount.toLocaleString()} plays`}
+              aria-label={t("wedgeLabel", { artist: seg.artistName, count: seg.listenCount })}
               onClick={(e) => {
                 // Touch-only reveal: first tap shows the artist in the
                 // center label, second tap (now the revealed wedge) lets
@@ -287,7 +285,7 @@ export function ListenerFingerprintInteractive({
                     : "text-muted-foreground mt-0.5"
                 }
               >
-                {hovered!.listenCount.toLocaleString()} plays
+                {t("plays", { count: hovered!.listenCount })}
               </p>
             </>
           ) : (
@@ -295,7 +293,7 @@ export function ListenerFingerprintInteractive({
             // label by hovering, so they never need it.
             tapToReveal && (
               <p className="hidden opacity-70 pointer-coarse:block">
-                Tap a wedge to see the artist
+                {t("tapHint")}
               </p>
             )
           )}

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Providers } from "@/components/providers";
-import { ParachordLinkRewriter } from "@/components/achordion/parachord-link-rewriter";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -18,65 +17,41 @@ const geistMono = Geist_Mono({
 });
 
 // Canonical site origin used to absolutize relative URLs in
-// metadata (OpenGraph images, twitter cards). Override in preview
-// deployments via `NEXT_PUBLIC_SITE_URL`.
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://achordion.xyz";
+// metadata (OpenGraph images). Set `NEXT_PUBLIC_SITE_URL` in prod.
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
-const SITE_DESCRIPTION =
-  "People-powered music discovery. An independent and open community experience built on ListenBrainz and MusicBrainz – with one-click playback on everything through Parachord.";
+export async function generateMetadata(): Promise<Metadata> {
+  const [t, locale] = await Promise.all([
+    getTranslations("Metadata"),
+    getLocale(),
+  ]);
+  const description = t("description");
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: { default: "Monochord", template: "%s · Monochord" },
+    description,
+    applicationName: "Monochord",
+    keywords: ["ListenBrainz", "MusicBrainz"],
+    openGraph: {
+      type: "website",
+      url: SITE_URL,
+      siteName: "Monochord",
+      title: "Monochord",
+      description,
+      locale: locale === "fr" ? "fr_FR" : "en_GB",
+    },
+    twitter: { card: "summary_large_image", title: "Monochord", description },
+    robots: { index: true, follow: true },
+  };
+}
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: {
-    default: "Achordion",
-    template: "%s · Achordion",
-  },
-  description: SITE_DESCRIPTION,
-  applicationName: "Achordion",
-  keywords: [
-    "ListenBrainz",
-    "MusicBrainz",
-    "music",
-    "scrobbling",
-    "music discovery",
-    "open source",
-    "Parachord",
-  ],
-  authors: [{ name: "J Herskowitz", url: "https://github.com/jherskowitz" }],
-  creator: "J Herskowitz",
-  publisher: "J Herskowitz",
-  openGraph: {
-    type: "website",
-    url: SITE_URL,
-    siteName: "Achordion",
-    title: "Achordion",
-    description: SITE_DESCRIPTION,
-    locale: "en_US",
-    // The OG image is generated at request time by
-    // `app/opengraph-image.tsx`; Next auto-injects it into the
-    // openGraph.images list when this metadata is rendered.
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Achordion",
-    description: SITE_DESCRIPTION,
-    creator: "@jherskowitz",
-  },
-  robots: {
-    // Page-level <meta name="robots"> hint. The actual crawler
-    // policy is enforced by `app/robots.ts` + `proxy.ts`
-    // (UA / ASN blocking).
-    index: true,
-    follow: true,
-  },
-};
-
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const locale = await getLocale();
   return (
     <html
-      lang="en"
+      lang={locale}
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
@@ -88,27 +63,9 @@ export default function RootLayout({
           footer flowing right after content reads cleaner across the
           range of page lengths we have. */}
       <body className="bg-background text-foreground">
-        <Providers>{children}</Providers>
-        {/* Single document-level capture for Parachord deep-links.
-            Rewrites https://parachord.com/<verb> anchor clicks into
-            the parachord:// custom scheme when the desktop WS-
-            presence check confirms the app is running, so a left-
-            click navigates straight into Parachord instead of opening
-            a parachord.com tab. Middle-click / cmd-click / mobile
-            all keep the HTTPS form so share / new-tab / fallback
-            UX is unchanged. See component for the full behavior
-            matrix. */}
-        <ParachordLinkRewriter />
-        {/* Vercel Web Analytics — privacy-focused (no cookies, no
-            individual tracking, IP-derived geo discarded after
-            aggregation). Edge-injected script only when deployed
-            on Vercel; no-op locally and in self-hosted forks. */}
-        <Analytics />
-        {/* Vercel Speed Insights — measures real user performance
-            metrics (Web Vitals). Edge-injected script only when
-            deployed on Vercel; no-op locally and in self-hosted
-            forks. */}
-        <SpeedInsights />
+        <NextIntlClientProvider>
+          <Providers>{children}</Providers>
+        </NextIntlClientProvider>
         <Toaster />
       </body>
     </html>

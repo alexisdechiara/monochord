@@ -13,6 +13,31 @@
  * problem is in our styling pipeline itself.
  */
 
+// The next-intl provider lives in the root layout, which has failed by
+// the time this renders, so the two supported languages are inlined
+// here and picked from the browser language.
+const COPY = {
+  en: {
+    title: "Something broke at the root.",
+    body: "Monochord hit an error before the page could render. Try reloading; if it keeps happening,",
+    issue: "file an issue",
+    reference: "Reference:",
+    retry: "Try again",
+  },
+  fr: {
+    title: "Quelque chose a cassé à la racine.",
+    body: "Monochord a rencontré une erreur avant d'afficher la page. Recharge la page ; si ça continue,",
+    issue: "signale le problème",
+    reference: "Référence :",
+    retry: "Réessayer",
+  },
+} as const;
+
+function pickLocale(): keyof typeof COPY {
+  if (typeof navigator === "undefined") return "en";
+  return navigator.language?.toLowerCase().startsWith("fr") ? "fr" : "en";
+}
+
 export default function GlobalError({
   error,
   reset,
@@ -20,15 +45,17 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const locale = pickLocale();
+  const t = COPY[locale];
   return (
-    <html lang="en">
+    <html lang={locale}>
       <body
         style={{
           fontFamily: "system-ui, -apple-system, sans-serif",
           margin: 0,
           minHeight: "100vh",
-          background: "#0f172a",
-          color: "#f1f5f9",
+          background: "#fafafa",
+          color: "#18181b",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -37,47 +64,42 @@ export default function GlobalError({
       >
         <main style={{ maxWidth: "32rem", textAlign: "center" }}>
           <h1 style={{ fontSize: "1.875rem", marginBottom: "0.75rem" }}>
-            Something broke at the root.
+            {t.title}
           </h1>
           <p
             style={{
-              color: "#94a3b8",
+              color: "#52525b",
               lineHeight: 1.55,
               marginBottom: "1.5rem",
             }}
           >
-            Achordion hit an error before the page could render. This is
-            almost certainly our fault. Try reloading; if it keeps
-            happening,{" "}
+            {t.body}{" "}
             <a
-              href="https://github.com/jherskowitz/achordion/issues"
-              style={{ color: "#a78bfa" }}
+              href="https://github.com/alexisdechiara/monochord/issues"
+              style={{ color: "#18181b", textDecoration: "underline" }}
             >
-              file an issue
+              {t.issue}
             </a>
             .
           </p>
           {error.digest && (
             <p
               style={{
-                color: "#64748b",
+                color: "#71717a",
                 fontSize: "0.8125rem",
                 marginBottom: "1.5rem",
               }}
             >
-              Reference: <code>{error.digest}</code>
+              {t.reference} <code>{error.digest}</code>
             </p>
           )}
           <button
             onClick={() => reset()}
             type="button"
             style={{
-              // Hardcoded hex (not var(--parachord-accent)) on
-              // purpose: this is the global-error fallback that fires
-              // when the root layout has failed. globals.css may not
-              // have loaded, so a CSS variable could be unresolved.
-              // The literal is the design system's failsafe.
-              background: "#7c3aed",
+              // Literal colors on purpose: globals.css may not have
+              // loaded when the root layout fails.
+              background: "#18181b",
               color: "white",
               border: "none",
               padding: "0.6rem 1.25rem",
@@ -85,9 +107,10 @@ export default function GlobalError({
               fontSize: "0.95rem",
               fontWeight: 600,
               cursor: "pointer",
+              minHeight: "44px",
             }}
           >
-            Try again
+            {t.retry}
           </button>
         </main>
       </body>

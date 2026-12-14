@@ -3,6 +3,7 @@ import { getArtist } from "@/lib/clients/musicbrainz";
 import { resolveArtistImage } from "@/components/achordion/artist-avatar";
 import { dicebearShapesPngUrl } from "@/lib/dicebear-shapes";
 import { OgBrand } from "@/app/_og-brand";
+import { getTranslations } from "next-intl/server";
 
 /**
  * Dynamic Open Graph image for `/artist/<mbid>`.
@@ -10,7 +11,7 @@ import { OgBrand } from "@/app/_og-brand";
  * 1200×630 card showing the artist's hero photo on the left (from
  * Wikidata P18 / fanart.tv via `resolveArtistImage`) with the
  * name + top genre on the right. Falls back to a generic
- * Achordion-branded card when MB / the image-resolver chain
+ * Monochord-branded card when MB / the image-resolver chain
  * doesn't produce a usable artist photo.
  *
  * Edge sandbox same rules as the release-group OG:
@@ -23,7 +24,7 @@ import { OgBrand } from "@/app/_og-brand";
 export const runtime = "nodejs";
 export const contentType = "image/png";
 export const size = { width: 1200, height: 630 };
-export const alt = "Artist on Achordion";
+export const alt = "Artist on Monochord";
 
 interface OgProps {
   params: Promise<{ mbid: string }>;
@@ -31,6 +32,7 @@ interface OgProps {
 
 export default async function ArtistOg({ params }: OgProps) {
   const { mbid } = await params;
+  const t = await getTranslations("Og");
 
   let artist;
   try {
@@ -111,7 +113,7 @@ export default async function ArtistOg({ params }: OgProps) {
                 color: "#a3a3a3",
               }}
             >
-              Artist
+              {t("artist")}
             </span>
             <span
               style={{

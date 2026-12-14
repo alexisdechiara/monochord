@@ -1,23 +1,17 @@
 /**
  * Map an upstream client error (ListenBrainz / MusicBrainz fetch
- * failure) to a short, user-facing sentence.
+ * failure) to a message key in the `Errors` namespace.
  *
- * The clients throw with the raw status + response body in the message
- * (e.g. `LB 429: {"code":429,"error":"You have exceeded your rate
- * limit. …"}`). Rendering that straight into the UI leaks an ugly JSON
- * blob to the user — this normalizes it to friendly copy and, crucially,
- * never echoes the raw status/body. Pure + dependency-free so it can run
- * in client components and be unit-tested.
+ * The clients throw with the raw status + response body in the message;
+ * this never echoes that to the UI. Pure + dependency-free.
  */
-export function friendlyListenBrainzError(err: unknown): string {
+export type ListenBrainzErrorKey = "rateLimited" | "unavailable" | "unreachable";
+
+export function listenBrainzErrorKey(err: unknown): ListenBrainzErrorKey {
   const msg = err instanceof Error ? err.message : "";
-  // Rate limit (429) — the common one when ListenBrainz throttles us.
-  if (/\b429\b/.test(msg) || /rate.?limit/i.test(msg)) {
-    return "ListenBrainz is rate-limiting us right now. Give it a minute and try again.";
-  }
-  // Upstream 5xx / timeout / aborted deadline — service hiccup.
+  if (/\b429\b/.test(msg) || /rate.?limit/i.test(msg)) return "rateLimited";
   if (/\b5\d\d\b/.test(msg) || /\b(timeout|timed out|deadline|abort(?:ed)?|exceeded)\b/i.test(msg)) {
-    return "ListenBrainz isn't responding right now. Try again shortly.";
+    return "unavailable";
   }
-  return "Couldn't reach ListenBrainz. Try again in a moment.";
+  return "unreachable";
 }

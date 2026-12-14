@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Code2, Check, Copy } from "lucide-react";
 import {
   Dialog,
@@ -67,23 +68,23 @@ export function EmbedShareButton({
   artistName?: string;
   recommendedHeight?: number;
 }) {
+  const t = useTranslations("Embed");
   const [copied, setCopied] = useState(false);
   // Embedder picks the theme up-front; the iframe URL carries it
   // and the embed page reads it server-side. Default mirrors the
   // dark-by-default look the embed has shipped with so existing
   // snippets render identically without a theme param.
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-  // The snippet ALWAYS hard-codes achordion.xyz — users copy it
-  // for external pages, so it shouldn't reflect the dev origin.
-  // The Preview link below uses the CURRENT origin so dev works
-  // without a deploy.
+  const [theme, setTheme] = useState<"dark" | "light">("light");
+  // The snippet uses the configured public URL (NEXT_PUBLIC_SITE_URL)
+  // so a copy made from a dev or LAN origin still points at the real
+  // site; without it, the current origin is the best guess. The
+  // Preview link always uses the current origin so dev works.
   const pathBase = `/embed/${entity}/${mbid}`;
   const pathWithTheme = `${pathBase}?theme=${theme}`;
-  const snippetSrc = `https://achordion.xyz${pathWithTheme}`;
-  const previewHref =
-    typeof window !== "undefined"
-      ? window.location.origin + pathWithTheme
-      : snippetSrc;
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? origin).replace(/\/$/, "");
+  const snippetSrc = `${siteUrl}${pathWithTheme}`;
+  const previewHref = origin ? origin + pathWithTheme : snippetSrc;
   const height = recommendedHeight ?? DEFAULT_HEIGHT[entity];
   // Prefer "Track Name — Artist" / "Album Name — Artist" so screen
   // readers and host-page hover-text describe the embed by what it
@@ -93,7 +94,7 @@ export function EmbedShareButton({
   const titleAttr = escapeAttr(
     entityName && artistName
       ? `${entityName} — ${artistName}`
-      : entityName ?? `Achordion ${entity}`,
+      : entityName ?? t(`fallbackTitle.${entity}`),
   );
   const snippet = `<iframe src="${snippetSrc}" width="600" height="${height}" loading="lazy" style="border:0;border-radius:12px" title="${titleAttr}"></iframe>`;
 
@@ -125,17 +126,16 @@ export function EmbedShareButton({
             className="text-muted-foreground hover:text-foreground inline-flex h-7 items-center gap-1.5 rounded-md bg-transparent px-2 text-xs underline-offset-4 hover:underline"
           >
             <Code2 className="size-3.5" />
-            Embed
+            {t("button")}
           </Button>
         }
       />
 
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Embed this {entity}</DialogTitle>
+          <DialogTitle>{t(`title.${entity}`)}</DialogTitle>
           <DialogDescription>
-            Drop this snippet into any page to display the
-            Achordion widget — no account or API needed.
+            {t("description")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
@@ -144,21 +144,22 @@ export function EmbedShareButton({
               the iframe `src` immediately — preview link + clipboard
               snippet both reflect whatever's selected. */}
           <div className="space-y-1.5">
-            <p className="text-muted-foreground text-xs">Background</p>
+            <p className="text-muted-foreground text-xs">{t("background")}</p>
             <div className="bg-muted/40 inline-flex rounded-md p-0.5 text-xs">
-              {(["dark", "light"] as const).map((t) => (
+              {(["light", "dark"] as const).map((option) => (
                 <button
-                  key={t}
+                  key={option}
                   type="button"
-                  onClick={() => setTheme(t)}
+                  aria-pressed={theme === option}
+                  onClick={() => setTheme(option)}
                   className={cn(
-                    "inline-flex h-7 items-center rounded px-3 capitalize transition-colors",
-                    theme === t
+                    "inline-flex h-7 items-center rounded px-3 transition-colors pointer-coarse:h-11",
+                    theme === option
                       ? "bg-background text-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  {t}
+                  {t(`theme.${option}`)}
                 </button>
               ))}
             </div>
@@ -181,7 +182,7 @@ export function EmbedShareButton({
               ) : (
                 <Copy className="size-4" />
               )}
-              {copied ? "Copied" : "Copy code"}
+              {copied ? t("copied") : t("copy")}
             </Button>
             <a
               href={previewHref}
@@ -192,7 +193,7 @@ export function EmbedShareButton({
                 "underline-offset-4 hover:underline",
               )}
             >
-              Preview the widget →
+              {t("preview")}
             </a>
           </div>
         </div>

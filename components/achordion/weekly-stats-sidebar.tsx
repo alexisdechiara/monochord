@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import {
   getUserTopArtists,
   getUserTopRecordings,
@@ -181,9 +182,11 @@ function TrackRow({ entry }: { entry: TrackEntry }) {
 function SectionHeader({
   title,
   href,
+  allLabel,
 }: {
   title: string;
   href: string;
+  allLabel: string;
 }) {
   return (
     <div className="mb-3 flex items-baseline justify-between">
@@ -194,7 +197,7 @@ function SectionHeader({
         href={href}
         className="text-muted-foreground/70 hover:text-foreground text-xs underline-offset-4 hover:underline"
       >
-        all →
+        {allLabel}
       </Link>
     </div>
   );
@@ -207,13 +210,14 @@ export async function WeeklyStatsSidebar({ name }: { name: string }) {
     getUserTopRecordings(name, "week", 5).catch(() => []),
   ]);
 
+  const t = await getTranslations("Weekly");
   const hasAny =
     artists.length > 0 || albums.length > 0 || tracks.length > 0;
   if (!hasAny) {
     return (
       <div className="border-border/60 rounded-xl border p-4">
         <p className="text-muted-foreground text-sm">
-          No listens recorded in the last week.
+          {t("noListensThisWeek")}
         </p>
       </div>
     );
@@ -226,8 +230,9 @@ export async function WeeklyStatsSidebar({ name }: { name: string }) {
       {artists.length > 0 && (
         <section>
           <SectionHeader
-            title="Top artists"
-            href={`/user/${name}/stats?range=week`}
+            title={t("topArtists")}
+            href="/stats?range=week"
+            allLabel={t("seeAll")}
           />
           <ol className="space-y-2.5">
             {artists.map((a) => (
@@ -244,8 +249,9 @@ export async function WeeklyStatsSidebar({ name }: { name: string }) {
       {albums.length > 0 && (
         <section>
           <SectionHeader
-            title="Top albums"
-            href={`/user/${name}/stats?range=week`}
+            title={t("topAlbums")}
+            href="/stats?range=week"
+            allLabel={t("seeAll")}
           />
           <ol className="space-y-2.5">
             {albums.map((a) => (
@@ -261,8 +267,9 @@ export async function WeeklyStatsSidebar({ name }: { name: string }) {
       {tracks.length > 0 && (
         <section>
           <SectionHeader
-            title="Top tracks"
-            href={`/user/${name}/stats?range=week`}
+            title={t("topTracks")}
+            href="/stats?range=week"
+            allLabel={t("seeAll")}
           />
           <ol className="space-y-2.5">
             {tracks.map((t) => (

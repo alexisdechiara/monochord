@@ -1,7 +1,6 @@
 import type { ArtistExternalLink } from "@/lib/clients/musicbrainz";
 import { faviconUrl as sharedFaviconUrl } from "@/lib/favicon";
 import { IconTooltip } from "@/components/ui/icon-tooltip";
-import { AddSourcesButton } from "./add-sources-button";
 
 /**
  * Curated set of "useful" url-rel types that appear on artist /
@@ -310,6 +309,21 @@ function siteNameFromHost(url: string): string | null {
 }
 
 /** Friendly label used in the tooltip — never the raw MB rel type. */
+/** Streaming url-rels → favicon-row items (normalized URL + label + host). */
+export function streamingLinkItems(
+  links: ArtistExternalLink[],
+): Array<{ url: string; label: string; host: string }> {
+  return links.flatMap((link) => {
+    const url = normalizeStreamingUrl(link.url);
+    if (!url) return [];
+    try {
+      return [{ url, label: tooltipLabel(link), host: new URL(url).hostname.toLowerCase() }];
+    } catch {
+      return [];
+    }
+  });
+}
+
 export function tooltipLabel(link: ArtistExternalLink): string {
   const u = link.url.toLowerCase();
   for (const [needle, label] of HOST_LABEL_RULES) {
@@ -342,12 +356,10 @@ function faviconUrlForLink(url: string): string {
 
 export function ExternalLinks({
   links,
-  addSources,
 }: {
   links: ArtistExternalLink[];
   /** When provided, append a "+" tile linking to the MB
    *  `edit-relationships` page so users can add more URLs. */
-  addSources?: { mbEntity: "artist" | "release-group" | "recording" | "release"; mbid: string };
 }) {
   // Dedupe and sort:
   //   1. drop dead-host links (Google+, Rdio, Vine, etc. — see
@@ -381,7 +393,7 @@ export function ExternalLinks({
     })
     .slice(0, 12);
 
-  if (sorted.length === 0 && !addSources) return null;
+  if (sorted.length === 0) return null;
 
   return (
     <ul className="flex flex-wrap gap-2" role="list">
@@ -423,11 +435,6 @@ export function ExternalLinks({
           </li>
         );
       })}
-      {addSources && (
-        <li>
-          <AddSourcesButton {...addSources} />
-        </li>
-      )}
     </ul>
   );
 }
