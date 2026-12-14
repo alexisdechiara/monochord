@@ -31,6 +31,7 @@ export function LazyArtistAvatar({
   width?: number;
 }) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     // Look up by MBID when we have one; otherwise by name, which the API
     // resolves to an MBID server-side (rate-limited + cached) so a MBID-less
@@ -61,7 +62,21 @@ export function LazyArtistAvatar({
   const color = artistColor({ mbid, name });
   return (
     <Avatar className={cn("size-10 shrink-0", className)}>
-      {imageUrl && <AvatarImage src={imageUrl} alt={name} />}
+      {imageUrl && (
+        <AvatarImage
+          // Remount on retry so the image is requested again.
+          key={attempt}
+          src={imageUrl}
+          alt={name}
+          onLoadingStatusChange={(status) => {
+            // Image hosts (Wikimedia above all) throttle bursts with a 429;
+            // one delayed retry recovers most of those photos.
+            if (status === "error" && attempt === 0) {
+              setTimeout(() => setAttempt(1), 2000);
+            }
+          }}
+        />
+      )}
       <AvatarFallback
         className={cn("text-xs font-semibold", fallbackClassName)}
         style={{ backgroundColor: color.bg, color: color.ink }}
