@@ -37,7 +37,7 @@ All settings are environment variables; [`.env.example`](./.env.example) documen
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `OWNER_USERNAME` | yes | ListenBrainz / MusicBrainz username shown by this instance |
-| `NEXT_PUBLIC_SITE_URL` | yes | Public URL, used for canonical links, embeds and share cards |
+| `SITE_URL` | yes | Public URL, read at runtime; used for canonical links, sitemap, embeds and share cards (falls back to `AUTH_URL`) |
 | `AUTH_SECRET` | yes | Session secret (`npx auth secret`) |
 | `AUTH_MUSICBRAINZ_ID` / `AUTH_MUSICBRAINZ_SECRET` | yes | MusicBrainz OAuth application for the owner's sign-in |
 | `AUTH_TRUST_HOST` | behind a proxy | Set to `true` when running behind a reverse proxy |

@@ -33,7 +33,12 @@ What was removed from Achordion and must not come back without the owner asking:
 ### Owner vs visitor
 
 - `lib/owner-name.ts` (`ownerUsername()`) reads `OWNER_USERNAME`. Profile routes live in `app/(app)/(profil)/` at `/`, `/listens`, `/stats`, `/loves`.
-- Write actions must check the signed-in user is the owner before doing anything; the server-side ListenBrainz token (`LISTENBRAINZ_TOKEN`) is only ever used for the owner's requests and never sent to the client. Visitors get no write buttons server-rendered.
+- `lib/owner-name.ts` also holds the pure checks (`isOwnerName`, `checkOwner`); `lib/owner.ts` (server-only) wraps them with the session: `currentViewer()`, `isOwner()`, `requireOwner()`.
+- **Every write server action calls `requireOwner()` first**, before reading the token or the input, and returns its error code on failure. See `app/(app)/track/actions.ts`.
+- The server-side ListenBrainz token (`LISTENBRAINZ_TOKEN`) is read only through `getLbTokenForRequest()` (`lib/lb-token.ts`), which returns it only when `isOwner()` (rule in `lib/lb-token-policy.ts`, unit-tested). It is never sent to the client, put in a cookie or logged. ListenBrainz reads are always anonymous.
+- Only the owner can sign in: the Auth.js `signIn` callback sends any other MusicBrainz account to `/login?error=NotOwner`. The session exposes `user.isOwner` for client islands.
+- Visitors get no write buttons: owner controls are client islands gated on `session.user.isOwner`, and the server render has no session, so the HTML never contains them.
+- `/api/user/[name]/*` only serve `OWNER_USERNAME` (404 for anyone else).
 
 ### Storage: no database
 
@@ -42,7 +47,7 @@ What was removed from Achordion and must not come back without the owner asking:
 
 ### Public URL
 
-- Anything that needs an absolute URL (canonical links, sitemap, robots, embeds, share cards) uses `NEXT_PUBLIC_SITE_URL`. Never hard-code a domain.
+- Anything that needs an absolute URL (canonical links, sitemap, robots, embeds, share cards) uses `siteUrl()` from `lib/site-url.ts`, which reads `SITE_URL` (then `AUTH_URL`, then localhost) at runtime so one Docker image serves any domain. Routes using it must render dynamically. Client code uses `window.location.origin`. No `NEXT_PUBLIC_*` variable is needed, and none should be added: it would be frozen into the image at build time. Never hard-code a domain.
 
 ---
 

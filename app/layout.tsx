@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteUrl } from "@/lib/site-url";
 import { Geist, Geist_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -16,16 +17,15 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// Canonical site origin used to absolutize relative URLs in
-// metadata (OpenGraph images). Set `NEXT_PUBLIC_SITE_URL` in prod.
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-
 export async function generateMetadata(): Promise<Metadata> {
   const [t, locale] = await Promise.all([
     getTranslations("Metadata"),
     getLocale(),
   ]);
   const description = t("description");
+  // Read at request time (SITE_URL) so the Docker image isn't tied to
+  // one domain. The layout already renders per request (language).
+  const SITE_URL = siteUrl();
   return {
     metadataBase: new URL(SITE_URL),
     title: { default: "Monochord", template: "%s · Monochord" },

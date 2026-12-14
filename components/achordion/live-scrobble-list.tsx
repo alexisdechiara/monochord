@@ -50,7 +50,8 @@ export function LiveScrobbleList({
   const latestTsRef = useRef<number | null>(initialListens[0]?.listened_at ?? null);
 
   const { data: session } = useSession();
-  const viewerName = session?.user?.mbUsername;
+  // Owner-only: visitors (and the server render) get no write controls.
+  const viewerName = session?.user?.isOwner ? session.user.mbUsername : null;
   const viewer = viewerName ? { mbUsername: viewerName } : null;
 
   useEffect(() => {

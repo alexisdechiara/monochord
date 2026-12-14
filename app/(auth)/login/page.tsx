@@ -17,6 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 function errorKeys(code: string) {
   switch (code) {
+    case "NotOwner":
+      return { title: "notOwnerTitle", body: "notOwnerBody" } as const;
     case "AccessDenied":
       return { title: "deniedTitle", body: "deniedBody" } as const;
     case "Verification":

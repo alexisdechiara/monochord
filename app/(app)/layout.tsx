@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
-import { auth } from "@/auth";
+import { currentViewer } from "@/lib/owner";
+import { isOwnerName } from "@/lib/owner-name";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { LovedTracksProvider } from "@/components/achordion/loved-tracks-provider";
 import { getUserLovedRecordings } from "@/lib/clients/listenbrainz";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const session = await auth();
-  const username = session?.user?.mbUsername ?? null;
+  // Loved-track state only feeds the owner's love / unlove controls.
+  const viewer = await currentViewer();
+  const username = isOwnerName(viewer) ? viewer : null;
 
   let initialLoved: string[] = [];
   if (username) {

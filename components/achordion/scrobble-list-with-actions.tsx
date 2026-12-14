@@ -31,7 +31,8 @@ export function ScrobbleListWithActions({
   const [listens, setListens] = useState<Listen[]>(initialListens);
 
   const { data: session } = useSession();
-  const viewerName = session?.user?.mbUsername;
+  // Owner-only: visitors (and the server render) get no write controls.
+  const viewerName = session?.user?.isOwner ? session.user.mbUsername : null;
   const viewer = viewerName ? { mbUsername: viewerName } : null;
 
   return (
