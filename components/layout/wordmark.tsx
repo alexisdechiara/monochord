@@ -21,6 +21,8 @@ export function Wordmark({ owner, className }: { owner: string; className?: stri
       className={cn("text-foreground inline-flex min-w-0 items-center gap-1.5", className)}
     >
       <MonochordMark className="h-5 w-auto shrink-0" />
+      {/* The mark is an aria-hidden SVG; keep the name in the page text. */}
+      <span className="sr-only">Monochord</span>
       <span className="text-muted-foreground max-w-[12rem] truncate text-xs font-normal">
         {owner}
       </span>
