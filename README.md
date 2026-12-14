@@ -30,29 +30,44 @@ npm run dev
 
 Open http://localhost:3000.
 
-### Configuration
+### First visit: the setup wizard
 
-All settings are environment variables; [`.env.example`](./.env.example) documents each one.
+A fresh instance needs no configuration at all. On the first visit, every page leads to a short setup wizard:
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `OWNER_USERNAME` | yes | ListenBrainz / MusicBrainz username shown by this instance |
-| `SITE_URL` | yes | Public URL, read at runtime; used for canonical links, sitemap, embeds and share cards (falls back to `AUTH_URL`) |
-| `AUTH_SECRET` | yes | Session secret (`npx auth secret`) |
-| `AUTH_MUSICBRAINZ_ID` / `AUTH_MUSICBRAINZ_SECRET` | yes | MusicBrainz OAuth application for the owner's sign-in |
-| `AUTH_TRUST_HOST` | behind a proxy | Set to `true` when running behind a reverse proxy |
-| `LISTENBRAINZ_TOKEN` | for writes | Owner's ListenBrainz token; only used server-side for the owner |
-| `DEFAULT_LOCALE` | no | Fallback interface language (`en` or `fr`) |
-| `DISPLAY_TIMEZONE` | no | Time zone for dates and listening hours (default `Europe/Paris`) |
-| `DATA_DIR` | no | Directory for JSON caches and the listening-history file (mount a volume here) |
-| `HISTORY_SYNC_INTERVAL_MINUTES` | no | Minutes between background refreshes of the cached listening history (default 10, `0` disables the timer) |
-| `FANART_API_KEY` | no | fanart.tv key, artist photo fallback |
+1. **Account**: paste your ListenBrainz user token (from https://listenbrainz.org/settings/). ListenBrainz says whose token it is, and that account becomes the owner.
+2. **Preferences**: time zone, default language, optional fanart.tv key.
+3. **Done**: you're signed in, and the listening history starts downloading in the background.
 
-### MusicBrainz OAuth application
+Everything is saved in `DATA_DIR/instance.json` (readable by the server only), together with a generated session secret. Afterwards, the owner signs in by pasting the same token.
+
+> **Who becomes the owner?** Like Ghost or Plausible, whoever finishes the wizard first. If your instance is reachable by others before you set it up, set `OWNER_USERNAME`: the wizard then only accepts that account.
+
+### Sign in with MetaBrainz (optional)
+
+Instead of pasting the token, the owner can sign in with the MetaBrainz redirect. This needs a MusicBrainz OAuth application registered for your domain:
 
 1. Sign in at https://musicbrainz.org and open **Account → Applications**.
 2. Register a **web application**. Callback URL: `<your site URL>/api/auth/callback/musicbrainz` (for local development, `http://localhost:3000/api/auth/callback/musicbrainz`).
-3. Copy the client ID and secret into `AUTH_MUSICBRAINZ_ID` and `AUTH_MUSICBRAINZ_SECRET`.
+3. Put the client ID and secret in `AUTH_MUSICBRAINZ_ID` and `AUTH_MUSICBRAINZ_SECRET`, and **set `OWNER_USERNAME`** to your username: MusicBrainz can't tell who created the application, so this is what keeps anyone else from signing in first.
+
+The wizard then starts with "Sign in with MetaBrainz" and asks for the ListenBrainz token afterwards, as an optional step: MetaBrainz sign-in can't write to ListenBrainz, so loves and deleting listens still need the token.
+
+### Configuration
+
+Environment variables are optional and always win over what the wizard saved; [`.env.example`](./.env.example) documents each one.
+
+| Variable | Purpose |
+| --- | --- |
+| `OWNER_USERNAME` | ListenBrainz / MusicBrainz username shown by this instance. Set it to reserve the instance for that account (required with MetaBrainz sign-in) |
+| `LISTENBRAINZ_TOKEN` | Owner's ListenBrainz token, for loves and deleting listens; only used server-side for the owner. With both this and `OWNER_USERNAME` set, the wizard is skipped |
+| `SITE_URL` | Public URL, read at runtime; used for canonical links, sitemap, embeds and share cards (falls back to `AUTH_URL`) |
+| `AUTH_SECRET` | Session secret; generated and stored in `DATA_DIR` when unset |
+| `AUTH_MUSICBRAINZ_ID` / `AUTH_MUSICBRAINZ_SECRET` | MusicBrainz OAuth application, for the optional MetaBrainz sign-in |
+| `DEFAULT_LOCALE` | Fallback interface language (`en` or `fr`) |
+| `DISPLAY_TIMEZONE` | Time zone for dates and listening hours (default `Europe/Paris`) |
+| `DATA_DIR` | Directory for the settings, JSON caches and the listening-history file (mount a volume here) |
+| `HISTORY_SYNC_INTERVAL_MINUTES` | Minutes between background refreshes of the cached listening history (default 10, `0` disables the timer) |
+| `FANART_API_KEY` | fanart.tv key, artist photo and cover fallback |
 
 ## Deploy
 

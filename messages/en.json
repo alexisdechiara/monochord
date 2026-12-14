@@ -263,19 +263,28 @@
   },
   "Login": {
     "title": "Sign in",
-    "metaDescription": "Sign in with your MusicBrainz account.",
-    "intro": "Sign in with the MusicBrainz account that owns this dashboard. Visitors don't need to sign in to browse.",
-    "continue": "Continue with MusicBrainz",
-    "retry": "Try again with MusicBrainz",
+    "metaDescription": "Sign-in for the owner of this dashboard.",
+    "intro": "Only the owner of this dashboard can sign in. Visitors don't need an account to browse.",
     "back": "← Back to home",
-    "deniedTitle": "Sign-in wasn't authorized",
-    "deniedBody": "Sign-in was canceled, or access wasn't granted on MusicBrainz. Try again and approve access.",
-    "expiredTitle": "This sign-in link expired",
-    "expiredBody": "The sign-in link has expired or was already used. Start again below.",
     "failedTitle": "Couldn't sign you in",
     "failedBody": "We couldn't reach MusicBrainz to complete sign-in. This is usually temporary. Try again in a moment.",
     "notOwnerTitle": "This dashboard belongs to someone else",
-    "notOwnerBody": "Only the MusicBrainz account that owns this dashboard can sign in. You can keep browsing without an account."
+    "tokenLabel": "ListenBrainz token",
+    "tokenHelp": "You'll find it in <link>your ListenBrainz settings</link>.",
+    "tokenSubmit": "Sign in",
+    "or": "or",
+    "tokenInvalidTitle": "Token refused",
+    "tokenInvalidBody": "ListenBrainz doesn't recognise this token. Copy it again from your ListenBrainz settings.",
+    "tokenNotOwnerBody": "This token belongs to a different ListenBrainz account than the owner's.",
+    "unreachableTitle": "ListenBrainz isn't answering",
+    "unreachableBody": "The token can't be checked right now. Try again in a moment.",
+    "rateLimitedTitle": "Too many attempts",
+    "rateLimitedBody": "Wait a minute before trying again.",
+    "continue": "Sign in with MetaBrainz",
+    "retry": "Try again with MetaBrainz",
+    "deniedTitle": "Sign-in wasn't authorized",
+    "deniedBody": "Sign-in was canceled, or access wasn't granted on MetaBrainz. Try again and approve access.",
+    "notOwnerBody": "Only the account that owns this dashboard can sign in. You can keep browsing without an account."
   },
   "Common": {
     "loading": "Loading…",
@@ -460,5 +469,73 @@
     "listensCount": "{count, plural, one {# listen} other {# listens}}",
     "listensLabel": "Listens",
     "recentAll": "Full history"
+  },
+  "Setup": {
+    "metaTitle": "Setup",
+    "eyebrow": "Setup",
+    "stepsLabel": "Setup steps",
+    "steps": {
+      "account": "Account",
+      "token": "Token",
+      "preferences": "Preferences",
+      "done": "Done"
+    },
+    "stepOf": "Step {current} of {total}",
+    "account": {
+      "title": "Welcome to Monochord",
+      "intro": "This dashboard has no owner yet. The first ListenBrainz account to finish the setup becomes its owner, and from then on is the only one who can sign in.",
+      "tokenLabel": "ListenBrainz token",
+      "tokenHelp": "You'll find it in <link>your ListenBrainz settings</link>. It also powers loves and deleting listens, and stays on this server.",
+      "verify": "Check",
+      "verifying": "Checking…",
+      "verified": "ListenBrainz account: {name}",
+      "introOwner": "This dashboard is reserved for the {name} account. Paste its ListenBrainz token to finish the setup."
+    },
+    "preferences": {
+      "title": "Your preferences",
+      "intro": "You can change all of this later. Leave a field empty to keep the default.",
+      "timezoneLabel": "Time zone",
+      "timezoneHelp": "Used to sort your listens into days, months and hours.",
+      "localeLabel": "Default language",
+      "localeHelp": "Used when a visitor's browser language isn't available.",
+      "fanartLabel": "fanart.tv key (optional)",
+      "fanartHelp": "Finds more artist photos and covers. Free key at <link>fanart.tv</link>.",
+      "fromEnv": "Set by the {name} environment variable"
+    },
+    "done": {
+      "title": "You're all set",
+      "intro": "Monochord is set up for {name}. You're signed in, and your listening history is downloading in the background: the numbers will fill in over the next few minutes.",
+      "cta": "Go to my dashboard"
+    },
+    "back": "Back",
+    "next": "Continue",
+    "finish": "Finish setup",
+    "finishing": "Setting up…",
+    "errors": {
+      "alreadyConfigured": "Someone else just set up this instance.",
+      "tokenFormat": "That's not a ListenBrainz token: it looks like 8a1b2c3d-…, with dashes.",
+      "tokenInvalid": "ListenBrainz doesn't recognise this token. Check it in your ListenBrainz settings.",
+      "unreachable": "ListenBrainz isn't answering right now. Try again in a moment.",
+      "rateLimited": "Too many attempts in a row. Wait a minute.",
+      "badTimezone": "Unknown time zone.",
+      "badLocale": "This language isn't available.",
+      "badFanartKey": "This fanart.tv key doesn't have the right format.",
+      "saveFailed": "Couldn't save the configuration on the server. Check that the data folder is writable.",
+      "signInFailed": "Setup is done, but signing in failed. Sign in with your token.",
+      "tokenNotOwner": "This token belongs to a different ListenBrainz account than yours."
+    },
+    "accountMb": {
+      "intro": "This dashboard hasn't been set up yet. Sign in with the owner's MetaBrainz account to begin.",
+      "button": "Sign in with MetaBrainz"
+    },
+    "token": {
+      "title": "ListenBrainz token (optional)",
+      "intro": "Signed in as {name}. The token lets you love tracks and delete listens from Monochord. Add it now or later.",
+      "skip": "Skip"
+    },
+    "missingOwner": {
+      "title": "OWNER_USERNAME is missing",
+      "body": "MetaBrainz sign-in is configured (<code>AUTH_MUSICBRAINZ_ID</code> and <code>AUTH_MUSICBRAINZ_SECRET</code>), but MusicBrainz can't tell who created the application. Add your username to the <code>OWNER_USERNAME</code> environment variable, restart the container, and only that account will be able to finish the setup."
+    }
   }
 }

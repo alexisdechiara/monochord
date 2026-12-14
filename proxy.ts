@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isInstanceConfigured } from "@/lib/instance-config";
 import type { NextRequest } from "next/server";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { LOCALE_COOKIE, resolveLocale, type Locale } from "@/lib/i18n/config";
@@ -35,6 +36,17 @@ export async function proxy(request: NextRequest) {
 
   if (BLOCKED_UA.test(ua)) {
     return new NextResponse("Forbidden", { status: 403 });
+  }
+
+  // A fresh instance has no owner yet: every page leads to the setup
+  // wizard until someone completes it (API routes answer on their own).
+  const { pathname } = request.nextUrl;
+  if (
+    !pathname.startsWith("/setup") &&
+    !pathname.startsWith("/api/") &&
+    !isInstanceConfigured()
+  ) {
+    return NextResponse.redirect(new URL("/setup", request.url));
   }
 
   // Prefetches and RSC payload fetches belong to a page the visitor

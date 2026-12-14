@@ -75,7 +75,9 @@ function intervalMinutes(): number {
 }
 
 function historyPath(owner: string): string {
-  return path.join(dataDir(), `listens-${owner.toLowerCase()}.json`);
+  // Encoded: the name now comes from ListenBrainz via the setup wizard,
+  // so it must never be able to point outside DATA_DIR.
+  return path.join(dataDir(), `listens-${encodeURIComponent(owner.toLowerCase())}.json`);
 }
 
 async function load(): Promise<HistoryFile> {
@@ -157,6 +159,8 @@ async function backfill(start: HistoryFile): Promise<HistoryFile> {
 
 /** Fetch what's new, then keep filling in the past. Single-flight. */
 export function syncHistory(): Promise<void> {
+  // Nothing to sync before the setup wizard has named an owner.
+  if (!ownerUsername()) return Promise.resolve();
   rt.syncing ??= (async () => {
     try {
       let file = await load();
