@@ -49,6 +49,8 @@ const STATIC_ASSET_CACHE = {
 // follows each visitor's browser, so HTML is not identical for everyone.
 
 const nextConfig: NextConfig = {
+  // Don't advertise the framework in every response.
+  poweredByHeader: false,
   // Self-contained server bundle (.next/standalone) for the Docker image.
   output: "standalone",
   async redirects() {

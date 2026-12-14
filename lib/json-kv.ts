@@ -1,6 +1,7 @@
 import "server-only";
 
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /**
@@ -64,13 +65,16 @@ export function createJsonKv(fileName: string): JsonKv {
     const now = Date.now();
     const out: Record<string, Entry> = {};
     for (const [k, e] of data) if (isLive(e, now)) out[k] = e;
+    // One temp file per write: two overlapping writes must never
+    // interleave in the same file before the atomic rename.
+    const tmp = `${file()}.${process.pid}.${randomUUID()}.tmp`;
     try {
       await mkdir(dataDir(), { recursive: true });
-      const tmp = `${file()}.${process.pid}.tmp`;
       await writeFile(tmp, JSON.stringify(out));
       await rename(tmp, file());
     } catch (err) {
       console.warn(`[json-kv] couldn't write ${fileName}:`, err);
+      await unlink(tmp).catch(() => {});
     }
   }
 
