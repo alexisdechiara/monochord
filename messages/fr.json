@@ -37,9 +37,47 @@
     "title": "Écoutes",
     "loadError": "Impossible de charger les écoutes",
     "retry": "Réessaie dans un instant.",
-    "older": "Écoutes plus anciennes",
+    "older": "Plus anciennes",
     "empty": "Aucune écoute pour l’instant",
-    "noListensYet": "Pas encore d'écoute."
+    "noListensYet": "Pas encore d'écoute.",
+    "historyTitle": "Historique des écoutes",
+    "historySubtitle": "{count, plural, one {# écoute} other {# écoutes}}, de la plus récente à la plus ancienne.",
+    "historyFound": "{count, plural, =0 {Aucune écoute trouvée} one {# écoute trouvée} other {# écoutes trouvées}}",
+    "historyLive": "Dernières écoutes, lues en direct sur ListenBrainz.",
+    "today": "Aujourd’hui",
+    "yesterday": "Hier",
+    "dayCount": "{count, plural, one {# écoute} other {# écoutes}}",
+    "noMatch": "Aucune écoute ne correspond",
+    "noMatchHint": "Essaie une autre période ou retire un filtre.",
+    "pagination": "Pages de l’historique",
+    "newer": "Plus récentes",
+    "pageOf": "Page {page} sur {total}",
+    "filters": {
+      "periodLabel": "Période",
+      "period": {
+        "today": "Aujourd’hui",
+        "7d": "7 jours",
+        "30d": "30 jours",
+        "all": "Tout"
+      },
+      "searchPlaceholder": "Rechercher par titre, artiste ou album",
+      "clearSearch": "Effacer la recherche",
+      "artistLabel": "Artiste",
+      "allArtists": "Tous"
+    },
+    "session": {
+      "titleToday": "Session du jour",
+      "titleLast": "Dernière session",
+      "subtitle": "{day} {start} → {end} · {tracks, plural, one {# titre} other {# titres}}, {artists, plural, one {# artiste} other {# artistes}} · regroupées quand moins de 30 min séparent deux écoutes",
+      "summary": "{tracks, plural, one {# écoute} other {# écoutes}} entre {start} et {end} : {artists}.",
+      "blockLabel": "{artist} ({count, plural, one {# titre} other {# titres}})",
+      "tracks": "{count, plural, one {# titre} other {# titres}}",
+      "minutes": "{count} min",
+      "durationLabel": "d’écoute",
+      "topLabel": "Artiste principal",
+      "topShare": "{count, plural, one {# titre} other {# titres}} sur {total}",
+      "weekLabel": "sessions ces 7 derniers jours"
+    }
   },
   "Stats": {
     "topArtists": "Top artistes",
