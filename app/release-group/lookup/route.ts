@@ -25,7 +25,7 @@ export async function GET(request: Request) {
   if (!limit.ok) {
     const q = `${artist} ${title}`.trim();
     return uncachedRedirect(
-      noMatchUrl("release_group", q, request.url),
+      noMatchUrl("release_group", q),
     );
   }
   if (!artist || !title) {
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
     // somewhere useful and the logs stay quiet.
     const fallback = title || artist;
     return cachedRedirect(
-      noMatchUrl("release_group", fallback, request.url),
+      noMatchUrl("release_group", fallback),
       { matched: false },
     );
   }
@@ -45,7 +45,7 @@ export async function GET(request: Request) {
     const ep = results.find((r) => r["primary-type"] === "EP");
     const top = album ?? ep ?? results[0];
     if (top) {
-      return cachedRedirect(new URL(`/release-group/${top.id}`, request.url), {
+      return cachedRedirect(`/release-group/${top.id}`, {
         matched: true,
       });
     }
@@ -53,7 +53,7 @@ export async function GET(request: Request) {
     /* fall through */
   }
   return cachedRedirect(
-    noMatchUrl("release_group", `${artist} ${title}`, request.url),
+    noMatchUrl("release_group", `${artist} ${title}`),
     { matched: false },
   );
 }

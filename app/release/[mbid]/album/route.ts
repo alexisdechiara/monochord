@@ -1,3 +1,4 @@
+import { uncachedRedirect } from "@/lib/lookup-redirect";
 import { getRelease } from "@/lib/clients/musicbrainz";
 
 const MBID =
@@ -28,5 +29,5 @@ export async function GET(
     // Fall through to the bare release page on lookup failure.
   }
 
-  return Response.redirect(new URL(target, request.url), 302);
+  return uncachedRedirect(target);
 }

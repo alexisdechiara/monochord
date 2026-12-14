@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   if (!limit.ok) {
     const q = `${artist} ${title}`.trim();
     return uncachedRedirect(
-      noMatchUrl("recording", q, request.url),
+      noMatchUrl("recording", q),
     );
   }
   if (!artist || !title) {
@@ -33,7 +33,7 @@ export async function GET(request: Request) {
     // somewhere useful and the logs stay quiet.
     const fallback = title || artist;
     return cachedRedirect(
-      noMatchUrl("recording", fallback, request.url),
+      noMatchUrl("recording", fallback),
       { matched: false },
     );
   }
@@ -42,7 +42,7 @@ export async function GET(request: Request) {
     const results = await withLookupDeadline(searchRecordings(q, 5));
     const top = results[0];
     if (top?.id) {
-      return cachedRedirect(new URL(`/recording/${top.id}`, request.url), {
+      return cachedRedirect(`/recording/${top.id}`, {
         matched: true,
       });
     }
@@ -50,7 +50,7 @@ export async function GET(request: Request) {
     /* fall through */
   }
   return cachedRedirect(
-    noMatchUrl("recording", `${artist} ${title}`, request.url),
+    noMatchUrl("recording", `${artist} ${title}`),
     { matched: false },
   );
 }

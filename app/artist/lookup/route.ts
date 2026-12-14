@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   const limit = await checkRateLimit("lookup", request);
   if (!limit.ok) {
     return uncachedRedirect(
-      noMatchUrl("artist", name, request.url),
+      noMatchUrl("artist", name),
     );
   }
   if (!name) {
@@ -28,16 +28,16 @@ export async function GET(request: Request) {
     // with a missing artist credit becomes a 400 in our logs that
     // nobody can act on. Send the user home instead, which is
     // what they'd want as a fallback anyway.
-    return cachedRedirect(new URL("/", request.url), { matched: false });
+    return cachedRedirect("/", { matched: false });
   }
   const id = await resolveArtistMbidByName(name);
   if (id) {
-    return cachedRedirect(new URL(`/artist/${id}`, request.url), {
+    return cachedRedirect(`/artist/${id}`, {
       matched: true,
     });
   }
   return cachedRedirect(
-    noMatchUrl("artist", name, request.url),
+    noMatchUrl("artist", name),
     { matched: false },
   );
 }

@@ -1,5 +1,10 @@
 /**
- * A 302 redirect the Vercel edge can cache.
+ * A 302 redirect a shared HTTP cache can store.
+ *
+ * Same-origin targets are passed as relative paths: behind a reverse proxy
+ * the standalone server's `request.url` carries its bind address
+ * (`0.0.0.0:3000`), not the public host, so an absolute URL built from it
+ * would send visitors to an unreachable origin.
  *
  * The entity-link lookup routes (`/artist/lookup`, `/release-group/lookup`,
  * `/recording/lookup`) blanket every chart/explore page and resolve a
@@ -12,7 +17,7 @@
  * A resolved lookup is effectively immutable, so cache the matched redirect
  * long: a repeat hit of the same lookup URL (a re-crawl, or any second user)
  * is served from the edge with no function invocation and no MB call. The
- * `/search` fallback caches briefly, since a no-match today may resolve once
+ * no-match fallback caches briefly, since a no-match today may resolve once
  * MB's data or our mapping catches up.
  */
 export function cachedRedirect(
@@ -51,11 +56,10 @@ export function uncachedRedirect(to: URL | string): Response {
 export function noMatchUrl(
   type: "artist" | "release_group" | "recording",
   query: string,
-  requestUrl: string,
-): URL {
-  if (!query) return new URL("/", requestUrl);
+): string {
+  if (!query) return "/";
   const u = new URL("https://musicbrainz.org/search");
   u.searchParams.set("query", query);
   u.searchParams.set("type", type);
-  return u;
+  return u.toString();
 }
