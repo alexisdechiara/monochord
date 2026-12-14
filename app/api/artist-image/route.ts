@@ -1,6 +1,8 @@
 import { resolveArtistImage } from "@/components/achordion/artist-avatar";
 import { resolveArtistMbidByName } from "@/lib/clients/musicbrainz";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { getDeezerArtistPicture } from "@/lib/clients/deezer";
+import { cachedLookup, nameKey } from "@/lib/lookup-cache";
 
 // Browser cache: 1h fresh, 24h stale-while-revalidate. Artist images
 // change rarely; a stale response in flight is fine.
@@ -21,7 +23,8 @@ const CACHE_HEADERS = {
  * GETs we don't want exposed via CORS.
  *
  * Returns `{ url: string | null }`. Null when neither source has an
- * image; the client falls back to a DiceBear placeholder.
+ * image; the client falls back to the artist-colour initial tile.
+ * Results are kept across deploys in DATA_DIR (lib/lookup-cache.ts).
  */
 export async function GET(request: Request) {
   const limit = await checkRateLimit("image", request);
@@ -37,21 +40,22 @@ export async function GET(request: Request) {
   if (!mbid && !name) return Response.json({ url: null }, { status: 400 });
 
   try {
-    // Resolve a name → MBID when the caller only has a name — a ListenBrainz
-    // stats row often never mapped to one, and both Wikidata and fanart.tv are
-    // MBID-keyed, so without this those rows can never show a real photo. Same
-    // quoted search the /artist/lookup click uses, so the avatar matches where
-    // the name-link goes. Rate-limited above + MB-cached. See #106.
-    const resolvedMbid = mbid || (name ? await resolveArtistMbidByName(name) : null);
-    if (!resolvedMbid) {
-      return Response.json({ url: null }, { headers: CACHE_HEADERS });
-    }
-    const { url: imageUrl } = await resolveArtistImage(
-      resolvedMbid,
-      undefined,
-      Number.isFinite(width) ? width : 128,
-    );
-    return Response.json({ url: imageUrl ?? null }, { headers: CACHE_HEADERS });
+    const size = Number.isFinite(width) ? width : 128;
+    const key = mbid ? `mbid:${mbid}:${size}` : `name:${nameKey(name)}:${size}`;
+    const imageUrl = await cachedLookup("artist-images.json", key, async () => {
+      if (mbid) {
+        return (await resolveArtistImage(mbid, undefined, size, name)).url;
+      }
+      // Name only (a ListenBrainz row that never mapped to an MBID): try
+      // Deezer first, which needs no MusicBrainz call, then resolve the
+      // name to an MBID for Wikidata / fanart.tv. See #106.
+      const dz = await getDeezerArtistPicture(name);
+      if (dz) return dz;
+      const resolvedMbid = await resolveArtistMbidByName(name);
+      if (!resolvedMbid) return null;
+      return (await resolveArtistImage(resolvedMbid, undefined, size, name)).url;
+    });
+    return Response.json({ url: imageUrl }, { headers: CACHE_HEADERS });
   } catch {
     return Response.json({ url: null }, { headers: CACHE_HEADERS });
   }

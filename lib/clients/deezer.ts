@@ -121,3 +121,51 @@ export async function getDeezerTrackArtwork(
     return null;
   }
 }
+
+/**
+ * Artist photo from Deezer's public search API (no key). Fallback when
+ * neither Wikidata nor fanart.tv has a picture, which is common for
+ * French and independent artists. Only an exact name match (ignoring case
+ * and accents) is accepted, so a homonym search never puts the wrong face
+ * on an artist. Deezer's own "no picture" placeholder (an empty image hash
+ * in the URL) counts as a miss. Fail-soft.
+ */
+export async function getDeezerArtistPicture(
+  name: string,
+): Promise<string | null> {
+  const wanted = normName(name);
+  if (!wanted) return null;
+  try {
+    const params = new URLSearchParams({
+      q: `artist:"${name.replace(/"/g, " ")}"`,
+      limit: "5",
+    });
+    const res = await fetchWithTimeout(
+      `https://api.deezer.com/search/artist?${params.toString()}`,
+      {
+        headers: { Accept: "application/json" },
+        next: { revalidate: 60 * 60 * 24 },
+      },
+      6000,
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      data?: { name?: string; picture_big?: string; picture_medium?: string }[];
+    };
+    const hit = data.data?.find((a) => a.name && normName(a.name) === wanted);
+    const url = hit?.picture_big ?? hit?.picture_medium ?? null;
+    if (!url || /\/artist\/\//.test(url)) return null;
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+function normName(s: string): string {
+  return s
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}

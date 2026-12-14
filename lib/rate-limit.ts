@@ -14,8 +14,11 @@
 export type RateLimitKind = "cover" | "image" | "page" | "lookup";
 
 const LIMITS: Record<RateLimitKind, { limit: number; windowMs: number }> = {
-  cover: { limit: 60, windowMs: 60_000 },
-  image: { limit: 60, windowMs: 60_000 },
+  // Cover and photo lookups are cached on disk (lib/lookup-cache.ts), so
+  // these mostly guard the uncached path. A profile page shows ~30
+  // avatars and covers; 60 a minute starved normal browsing.
+  cover: { limit: 240, windowMs: 60_000 },
+  image: { limit: 240, windowMs: 60_000 },
   // A page load fires the page + RSC prefetches + lazy API calls.
   page: { limit: 600, windowMs: 60_000 },
   // Lookup routes run a MusicBrainz search on a cache miss.

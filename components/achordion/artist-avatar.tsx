@@ -6,6 +6,7 @@ import {
 } from "@/lib/clients/musicbrainz";
 import { getArtistImageFromWikidata } from "@/lib/clients/wikidata";
 import { getArtistImageFromFanart } from "@/lib/clients/fanart";
+import { getDeezerArtistPicture } from "@/lib/clients/deezer";
 import { cn } from "@/lib/utils";
 import { artistColor, artistInitial } from "@/lib/artist-color";
 
@@ -32,7 +33,7 @@ interface ArtistAvatarProps {
 
 /** Where the resolved image URL came from. Surfaces to the artist
  *  page so it can attribute fanart.tv per their ToS. */
-export type ArtistImageSource = "wikidata" | "fanart" | null;
+export type ArtistImageSource = "wikidata" | "fanart" | "deezer" | null;
 
 export interface ResolvedArtistImage {
   url: string | null;
@@ -56,6 +57,7 @@ export async function resolveArtistImage(
   mbid: string,
   artist: ArtistDetail | null | undefined,
   width: number,
+  name?: string,
 ): Promise<ResolvedArtistImage> {
   let detail = artist;
   if (!detail) {
@@ -78,6 +80,11 @@ export async function resolveArtistImage(
   }
   const fa = await getArtistImageFromFanart(mbid).catch(() => null);
   if (fa) return { url: fa, source: "fanart" };
+  const deezerName = name || detail?.name;
+  if (deezerName) {
+    const dz = await getDeezerArtistPicture(deezerName).catch(() => null);
+    if (dz) return { url: dz, source: "deezer" };
+  }
   return { url: null, source: null };
 }
 
