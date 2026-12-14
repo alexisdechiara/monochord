@@ -1,4 +1,4 @@
-import { noMatchUrl, uncachedRedirect } from "@/lib/lookup-redirect";
+import { noMatchUrl, uncachedRedirect, isRouterPrefetch, skipPrefetch } from "@/lib/lookup-redirect";
 import { lookupRecordingMbidByIsrc } from "@/lib/clients/musicbrainz";
 
 // 2-letter country + 3-char registrant + 7 digits (year + serial).
@@ -24,6 +24,7 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ isrc: string }> },
 ) {
+  if (isRouterPrefetch(request)) return skipPrefetch();
   const { isrc: rawIsrc } = await params;
   const url = new URL(request.url);
   const isrc = decodeURIComponent(rawIsrc ?? "")

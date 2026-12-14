@@ -63,3 +63,19 @@ export function noMatchUrl(
   u.searchParams.set("type", type);
   return u.toString();
 }
+
+/**
+ * Next.js prefetches every visible `<Link>`, lookup links included.
+ * Answering those prefetches would run one MusicBrainz search per link
+ * on every page view (the opposite of lookup-at-click), and a no-match
+ * redirect to musicbrainz.org fails the client's RSC fetch with a CORS
+ * error. So prefetches get an empty, uncached 204; the real click does
+ * the lookup.
+ */
+export function isRouterPrefetch(request: Request): boolean {
+  return request.headers.get("next-router-prefetch") === "1";
+}
+
+export function skipPrefetch(): Response {
+  return new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store" } });
+}
