@@ -155,6 +155,7 @@ async function AlbumBody({ mbid }: { mbid: string }) {
               rounded="md"
               fallbackArtist={credit.name}
               fallbackAlbum={rg.title}
+              fallbackMbid={rg.id}
             />
           </div>
         }

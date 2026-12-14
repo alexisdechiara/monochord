@@ -6,6 +6,8 @@ import { cachedLookup, nameKey } from "@/lib/lookup-cache";
 
 // Browser cache: 1h fresh, 24h stale-while-revalidate. Artist images
 // change rarely; a stale response in flight is fine.
+const NO_STORE = { "Cache-Control": "no-store" };
+
 const CACHE_HEADERS = {
   "Cache-Control":
     "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400",
@@ -41,7 +43,10 @@ export async function GET(request: Request) {
 
   try {
     const size = Number.isFinite(width) ? width : 128;
-    const key = mbid ? `mbid:${mbid}:${size}` : `name:${nameKey(name)}:${size}`;
+    // "v2": earlier entries held non-standard Wikimedia widths.
+    const key = mbid
+      ? `v2:mbid:${mbid}:${size}`
+      : `v2:name:${nameKey(name)}:${size}`;
     const imageUrl = await cachedLookup("artist-images.json", key, async () => {
       if (mbid) {
         return (await resolveArtistImage(mbid, undefined, size, name)).url;
@@ -55,8 +60,13 @@ export async function GET(request: Request) {
       if (!resolvedMbid) return null;
       return (await resolveArtistImage(resolvedMbid, undefined, size, name)).url;
     });
-    return Response.json({ url: imageUrl }, { headers: CACHE_HEADERS });
+    // Don't let the browser hold on to a miss: it may come from a busy
+    // upstream, and the server-side cache already absorbs repeat lookups.
+    return Response.json(
+      { url: imageUrl },
+      { headers: imageUrl ? CACHE_HEADERS : NO_STORE },
+    );
   } catch {
-    return Response.json({ url: null }, { headers: CACHE_HEADERS });
+    return Response.json({ url: null }, { headers: NO_STORE });
   }
 }

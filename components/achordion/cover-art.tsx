@@ -22,6 +22,9 @@ interface CoverArtProps {
   fallbackArtist?: string | null;
   fallbackAlbum?: string | null;
   fallbackTrack?: string | null;
+  /** Release-group MBID, when known: lets the fallback try fanart.tv
+   *  album covers before the streaming catalogs. */
+  fallbackMbid?: string | null;
 }
 
 // Caller's className already governs size — skip the fixed-pixel inline
@@ -64,6 +67,7 @@ export function CoverArt({
   fallbackArtist,
   fallbackAlbum,
   fallbackTrack,
+  fallbackMbid,
 }: CoverArtProps) {
   const radius =
     rounded === "none" ? "" : rounded === "sm" ? "rounded-md" : "rounded-lg";
@@ -132,6 +136,7 @@ export function CoverArt({
     const params = new URLSearchParams({ artist: fallbackArtist! });
     if (fallbackAlbum) params.set("album", fallbackAlbum);
     else if (fallbackTrack) params.set("track", fallbackTrack);
+    if (fallbackAlbum && fallbackMbid) params.set("mbid", fallbackMbid);
     fetch(`/api/album-cover?${params.toString()}`)
       .then((r) => (r.ok ? r.json() : { url: null }))
       .then((d: { url: string | null }) => {

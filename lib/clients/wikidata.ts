@@ -77,7 +77,19 @@ export async function getWikidataP18Filename(
 export function commonsImageUrl(filename: string, width = 512): string {
   return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(
     filename,
-  )}?width=${width}`;
+  )}?width=${standardThumbWidth(width)}`;
+}
+
+/**
+ * Wikimedia only pre-renders and caches a fixed ladder of thumbnail widths
+ * ($wgThumbnailSteps); other widths are rendered on demand and throttled
+ * (HTTP 429) under load, which made artist photos appear on one visit and
+ * not the next. Round the requested width up to the next standard step.
+ */
+const THUMB_STEPS = [20, 40, 60, 120, 250, 330, 500, 960, 1280, 1920, 3840];
+
+export function standardThumbWidth(width: number): number {
+  return THUMB_STEPS.find((s) => s >= width) ?? THUMB_STEPS[THUMB_STEPS.length - 1];
 }
 
 /**

@@ -13,8 +13,9 @@ import { createJsonKv, type JsonKv } from "@/lib/json-kv";
  * requests for the same key share one lookup.
  */
 const HIT_TTL_SECONDS = 30 * 24 * 60 * 60;
-// Short, so a miss caused by an upstream outage heals by itself.
-const MISS_TTL_SECONDS = 24 * 60 * 60;
+// Short, so a miss caused by a slow or failing upstream (MusicBrainz's
+// queue, a timeout) heals within hours instead of sticking for a day.
+const MISS_TTL_SECONDS = 6 * 60 * 60;
 const MISS = "__none__";
 
 const stores = new Map<string, JsonKv>();

@@ -62,6 +62,7 @@ export function Discography({
                         rounded="md"
                         fallbackArtist={artistName}
                         fallbackAlbum={rg.title}
+                        fallbackMbid={rg.id}
                       />
                     </Link>
                     {showChip && (
