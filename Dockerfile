@@ -15,11 +15,13 @@ RUN npm ci
 
 # 2. Build
 FROM base AS builder
+# Public URL inlined into the bundle. Left unset when empty so the
+# app's own fallback applies instead of an empty string.
 ARG NEXT_PUBLIC_SITE_URL
-ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+RUN if [ -z "$NEXT_PUBLIC_SITE_URL" ]; then unset NEXT_PUBLIC_SITE_URL; fi \
+ && npm run build
 
 # 3. Runtime
 FROM base AS runner
