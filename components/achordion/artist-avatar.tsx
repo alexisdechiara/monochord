@@ -6,7 +6,9 @@ import {
 } from "@/lib/clients/musicbrainz";
 import { getArtistImageFromWikidata } from "@/lib/clients/wikidata";
 import { getArtistImageFromFanart } from "@/lib/clients/fanart";
-import { dicebearShapesUrl } from "@/lib/dicebear-shapes";
+import { getDeezerArtistPicture } from "@/lib/clients/deezer";
+import { cn } from "@/lib/utils";
+import { artistColor, artistInitial } from "@/lib/artist-color";
 
 interface ArtistAvatarProps {
   /** Artist MBID — drives the Wikidata/fanart lookup and the DiceBear
@@ -31,7 +33,7 @@ interface ArtistAvatarProps {
 
 /** Where the resolved image URL came from. Surfaces to the artist
  *  page so it can attribute fanart.tv per their ToS. */
-export type ArtistImageSource = "wikidata" | "fanart" | null;
+export type ArtistImageSource = "wikidata" | "fanart" | "deezer" | null;
 
 export interface ResolvedArtistImage {
   url: string | null;
@@ -55,6 +57,7 @@ export async function resolveArtistImage(
   mbid: string,
   artist: ArtistDetail | null | undefined,
   width: number,
+  name?: string,
 ): Promise<ResolvedArtistImage> {
   let detail = artist;
   if (!detail) {
@@ -77,6 +80,11 @@ export async function resolveArtistImage(
   }
   const fa = await getArtistImageFromFanart(mbid).catch(() => null);
   if (fa) return { url: fa, source: "fanart" };
+  const deezerName = name || detail?.name;
+  if (deezerName) {
+    const dz = await getDeezerArtistPicture(deezerName).catch(() => null);
+    if (dz) return { url: dz, source: "deezer" };
+  }
   return { url: null, source: null };
 }
 
@@ -113,12 +121,16 @@ export async function ArtistAvatar({
   const { url } = mbid
     ? await resolveArtistImage(mbid, artist, width)
     : { url: null };
-  const src = url ?? dicebearShapesUrl(mbid || name);
-  const initial = name.slice(0, 1).toUpperCase();
+  const color = artistColor({ mbid, name });
   return (
     <Avatar className={className}>
-      <AvatarImage src={src} alt={name} />
-      <AvatarFallback className={fallbackClassName}>{initial}</AvatarFallback>
+      {url && <AvatarImage src={url} alt={name} />}
+      <AvatarFallback
+        className={cn("font-semibold", fallbackClassName)}
+        style={{ backgroundColor: color.bg, color: color.ink }}
+      >
+        <span aria-hidden>{artistInitial(name)}</span>
+      </AvatarFallback>
     </Avatar>
   );
 }

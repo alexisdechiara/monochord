@@ -1,0 +1,110 @@
+import "server-only";
+import {
+  getRecordingMetadata,
+  getUserFeedbackPage,
+  type FeedbackItem,
+} from "@/lib/clients/listenbrainz";
+import { caaReleaseUrl } from "@/lib/clients/coverart";
+
+export interface LovedTrack {
+  trackName: string;
+  artistName: string;
+  recordingMbid: string | null;
+  artistMbid: string | null;
+  releaseName: string | null;
+  releaseMbid: string | null;
+  /**
+   * Release-group MBID — used by the album link so it lands on the
+   * canonical "this is the album" entity rather than a specific
+   * edition. null when LB didn't ship one in either the metadata
+   * lookup or the listen's track_metadata.
+   */
+  releaseGroupMbid: string | null;
+  /**
+   * Cover URL — preferred archive.org direct URL when LB gave us
+   * caa_id+caa_release_mbid, otherwise fall back to caaReleaseUrl
+   * which 302s to the right size.
+   */
+  cover: string | null;
+  lovedAt: number;
+}
+
+function pickCoverUrl(
+  caaReleaseMbid: string | undefined,
+  caaId: number | string | undefined,
+  releaseMbid: string | undefined,
+): string | null {
+  if (caaReleaseMbid && caaId) {
+    return `https://archive.org/download/mbid-${caaReleaseMbid}/mbid-${caaReleaseMbid}-${caaId}_thumb250.jpg`;
+  }
+  if (releaseMbid) return caaReleaseUrl(releaseMbid, 250);
+  return null;
+}
+
+/**
+ * Fetch + enrich a user's loves into the row shape used by the list.
+ */
+export async function loadLoves(
+  name: string,
+  count = 50,
+): Promise<{ feedback: FeedbackItem[]; tracks: LovedTrack[]; total: number }> {
+  const { feedback, total } = await getUserFeedbackPage(name, { score: 1, count });
+  if (feedback.length === 0) return { feedback, tracks: [], total };
+
+  // Loves before LB's MB-mapping work only carry recording_msid (no
+  // mbid) — those won't enrich. Filter to MBID-bearing entries before
+  // hitting the metadata endpoint, then merge any text-only rows back
+  // in afterwards so the user still sees them in date order.
+  const mbidLoves = feedback.filter(
+    (f): f is FeedbackItem & { recording_mbid: string } =>
+      typeof f.recording_mbid === "string" && f.recording_mbid.length > 0,
+  );
+  const enriched = await getRecordingMetadata(
+    mbidLoves.map((f) => f.recording_mbid),
+  );
+
+  const tracks: LovedTrack[] = feedback.flatMap((f) => {
+    const meta = f.recording_mbid
+      ? enriched.get(f.recording_mbid)
+      : undefined;
+    const trackName =
+      meta?.recording?.name ?? f.track_metadata?.track_name ?? null;
+    const artistName =
+      meta?.artist?.name ??
+      meta?.artist?.artists?.[0]?.name ??
+      f.track_metadata?.artist_name ??
+      null;
+    if (!trackName || !artistName) return [];
+    const cover = pickCoverUrl(
+      meta?.release?.caa_release_mbid ??
+        f.track_metadata?.mbid_mapping?.caa_release_mbid ??
+        undefined,
+      meta?.release?.caa_id ??
+        f.track_metadata?.mbid_mapping?.caa_id ??
+        undefined,
+      meta?.release?.mbid ??
+        f.track_metadata?.mbid_mapping?.release_mbid ??
+        f.track_metadata?.additional_info?.release_mbid ??
+        undefined,
+    );
+    return [
+      {
+        trackName,
+        artistName,
+        recordingMbid: f.recording_mbid ?? null,
+        artistMbid: meta?.artist?.artists?.[0]?.artist_mbid ?? null,
+        releaseName:
+          meta?.release?.name ?? f.track_metadata?.release_name ?? null,
+        releaseMbid: meta?.release?.mbid ?? null,
+        releaseGroupMbid:
+          meta?.release?.release_group_mbid ??
+          f.track_metadata?.additional_info?.release_group_mbid ??
+          null,
+        cover,
+        lovedAt: f.created,
+      },
+    ];
+  });
+  return { feedback, tracks, total };
+}
+

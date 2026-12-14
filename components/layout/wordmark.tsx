@@ -3,9 +3,13 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { MonochordMark } from "./wordmark-mark";
 
-/** Text wordmark linking home. */
-export function Wordmark({ className }: { className?: string }) {
+/**
+ * Wordmark linking home: "monochord" in Achordion's letterforms, with
+ * the owner's ListenBrainz name where Achordion shows "beta".
+ */
+export function Wordmark({ owner, className }: { owner: string; className?: string }) {
   const t = useTranslations("Header");
   return (
     <Link
@@ -14,12 +18,14 @@ export function Wordmark({ className }: { className?: string }) {
       // suppress the attribute-mismatch warning on layout chrome.
       suppressHydrationWarning
       aria-label={t("home")}
-      className={cn(
-        "text-foreground text-base font-semibold tracking-tight",
-        className,
-      )}
+      className={cn("text-foreground inline-flex min-w-0 items-center gap-1.5", className)}
     >
-      Monochord
+      <MonochordMark className="h-5 w-auto shrink-0" />
+      {/* The mark is an aria-hidden SVG; keep the name in the page text. */}
+      <span className="sr-only">Monochord</span>
+      <span className="text-muted-foreground max-w-[12rem] truncate text-xs font-normal">
+        {owner}
+      </span>
     </Link>
   );
 }

@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
 import { LOCALE_COOKIE, resolveLocale } from "@/lib/i18n/config";
+import { displayTimeZone } from "@/lib/display-timezone";
 
 export default getRequestConfig(async () => {
   const [cookieStore, headerList] = await Promise.all([cookies(), headers()]);
@@ -10,7 +11,7 @@ export default getRequestConfig(async () => {
   );
   return {
     locale,
-    timeZone: process.env.DISPLAY_TIMEZONE ?? "Europe/Paris",
+    timeZone: displayTimeZone(),
     messages: (await import(`../messages/${locale}.json`)).default,
   };
 });

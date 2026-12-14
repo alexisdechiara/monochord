@@ -74,7 +74,11 @@ function top<T extends { listen_count: number }>(
 export function topsSince(listens: StoredListen[], sinceTs: number, limit = 5): WindowTops {
   // Newest first: stop at the first listen older than the window.
   const end = listens.findIndex((l) => l.ts < sinceTs);
-  const inWindow = end === -1 ? listens : listens.slice(0, end);
+  return topsOf(end === -1 ? listens : listens.slice(0, end), limit);
+}
+
+/** Tops over a list of listens (newest first). */
+export function topsOf(inWindow: StoredListen[], limit = 5): WindowTops {
   return {
     listenCount: inWindow.length,
     artists: top(

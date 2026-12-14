@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LazyArtistAvatar } from "./lazy-artist-avatar";
 import { artistHref } from "@/lib/entity-links";
+import { artistColor } from "@/lib/artist-color";
 import { useFormatter, useTranslations } from "next-intl";
 
 interface ArtistEntry {
@@ -9,7 +10,7 @@ interface ArtistEntry {
   listen_count: number;
 }
 
-export function TopArtistsList({ artists }: { artists: ArtistEntry[] }) {
+export function TopArtistsList({ artists, bare = false }: { artists: ArtistEntry[]; bare?: boolean }) {
   const t = useTranslations("Stats");
   const format = useFormatter();
   if (artists.length === 0) {
@@ -21,7 +22,7 @@ export function TopArtistsList({ artists }: { artists: ArtistEntry[] }) {
   }
   const max = artists[0]?.listen_count ?? 1;
   return (
-    <ol className="border-border/60 divide-border/60 divide-y rounded-xl border px-4">
+    <ol className={bare ? "divide-border/60 divide-y" : "border-border/60 divide-border/60 divide-y rounded-xl border px-4"}>
       {artists.map((a, i) => {
         const pct = Math.round((a.listen_count / max) * 100);
         return (
@@ -53,8 +54,11 @@ export function TopArtistsList({ artists }: { artists: ArtistEntry[] }) {
               </p>
               <div className="bg-muted mt-1.5 h-1 w-full overflow-hidden rounded-full">
                 <div
-                  className="bg-foreground/70 h-full"
-                  style={{ width: `${pct}%` }}
+                  className="h-full"
+                  style={{
+                    width: `${pct}%`,
+                    backgroundColor: artistColor({ mbid: a.artist_mbid, name: a.artist_name }).bg,
+                  }}
                 />
               </div>
             </div>

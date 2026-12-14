@@ -23,6 +23,25 @@ export async function SiteFooter() {
         </p>
         <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:justify-end">
           <span>
+            {t.rich("madeBy", {
+              heart: () => (
+                <span role="img" aria-label={t("love")}>
+                  ❤️
+                </span>
+              ),
+              link: (chunks) => (
+                <a
+                  href="https://alexisdechiara.fr"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={linkClass}
+                >
+                  {chunks}
+                </a>
+              ),
+            })}
+          </span>
+          <span>
             {t.rich("fork", {
               link: (chunks) => (
                 <a

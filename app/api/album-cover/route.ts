@@ -1,4 +1,5 @@
 import { checkRateLimit } from "@/lib/rate-limit";
+import { cachedLookup, nameKey } from "@/lib/lookup-cache";
 import { getAlbumArtwork, getTrackArtwork } from "@/lib/clients/album-art";
 
 /**
@@ -46,9 +47,12 @@ export async function GET(request: Request) {
 
   // getAlbumArtwork / getTrackArtwork are already fail-soft (null on any
   // error), so no try/catch needed — a miss is a cacheable null.
-  const cover = album
-    ? await getAlbumArtwork(artist, album)
-    : await getTrackArtwork(artist, track);
+  const key = album
+    ? `album:${nameKey(artist)}|${nameKey(album)}`
+    : `track:${nameKey(artist)}|${nameKey(track)}`;
+  const cover = await cachedLookup("covers.json", key, () =>
+    album ? getAlbumArtwork(artist, album) : getTrackArtwork(artist, track),
+  );
 
   return Response.json(
     { url: cover },

@@ -7,10 +7,6 @@ import { Wordmark } from "./wordmark";
 import { ThemeToggle } from "./theme-toggle";
 import { Button } from "@/components/ui/button";
 
-const EXTERNAL_LINKS = [
-  { key: "listenbrainz", href: "https://listenbrainz.org" },
-  { key: "achordion", href: "https://github.com/jherskowitz/achordion" },
-] as const;
 
 /**
  * Sitewide top header: text wordmark, external links, theme toggle and
@@ -19,7 +15,7 @@ const EXTERNAL_LINKS = [
  * Client component on purpose: reading the session with `useSession()`
  * after hydration keeps the server render free of auth state.
  */
-export function SiteHeader() {
+export function SiteHeader({ owner }: { owner: string }) {
   const t = useTranslations("Header");
   const { data: session, status } = useSession();
   const username = session?.user?.mbUsername;
@@ -28,24 +24,31 @@ export function SiteHeader() {
   return (
     <header className="border-border/60 bg-background/80 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-40 w-full border-b backdrop-blur">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:px-6">
-        <Wordmark />
+        <Wordmark owner={owner} />
         <nav
           aria-label={t("home")}
           className="ml-auto hidden items-center gap-1 md:flex"
         >
-          {EXTERNAL_LINKS.map((link) => (
-            <a
-              key={link.key}
-              href={link.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={t("externalLink", { label: t(link.key) })}
-              className="text-muted-foreground hover:text-foreground inline-flex items-center gap-0.5 rounded-md px-2 py-1.5 text-sm transition-colors"
-            >
-              {t(link.key)}
-              <ArrowUpRight aria-hidden className="size-3.5" />
-            </a>
-          ))}
+          <a
+            href="https://listenbrainz.org"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t("externalLink", { label: t("listenbrainz") })}
+            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-0.5 rounded-md px-2 py-1.5 text-sm transition-colors"
+          >
+            {t("listenbrainz")}
+            <ArrowUpRight aria-hidden className="size-3.5" />
+          </a>
+          <a
+            href={`https://achordion.xyz/user/${encodeURIComponent(owner)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t("externalLink", { label: t("viewOnAchordion") })}
+            className="border-border hover:bg-muted inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-sm font-medium transition-colors"
+          >
+            {t("viewOnAchordion")}
+            <ArrowUpRight aria-hidden className="size-3.5" />
+          </a>
         </nav>
         <div className="ml-auto flex min-w-0 items-center gap-2 md:ml-2">
           <ThemeToggle />
