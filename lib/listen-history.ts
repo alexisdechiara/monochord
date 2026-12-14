@@ -1,6 +1,7 @@
 import "server-only";
 
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { getListensPage, ListenBrainzError } from "@/lib/clients/listenbrainz";
@@ -95,13 +96,16 @@ async function load(): Promise<HistoryFile> {
 async function save(file: HistoryFile): Promise<void> {
   rt.file = file;
   const target = historyPath(file.user);
+  // One temp file per write: two overlapping saves must never
+  // interleave in the same file before the atomic rename.
+  const tmp = `${target}.${process.pid}.${randomUUID()}.tmp`;
   try {
     await mkdir(path.dirname(target), { recursive: true });
-    const tmp = `${target}.${process.pid}.tmp`;
     await writeFile(tmp, JSON.stringify(file));
     await rename(tmp, target);
   } catch (err) {
     console.warn("[listen-history] couldn't write the history file:", err);
+    await unlink(tmp).catch(() => {});
   }
 }
 
