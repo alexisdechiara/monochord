@@ -6,12 +6,13 @@ import {
 } from "@/lib/clients/musicbrainz";
 import { caaReleaseUrl } from "@/lib/clients/coverart";
 import { OgBrand } from "@/app/_og-brand";
+import { getTranslations } from "next-intl/server";
 
 /**
  * Dynamic Open Graph image for `/release-group/<mbid>`.
  *
  * Twitter / Discord / Slack / Bluesky / Threads all scrape this
- * URL when an Achordion album link gets posted. We render a
+ * URL when a Monochord album link gets posted. We render a
  * 1200×630 card with the album cover on the left and the title +
  * artist + release year on the right.
  *
@@ -29,7 +30,7 @@ import { OgBrand } from "@/app/_og-brand";
 export const runtime = "nodejs";
 export const contentType = "image/png";
 export const size = { width: 1200, height: 630 };
-export const alt = "Album on Achordion";
+export const alt = "Album on Monochord";
 
 interface OgProps {
   params: Promise<{ mbid: string }>;
@@ -37,6 +38,7 @@ interface OgProps {
 
 export default async function ReleaseGroupOg({ params }: OgProps) {
   const { mbid } = await params;
+  const t = await getTranslations("Og");
 
   // Fetch the same release-group payload the page itself fetches.
   // On a cold cache this is one MB call; warm hits are free since
@@ -52,7 +54,11 @@ export default async function ReleaseGroupOg({ params }: OgProps) {
   const canonical = pickCanonicalRelease(rg);
   const cover = canonical ? caaReleaseUrl(canonical.id, 500) : null;
   const year = rg["first-release-date"]?.slice(0, 4) ?? null;
-  const primaryType = rg["primary-type"] ?? "Album";
+  const rawType = rg["primary-type"];
+  const primaryType =
+    rawType && t.has(`releaseType.${rawType}`)
+      ? t(`releaseType.${rawType}`)
+      : (rawType ?? t("album"));
 
   return new ImageResponse(
     (
@@ -171,7 +177,7 @@ export default async function ReleaseGroupOg({ params }: OgProps) {
   );
 }
 
-/** When MB fetch fails, fall through to a generic Achordion card
+/** When MB fetch fails, fall through to a generic Monochord card
  *  rather than 500ing the OG request — scrapers see SOMETHING
  *  rather than a broken preview link. */
 function fallback() {

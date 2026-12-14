@@ -42,3 +42,20 @@ export function uncachedRedirect(to: URL | string): Response {
     headers: { Location: to.toString(), "Cache-Control": "private, no-store" },
   });
 }
+
+/**
+ * No-match fallback for the lookup routes. Monochord has no search page
+ * of its own, so a name we couldn't resolve goes to MusicBrainz's search
+ * for that entity type (or home when there's nothing to search for).
+ */
+export function noMatchUrl(
+  type: "artist" | "release_group" | "recording",
+  query: string,
+  requestUrl: string,
+): URL {
+  if (!query) return new URL("/", requestUrl);
+  const u = new URL("https://musicbrainz.org/search");
+  u.searchParams.set("query", query);
+  u.searchParams.set("type", type);
+  return u;
+}

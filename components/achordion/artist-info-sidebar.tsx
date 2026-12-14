@@ -1,13 +1,12 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import type {
   ArtistDetail,
   ArtistExternalLink,
   ArtistMember,
 } from "@/lib/clients/musicbrainz";
 import { partitionArtistRelations } from "@/lib/clients/musicbrainz";
-import type { ArtistListeners } from "@/lib/clients/listenbrainz";
 import { ExternalLinks } from "./external-links";
-import { TopListenersList } from "./top-listeners-list";
 
 interface FactProps {
   label: string;
@@ -125,7 +124,7 @@ function MemberRow({ entry }: { entry: CollapsedMember }) {
   );
 }
 
-export function ArtistInfoSidebar({
+export async function ArtistInfoSidebar({
   artist,
   /**
    * Pre-filtered Links list — when supplied, replaces the URLs derived
@@ -135,13 +134,11 @@ export function ArtistInfoSidebar({
    * and bio block already show.
    */
   linksOverride,
-  /** Per-user top listeners from `getArtistListeners(mbid)`. */
-  topListeners,
 }: {
   artist: ArtistDetail;
   linksOverride?: ArtistExternalLink[];
-  topListeners?: ArtistListeners["listeners"];
 }) {
+  const t = await getTranslations("Entity");
   const partitioned = partitionArtistRelations(artist);
   // Collapse repeated entries for the same person — MB models each
   // (artist, role, span) as its own relation, so multi-instrumentalists
@@ -155,8 +152,8 @@ export function ArtistInfoSidebar({
   const lifeEnd = artist["life-span"]?.end;
   const ended = artist["life-span"]?.ended;
   const isGroup = artist.type === "Group" || artist.type === "Orchestra";
-  const formedLabel = isGroup ? "Formed" : "Born";
-  const dissolvedLabel = isGroup ? "Disbanded" : "Died";
+  const formedLabel = isGroup ? t("formed") : t("born");
+  const dissolvedLabel = isGroup ? t("disbanded") : t("died");
 
   const beginArea = artist["begin-area"]?.name;
   const area = artist.area?.name;
@@ -172,22 +169,22 @@ export function ArtistInfoSidebar({
       <dl className="space-y-4">
         {lifeBegin && <Fact label={formedLabel}>{lifeBegin}</Fact>}
         {(lifeEnd || ended) && (
-          <Fact label={dissolvedLabel}>{lifeEnd ?? "yes"}</Fact>
+          <Fact label={dissolvedLabel}>{lifeEnd ?? t("yes")}</Fact>
         )}
         {(beginArea || area) && (
-          <Fact label={isGroup ? "From" : "Born in"}>
+          <Fact label={isGroup ? t("from") : t("bornIn")}>
             {beginArea ?? area}
           </Fact>
         )}
         {primaryAliases.length > 0 && (
-          <Fact label="Also known as">{primaryAliases.join(" · ")}</Fact>
+          <Fact label={t("alsoKnownAs")}>{primaryAliases.join(" · ")}</Fact>
         )}
       </dl>
 
       {members.length > 0 && (
         <div>
           <h2 className="mb-2 text-xs tracking-wide uppercase text-muted-foreground">
-            Members
+            {t("members")}
           </h2>
           <ul className="space-y-1">
             {/* Plain mbid is unique now — collapseMembers() merges
@@ -202,7 +199,7 @@ export function ArtistInfoSidebar({
       {memberOf.length > 0 && (
         <div>
           <h2 className="mb-2 text-xs tracking-wide uppercase text-muted-foreground">
-            Member of
+            {t("memberOf")}
           </h2>
           <ul className="space-y-1">
             {memberOf.slice(0, 12).map((m) => (
@@ -219,22 +216,13 @@ export function ArtistInfoSidebar({
           below the sidebar. */}
       <div>
         <h2 className="mb-2 text-xs tracking-wide uppercase text-muted-foreground">
-          Other Links
+          {t("otherLinks")}
         </h2>
         <ExternalLinks
           links={urls}
-          addSources={{ mbEntity: "artist", mbid: artist.id }}
         />
       </div>
 
-      {topListeners && topListeners.length > 0 && (
-        <div>
-          <h2 className="mb-3 text-xs tracking-wide uppercase text-muted-foreground">
-            Top listeners
-          </h2>
-          <TopListenersList listeners={topListeners} />
-        </div>
-      )}
     </aside>
   );
 }

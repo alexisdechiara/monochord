@@ -18,7 +18,7 @@ export type ConfirmDialogProps = {
   title: string;
   body?: string;
   confirmLabel: string;
-  cancelLabel?: string;
+  cancelLabel: string;
   /** When true, the confirm button uses the destructive variant. */
   destructive?: boolean;
   onConfirm: () => void | Promise<void>;
@@ -35,7 +35,7 @@ export function ConfirmDialog({
   title,
   body,
   confirmLabel,
-  cancelLabel = "Cancel",
+  cancelLabel,
   destructive = false,
   onConfirm,
 }: ConfirmDialogProps) {

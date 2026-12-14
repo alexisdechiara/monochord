@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 /**
  * Shown when the artist discography fetch FAILS or times out — as opposed
@@ -16,16 +17,17 @@ import { useRouter } from "next/navigation";
  * the next request clears it.
  */
 export function DiscographyLoadError() {
+  const t = useTranslations("Entity");
   const router = useRouter();
   return (
     <div className="text-muted-foreground flex flex-col items-start gap-2 text-sm">
-      <p>Couldn’t load the discography just now — MusicBrainz didn’t respond in time.</p>
+      <p>{t("discographyError")}</p>
       <button
         type="button"
         onClick={() => router.refresh()}
-        className="text-foreground hover:bg-muted rounded-md border px-3 py-1.5 text-xs font-medium transition-colors"
+        className="text-foreground hover:bg-muted rounded-md border px-3 py-1.5 text-xs pointer-coarse:min-h-11 font-medium transition-colors"
       >
-        Retry
+        {t("retry")}
       </button>
     </div>
   );

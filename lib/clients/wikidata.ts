@@ -1,8 +1,7 @@
 import "server-only";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
+import { USER_AGENT } from "@/lib/user-agent";
 
-const USER_AGENT =
-  "Achordion/0.1 (+https://github.com/jherskowitz/achordion)";
 
 const QID_RE = /\/(Q\d+)\b/i;
 

@@ -1,22 +1,13 @@
 import type { MetadataRoute } from "next";
 
 /**
- * Sitewide sitemap. Lists ONLY the static, public, crawler-eligible
- * pages — `/`, `/about`, `/faq`, `/donate`, `/login`. Catalog routes
- * (`/artist/*`, `/release-group/*`, `/recording/*`, `/user/*`,
- * `/playlist/*`, `/tag/*`) are deliberately omitted because:
- *
- *   1. They're community / personal data and we don't want them
- *      indexed; `app/robots.ts` already disallows them.
- *   2. The set is unbounded — listing every MusicBrainz entity would
- *      defeat the purpose of MusicBrainz being the canonical source.
- *
- * Anyone looking for an artist page should find it on MusicBrainz or
- * via Achordion's own search; we're not trying to win SEO against MB.
+ * Sitemap: only the owner's profile pages. Catalog routes
+ * (`/artist/*`, `/release-group/*`, `/recording/*`) are left out: the
+ * set is unbounded, `app/robots.ts` keeps crawlers off them, and
+ * MusicBrainz is the canonical source for that data.
  */
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://achordion.xyz";
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
@@ -25,12 +16,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"];
     priority: number;
   }> = [
-    { path: "/", changeFrequency: "weekly", priority: 1.0 },
-    { path: "/about", changeFrequency: "monthly", priority: 0.8 },
-    { path: "/faq", changeFrequency: "monthly", priority: 0.8 },
-    { path: "/apps", changeFrequency: "monthly", priority: 0.7 },
-    { path: "/donate", changeFrequency: "yearly", priority: 0.5 },
-    { path: "/login", changeFrequency: "yearly", priority: 0.4 },
+    { path: "/", changeFrequency: "daily", priority: 1.0 },
+    { path: "/listens", changeFrequency: "daily", priority: 0.8 },
+    { path: "/stats", changeFrequency: "daily", priority: 0.8 },
+    { path: "/loves", changeFrequency: "weekly", priority: 0.7 },
   ];
 
   return pages.map(({ path, changeFrequency, priority }) => ({

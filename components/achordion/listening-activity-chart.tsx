@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useFormatter, useTranslations } from "next-intl";
 
 interface ActivityBucket {
   from_ts: number;
@@ -12,10 +13,12 @@ export function ListeningActivityChart({
 }: {
   buckets: ActivityBucket[];
 }) {
+  const t = useTranslations("Stats");
+  const format = useFormatter();
   if (buckets.length === 0) {
     return (
       <p className="text-muted-foreground py-8 text-center text-sm">
-        No listening activity for this range.
+        {t("noActivity")}
       </p>
     );
   }
@@ -43,14 +46,14 @@ export function ListeningActivityChart({
       <div className="text-muted-foreground mb-4 flex items-baseline gap-6 text-xs">
         <span>
           <span className="text-foreground text-2xl font-semibold tabular-nums">
-            {total.toLocaleString()}
+            {format.number(total)}
           </span>{" "}
-          listens
+          {t("listensUnit", { count: total })}
         </span>
         <span>
-          peak:{" "}
+          {t("peak")}{" "}
           <span className="text-foreground tabular-nums">
-            {peak.listen_count.toLocaleString()}
+            {format.number(peak.listen_count)}
           </span>{" "}
           ({peak.time_range})
         </span>
@@ -64,7 +67,7 @@ export function ListeningActivityChart({
                 key={`${b.from_ts}-${b.to_ts}`}
                 className="bg-foreground/70 hover:bg-foreground min-h-[1px] flex-1 rounded-t-sm transition-colors"
                 style={{ height: `${pct}%` }}
-                title={`${b.time_range}: ${b.listen_count.toLocaleString()} listens`}
+                title={t("bucketTitle", { range: b.time_range, count: b.listen_count })}
               />
             );
           })}

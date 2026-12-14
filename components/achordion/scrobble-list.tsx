@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Listen } from "@/lib/clients/listenbrainz";
 import { ScrobbleRow } from "./scrobble-row";
+import { useTranslations } from "next-intl";
 
 export function ScrobbleList({
   listens,
@@ -15,10 +16,11 @@ export function ScrobbleList({
    */
   renderTrailing?: (listen: Listen, index: number) => ReactNode;
 }) {
+  const t = useTranslations("Listens");
   if (listens.length === 0) {
     return (
       <p className="text-muted-foreground py-12 text-center text-sm">
-        No listens yet.
+        {t("noListensYet")}
       </p>
     );
   }

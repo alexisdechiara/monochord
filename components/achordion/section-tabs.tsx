@@ -14,15 +14,17 @@ export interface SectionTab {
 export function SectionTabs({
   tabs,
   className,
+  ariaLabel,
 }: {
   tabs: SectionTab[];
   className?: string;
+  ariaLabel?: string;
 }) {
   const pathname = usePathname();
 
   return (
     <nav
-      aria-label="Section tabs"
+      aria-label={ariaLabel}
       className={cn(
         // `overflow-y-clip` is critical: the active-tab underline
         // sits at `-bottom-px` on its Link, protruding 1px below the
@@ -45,8 +47,9 @@ export function SectionTabs({
             <li key={tab.href}>
               <Link
                 href={tab.href}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "relative inline-flex h-10 items-center px-3 text-sm transition-colors",
+                  "relative inline-flex h-10 items-center px-3 text-sm transition-colors pointer-coarse:h-11",
                   isActive
                     ? "text-foreground"
                     : "text-muted-foreground hover:text-foreground",

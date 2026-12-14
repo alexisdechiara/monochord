@@ -2,10 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { caaUrlFromListen } from "@/lib/clients/coverart";
 import type { Listen } from "@/lib/clients/listenbrainz";
-import { deriveListenSource } from "@/lib/listen-source";
-import { parachordPlayTrack } from "@/lib/parachord";
-import { InlineTrackLinks } from "./inline-track-links";
-import { PlayOverCover } from "./parachord-button";
+import { CoverArt } from "./cover-art";
 import {
   artistHref,
   recordingHref,
@@ -42,23 +39,14 @@ export function ScrobbleRow({
   // artist + title pair and let it resolve at click time.
   const releaseGroupMbid = meta.additional_info?.release_group_mbid;
   const cover = caaUrlFromListen(meta, 250);
-  // The source Parachord (≥ v0.9.4) actually streamed from. Used to
-  // seed the link flyout's resolver via Odesli so the track expands to
-  // other services even when MB has no url-rel. Absent (null) for older
-  // clients / localfiles plays — the flyout then falls back to the
-  // recording-MBID resolution path as before.
-  const source = deriveListenSource(meta.additional_info);
 
   return (
     <li className="border-border/60 group flex items-center gap-3 border-b py-3 last:border-b-0">
-      <PlayOverCover
+      <CoverArt
         src={cover}
         alt={meta.release_name ?? meta.track_name}
-        playHref={parachordPlayTrack({
-          artist: meta.artist_name,
-          title: meta.track_name,
-        })}
-        label={`Play "${meta.track_name}" by ${meta.artist_name} in Parachord`}
+        size={48}
+        rounded="md"
         fallbackArtist={meta.artist_name}
         fallbackAlbum={meta.release_name ?? undefined}
         fallbackTrack={meta.release_name ? undefined : meta.track_name}
@@ -104,18 +92,6 @@ export function ScrobbleRow({
           )}
         </p>
       </div>
-      {/* Lazy streaming-link expansion (the flyout) holds ALL the
-          track's links in one place. Seeded with the source URL
-          Parachord actually streamed from, so the played service — and
-          everything Odesli expands it into — shows up here even when MB
-          has no streaming url-rel. No separate per-service link on the
-          row: keep them together in the flyout. */}
-      <InlineTrackLinks
-        recordingMbid={recordingMbid}
-        seedUrl={source?.url}
-        artist={meta.artist_name}
-        title={meta.track_name}
-      />
       {showRelative && (
         <RelativeTime
           value={listen.listened_at}

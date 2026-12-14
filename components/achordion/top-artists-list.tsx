@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LazyArtistAvatar } from "./lazy-artist-avatar";
 import { artistHref } from "@/lib/entity-links";
+import { useFormatter, useTranslations } from "next-intl";
 
 interface ArtistEntry {
   artist_name: string;
@@ -9,10 +10,12 @@ interface ArtistEntry {
 }
 
 export function TopArtistsList({ artists }: { artists: ArtistEntry[] }) {
+  const t = useTranslations("Stats");
+  const format = useFormatter();
   if (artists.length === 0) {
     return (
       <p className="text-muted-foreground py-8 text-center text-sm">
-        No top artists for this range.
+        {t("noTopArtists")}
       </p>
     );
   }
@@ -56,7 +59,7 @@ export function TopArtistsList({ artists }: { artists: ArtistEntry[] }) {
               </div>
             </div>
             <span className="text-muted-foreground shrink-0 tabular-nums text-xs">
-              {a.listen_count.toLocaleString()}
+              {format.number(a.listen_count)}
             </span>
           </li>
         );

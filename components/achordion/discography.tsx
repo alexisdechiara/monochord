@@ -1,27 +1,14 @@
 import Link from "next/link";
 import { CoverArt } from "./cover-art";
-import { PlayOnHoverFab } from "./play-on-hover-fab";
 import { ReleaseTypeChip } from "./release-type-chip";
 import { caaReleaseGroupUrl } from "@/lib/clients/coverart";
-import { parachordPlayAlbum } from "@/lib/parachord";
 import type { DiscographyBucket } from "@/lib/clients/musicbrainz";
+import { useTranslations } from "next-intl";
 
-const TYPE_LABELS: Record<string, string> = {
-  Album: "Albums",
-  EP: "EPs",
-  Single: "Singles",
-  Broadcast: "Broadcasts",
-  Other: "Other",
-  Compilation: "Compilations",
-  Live: "Live",
-  Soundtrack: "Soundtracks",
-  Remix: "Remixes",
-  // Synthetic bucket produced by the artist page when the filter is
-  // "Albums + EPs" — entries from both primary types intermingled and
-  // sorted by date. The release-type chip lights up per cover so the
-  // mix stays scannable.
-  Studio: "Albums + EPs",
-};
+// Bucket headings live in the `Entity.bucket` messages. `Studio` is the
+// synthetic bucket the artist page produces for the "Albums + EPs"
+// filter: both primary types intermingled and sorted by date, with the
+// release-type chip lighting up per cover so the mix stays scannable.
 
 export function Discography({
   buckets,
@@ -33,10 +20,11 @@ export function Discography({
    *  brand-new / niche release group. */
   artistName?: string;
 }) {
+  const t = useTranslations("Entity");
   if (buckets.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">
-        No releases on file at MusicBrainz.
+        {t("noReleases")}
       </p>
     );
   }
@@ -46,7 +34,7 @@ export function Discography({
         <section key={bucket.type}>
           <div className="mb-4 flex items-baseline justify-between">
             <h3 className="text-xs tracking-wide uppercase text-muted-foreground">
-              {TYPE_LABELS[bucket.type] ?? bucket.type}
+              {t.has(`bucket.${bucket.type}`) ? t(`bucket.${bucket.type}`) : bucket.type}
             </h3>
             <span className="text-muted-foreground/70 text-xs tabular-nums">
               {bucket.releaseGroups.length}
@@ -79,10 +67,6 @@ export function Discography({
                     {showChip && (
                       <ReleaseTypeChip type={rg["primary-type"]} />
                     )}
-                    <PlayOnHoverFab
-                      href={parachordPlayAlbum({ mbid: rg.id })}
-                      label={`Play "${rg.title}" in Parachord`}
-                    />
                   </div>
                   <p className="mt-2 truncate text-sm font-medium">
                     <Link
@@ -96,7 +80,9 @@ export function Discography({
                     {year ?? "—"}
                     {rg["secondary-types"] && rg["secondary-types"].length > 0 && (
                       <span className="ml-2 capitalize">
-                        {rg["secondary-types"][0]}
+                        {t.has(`releaseType.${rg["secondary-types"][0]}`)
+                          ? t(`releaseType.${rg["secondary-types"][0]}`)
+                          : rg["secondary-types"][0]}
                       </span>
                     )}
                   </p>

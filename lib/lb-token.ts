@@ -8,6 +8,7 @@ import {
   createHash,
   randomBytes,
 } from "node:crypto";
+import { USER_AGENT } from "@/lib/user-agent";
 
 const COOKIE_NAME = "achordion_lb_token";
 const IV_BYTES = 12;
@@ -109,7 +110,7 @@ export async function validateLbToken(
     const res = await fetchWithTimeout("https://api.listenbrainz.org/1/validate-token", {
       headers: {
         Authorization: `Token ${token.trim()}`,
-        "User-Agent": "Achordion/0.1 (jherskow@gmail.com)",
+        "User-Agent": USER_AGENT,
         Accept: "application/json",
       },
       cache: "no-store",

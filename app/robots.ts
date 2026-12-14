@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+
 /**
- * `/robots.txt` for achordion.xyz.
+ * `/robots.txt` for this Monochord instance.
  *
  * The catalog routes (`/artist/[mbid]`, `/release/[mbid]`, etc.) deep-
  * link into millions of MusicBrainz entities. A crawler walking even a
@@ -127,10 +129,10 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    host: "https://achordion.xyz",
+    host: SITE_URL,
     // Advertise the sitemap so well-behaved crawlers can discover the
     // curated surfaces (home, /about, /charts, etc.) without walking
     // the catalog-explosion routes we disallow above.
-    sitemap: "https://achordion.xyz/sitemap.xml",
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

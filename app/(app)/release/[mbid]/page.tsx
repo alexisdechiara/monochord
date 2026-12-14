@@ -11,12 +11,14 @@ import { CoverArt } from "@/components/achordion/cover-art";
 import { TrackList } from "@/components/achordion/track-list";
 import { PageShell } from "@/components/achordion/page-shell";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getTranslations } from "next-intl/server";
 
 interface PageParams {
   params: Promise<{ mbid: string }>;
 }
 
 async function ReleaseBody({ mbid }: { mbid: string }) {
+  const t = await getTranslations("Entity");
   let release;
   try {
     release = await getRelease(mbid);
@@ -49,7 +51,7 @@ async function ReleaseBody({ mbid }: { mbid: string }) {
         />
         <div className="flex min-w-0 flex-col justify-end">
           <p className="text-muted-foreground text-xs tracking-wide uppercase">
-            Release
+            {t("release")}
             {release.status && release.status !== "Official" && (
               <> · {release.status}</>
             )}
@@ -77,7 +79,7 @@ async function ReleaseBody({ mbid }: { mbid: string }) {
                 href={`/release-group/${rg.id}`}
                 className="text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
               >
-                ← Back to {rg.title}
+                {t("backTo", { title: rg.title })}
               </Link>
             </p>
           )}
@@ -86,7 +88,7 @@ async function ReleaseBody({ mbid }: { mbid: string }) {
 
       <section>
         <h2 className="mb-4 text-sm font-semibold tracking-wide uppercase">
-          Tracks
+          {t("tracks")}
         </h2>
         <TrackList release={release} />
       </section>

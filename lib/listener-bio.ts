@@ -6,10 +6,8 @@ import { getUserTopArtists } from "@/lib/clients/listenbrainz";
 /**
  * Auto-generated listener bio.
  *
- * Composes a short "who is this person as a listener *right now*?"
- * intro out of recent LB stats. Used as the fallback when a
- * profile owner hasn't linked a Bluesky bio (which is what shows up
- * there otherwise).
+ * Picks the artists that stand out in the owner's listening this
+ * month, for a short "currently spinning …" line.
  *
  * Scope is intentionally narrow: just the "currently spinning"
  * clause. Lifetime / month stats — total plays, distinct artists,
@@ -22,25 +20,22 @@ import { getUserTopArtists } from "@/lib/clients/listenbrainz";
  * a 24h slot per username so a busy profile page render is one
  * cache hit, not a round-trip.
  *
- * The return is structured (a list of segments) rather than a raw
- * string so the renderer can wrap artist names in `<Link>` to
- * their artist pages. Plain text for the connective tissue, typed
- * Artist refs for the variable slots.
+ * The return is structured (the standout artists) rather than a
+ * sentence so the renderer can translate it and link each name.
  *
  * Drops to null when no "currently spinning" artist clears the
  * differentiation threshold (cold users with flat distributions).
  */
 
-export type BioSegment =
-  | { kind: "text"; value: string }
-  | {
-      kind: "artist";
-      name: string;
-      mbid: string | null;
-    };
+export interface BioArtist {
+  name: string;
+  mbid: string | null;
+}
 
+/** The standout artists of the month; the sentence itself is written
+ *  by the renderer in the visitor's language. */
 export interface ListenerBio {
-  segments: BioSegment[];
+  artists: BioArtist[];
 }
 
 /**
@@ -85,27 +80,12 @@ function composeBio(snapshot: RawSnapshot): ListenerBio | null {
 
   if (standouts.length === 0) return null;
 
-  const segments: BioSegment[] = [{ kind: "text", value: "Currently spinning " }];
-  standouts.forEach((a, i) => {
-    if (i > 0) {
-      segments.push({
-        kind: "text",
-        value:
-          i === standouts.length - 1
-            ? standouts.length === 2
-              ? " and "
-              : ", and "
-            : ", ",
-      });
-    }
-    segments.push({
-      kind: "artist",
+  return {
+    artists: standouts.map((a) => ({
       name: a.artist_name,
       mbid: a.artist_mbid ?? null,
-    });
-  });
-  segments.push({ kind: "text", value: "." });
-  return { segments };
+    })),
+  };
 }
 
 /**
@@ -131,7 +111,7 @@ export async function getListenerBio(
     // clause only (volume + streak moved to <ListenerMilestones>).
     // Stale v1 entries still carry the volume-suffixed sentence
     // shape that duplicates the milestone chips.
-    ["listener-bio-v2", name.toLowerCase()],
+    ["listener-bio-v3", name.toLowerCase()],
     {
       revalidate: 86400,
       tags: [`listener-bio:${name.toLowerCase()}`],

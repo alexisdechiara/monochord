@@ -2,10 +2,9 @@ import "server-only";
 
 import { cache } from "react";
 import { z } from "zod";
-import { recordMbRateLimit } from "@/lib/mb-rate-limit-metric";
+import { USER_AGENT } from "@/lib/user-agent";
 
 const MB_BASE = "https://musicbrainz.org/ws/2";
-const USER_AGENT = "Achordion/0.1 (jherskow@gmail.com)";
 
 const MIN_INTERVAL_MS = 1000;
 
@@ -184,7 +183,7 @@ async function mbFetch<T>(
         // User-impacting rate limit (survived the single retry above).
         // Record it (fire-and-forget) + log so MB pressure is visible in
         // Upstash (/admin) and Vercel logs — mbFetch is otherwise silent.
-        recordMbRateLimit();
+        console.warn("[mb] rate-limited by MusicBrainz after retry");
         console.warn(`[mb-429] rate limited after retry: ${path}`);
       }
       throw new MusicBrainzError(res.status, `MB ${res.status}: ${body.slice(0, 200)}`);

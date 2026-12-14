@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
 export default function AppError({
@@ -13,6 +14,7 @@ export default function AppError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("Errors");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   // The browser-side React render is also pending while reset() runs;
@@ -83,46 +85,36 @@ export default function AppError({
   return (
     <section className="mx-auto flex max-w-2xl flex-col items-start gap-6 px-4 py-24 sm:px-6">
       <p className="text-muted-foreground text-sm tracking-wide uppercase">
-        {rateLimited ? "Slow down a sec" : "Something went wrong"}
+        {rateLimited ? t("pageRateLimitedEyebrow") : t("pageEyebrow")}
       </p>
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
         {rateLimited
-          ? `We're being rate-limited by ${rateLimitedService}.`
-          : "We hit a snag loading this page."}
+          ? t("pageRateLimitedTitle", { service: rateLimitedService })
+          : t("pageTitle")}
       </h1>
       <p className="text-muted-foreground">
-        {rateLimited ? (
-          <>
-            {rateLimitedService} is one of the open music services powering
-            Achordion. It caps how often any one client can hit it — try again
-            in a few seconds. Once a page is cached, repeat visits don&apos;t
-            hit this limit.
-          </>
-        ) : (
-          <>
-            This usually means an upstream music data API is rate-limiting us
-            or briefly unreachable. Try again in a moment.
-          </>
-        )}
+        {rateLimited
+          ? t("pageRateLimitedBody", { service: rateLimitedService })
+          : t("pageBody")}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button onClick={handleRetry} disabled={isRetrying}>
           {isRetrying ? (
             <>
               <Loader2 className="size-4 animate-spin" />
-              Retrying…
+              {t("retrying")}
             </>
           ) : (
-            "Try again"
+            t("retry")
           )}
         </Button>
         <Button variant="outline" nativeButton={false} render={<Link href="/" />}>
-          Back to home
+          {t("backHome")}
         </Button>
       </div>
       {error.digest ? (
         <p className="text-muted-foreground text-xs">
-          Error reference: <code>{error.digest}</code>
+          {t("reference")} <code>{error.digest}</code>
         </p>
       ) : null}
     </section>

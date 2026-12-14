@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 /**
  * Small badge overlay for cover-art tiles, marking the release-group
  * type ("Album" / "EP"). Used on grids that intermingle types — the
@@ -12,13 +13,14 @@
  * Caller is responsible for the surrounding `relative` cover wrapper.
  */
 export function ReleaseTypeChip({ type }: { type: string | null | undefined }) {
+  const t = useTranslations("Entity");
   if (type !== "Album" && type !== "EP") return null;
   return (
     <span
       aria-hidden
       className="bg-foreground/85 text-background pointer-events-none absolute top-2 left-2 inline-flex h-5 items-center rounded-full px-2 text-[10px] font-semibold tracking-wide uppercase"
     >
-      {type}
+      {t(`releaseType.${type}`)}
     </span>
   );
 }

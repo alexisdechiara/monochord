@@ -12,24 +12,20 @@ import {
 } from "@/lib/clients/musicbrainz";
 import { caaReleaseUrl, caaReleaseGroupUrl } from "@/lib/clients/coverart";
 import { mergeTagsAndGenres } from "@/lib/merge-tags-genres";
-import { parachordPlayAlbum, parachordPlayTrack } from "@/lib/parachord";
 import { CoverArt } from "@/components/achordion/cover-art";
-import { PlayOnHoverFab } from "@/components/achordion/play-on-hover-fab";
 import { TrackActionsMenuSlot } from "@/components/achordion/track-actions-menu-slot";
 import { ReleaseTypeChip } from "@/components/achordion/release-type-chip";
 import {
   ExternalLinks,
   categorizeLinks,
-  normalizeStreamingUrl,
-  tooltipLabel,
 } from "@/components/achordion/external-links";
-import { StreamingLinksRow } from "@/components/achordion/streaming-links-row";
 import { PageHeader } from "@/components/achordion/page-header";
 import { EntityHeaderListenerStats } from "@/components/achordion/entity-listener-stats";
 import { PageShell } from "@/components/achordion/page-shell";
 import { EmbedShareButton } from "@/components/achordion/embed-share-button";
 import { TagChips } from "@/components/achordion/tag-chips";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getTranslations } from "next-intl/server";
 
 interface PageProps {
   params: Promise<{ mbid: string }>;
@@ -56,6 +52,7 @@ function pickHeroRelease(
 }
 
 async function RecordingBody({ mbid }: { mbid: string }) {
+  const t = await getTranslations("Entity");
   let recording;
   try {
     recording = await withLookupDeadline(getRecording(mbid));
@@ -99,35 +96,8 @@ async function RecordingBody({ mbid }: { mbid: string }) {
   const { urls } = partitionArtistRelations({
     relations: recording.relations,
   });
-  // Use the first MB streaming url-rel (Spotify / Apple / etc.) as
-  // the seed for the cross-service lookup. Sidebar "Other Links" gets
-  // everything that isn't a streaming service so we don't double-show
-  // Spotify both there and in the favicon row. The full MB streaming
-  // list is pre-rendered as the favicon row's initial paint (see
-  // `<StreamingLinksRow>` below) and the client island enriches it
-  // with cache-resolved / Odesli-discovered platforms after mount —
-  // dedupe-by-canonical-host on the row side keeps Spotify et al.
-  // from rendering twice when both MB and Odesli have it.
-  const { streaming: streamingUrls, other: otherUrls } = categorizeLinks(urls);
-  const odesliSeed = streamingUrls[0]?.url ?? null;
-  // Pre-render the MB streaming url-rels as clickable favicons on
-  // first paint, so a friend who lands here from a Parachord-shared
-  // link can play immediately even on a cold MBID. The
-  // <StreamingLinksRow> client island upgrades this set with the
-  // full Odesli-enriched / cache-resolved list once it mounts.
-  const initialStreamingItems = streamingUrls
-    .map((link) => {
-      const normalized = normalizeStreamingUrl(link.url);
-      if (!normalized) return null;
-      let host: string;
-      try {
-        host = new URL(normalized).hostname.toLowerCase();
-      } catch {
-        return null;
-      }
-      return { url: normalized, label: tooltipLabel(link), host };
-    })
-    .filter((x): x is { url: string; label: string; host: string } => x !== null);
+  // Sidebar "Other Links": every url-rel that isn't a streaming service.
+  const { other: otherUrls } = categorizeLinks(urls);
   // Union genres + tags so user-added tags don't disappear behind
   // the curated-genre list. See lib/merge-tags-genres.ts.
   const tags = mergeTagsAndGenres(recording.tags, recording.genres);
@@ -137,10 +107,6 @@ async function RecordingBody({ mbid }: { mbid: string }) {
     <>
       <PageHeader
         leading={
-          // Cover-art tile with the standard hover play fab — same
-          // treatment as every album grid, so playback is consistent.
-          // Replaces the dedicated "Play in Parachord" CTA pill that
-          // used to sit below the byline.
           <div className="group relative aspect-square w-32 overflow-hidden rounded-md sm:w-40">
             <CoverArt
               src={cover}
@@ -151,16 +117,9 @@ async function RecordingBody({ mbid }: { mbid: string }) {
               fallbackArtist={credit.name}
               fallbackTrack={recording.title}
             />
-            <PlayOnHoverFab
-              href={parachordPlayTrack({
-                artist: credit.name,
-                title: recording.title,
-              })}
-              label={`Play "${recording.title}" by ${credit.name} in Parachord`}
-            />
           </div>
         }
-        eyebrow="Track"
+        eyebrow={t("track")}
         title={recording.title}
         description={
           <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -242,14 +201,6 @@ async function RecordingBody({ mbid }: { mbid: string }) {
           { label: recording.title },
         ]}
         afterTitle={
-          // External streaming favicon row sits directly under the
-          // artist · album · year · length byline, with the per-track
-          // ⋮ menu inline at the start so it lives in the same row as
-          // the external links rather than over in the actions slot.
-          // <StreamingLinksRow> renders the MB url-rels we already
-          // have on first paint (clickable immediately for a friend
-          // landing on a shared link), then upgrades to the full
-          // cache-resolved / Odesli-enriched set client-side.
           <div className="flex flex-wrap items-center gap-2">
             <TrackActionsMenuSlot
               track={{
@@ -258,12 +209,6 @@ async function RecordingBody({ mbid }: { mbid: string }) {
                 artistName: credit.name,
                 releaseMbid: heroRelease?.id ?? null,
               }}
-            />
-            <StreamingLinksRow
-              entity="recording"
-              mbid={recording.id}
-              initialItems={initialStreamingItems}
-              seedUrl={odesliSeed}
             />
             <EmbedShareButton
               entity="track"
@@ -294,7 +239,7 @@ async function RecordingBody({ mbid }: { mbid: string }) {
           {otherReleaseGroups.length > 0 && (
             <section>
               <h2 className="mb-4 text-sm font-semibold tracking-wide uppercase">
-                Also appears on
+                {t("alsoAppearsOn")}
               </h2>
               <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-5 xl:grid-cols-6">
                 {otherReleaseGroups.map((r) => {
@@ -322,10 +267,6 @@ async function RecordingBody({ mbid }: { mbid: string }) {
                             formats apart at a glance. Renders nothing
                             for non-Album/EP types. */}
                         <ReleaseTypeChip type={rg["primary-type"]} />
-                        <PlayOnHoverFab
-                          href={parachordPlayAlbum({ mbid: rg.id })}
-                          label={`Play "${rg.title}" in Parachord`}
-                        />
                       </div>
                       <p className="mt-1.5 truncate text-xs font-medium">
                         <Link
@@ -353,7 +294,7 @@ async function RecordingBody({ mbid }: { mbid: string }) {
               {/* h2 (not h3): sibling of the main column's content
                   h2s, not nested under any of them. (#10) */}
               <h2 className="mb-3 text-xs tracking-wide uppercase text-muted-foreground">
-                Other Links
+                {t("otherLinks")}
               </h2>
               <ExternalLinks links={otherUrls} />
             </div>
@@ -414,15 +355,16 @@ function RecordingPageSkeleton() {
 
 export async function generateMetadata({ params }: PageProps) {
   const { mbid } = await params;
+  const t = await getTranslations("Entity");
   try {
     const r = await getRecording(mbid);
     const credit = formatArtistCredit(r["artist-credit"]);
     const title = credit.name ? `${r.title} — ${credit.name}` : r.title;
     const description = credit.name
-      ? `Listen to "${r.title}" by ${credit.name} on Achordion. Play it on Spotify, Apple Music, Bandcamp, or any other service you use.`
-      : `Listen to "${r.title}" on Achordion.`;
+      ? t("byOnMonochord", { title: r.title, artist: credit.name })
+      : t("onMonochord", { title: r.title });
     // Per-page openGraph is critical: the root layout sets a static
-    // `openGraph.title = "Achordion"` that otherwise leaks to every
+    // `openGraph.title = "Monochord"` that otherwise leaks to every
     // page, breaking Threads/Discord/Twitter preview cards (they
     // dedupe by og:title across URLs). The colocated
     // `opengraph-image.tsx` file in this route auto-injects the
@@ -442,7 +384,7 @@ export async function generateMetadata({ params }: PageProps) {
       },
     };
   } catch {
-    return { title: "Track" };
+    return { title: t("track") };
   }
 }
 

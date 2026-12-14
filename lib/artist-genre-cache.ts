@@ -1,6 +1,6 @@
 import "server-only";
 
-import { Redis } from "@upstash/redis";
+import { createJsonKv } from "@/lib/json-kv";
 import { getArtist } from "@/lib/clients/musicbrainz";
 
 /**
@@ -8,8 +8,7 @@ import { getArtist } from "@/lib/clients/musicbrainz";
  *
  * Reads MB's `artist.genres` (preferring it over `artist.tags`) and
  * stores the highest-count entry as the "top genre" for that
- * artist. Backed by Upstash with a 90-day TTL — the same shape as
- * the track-links cache. Cache key: `artist-genre:<mbid>`.
+ * artist. Backed by a JSON file in DATA_DIR with a 90-day TTL. Cache key: `artist-genre:<mbid>`.
  *
  * Read path is one Redis `MGET` over N MBIDs. The MB lookup
  * needed to populate a missing entry happens *off* the hot path
@@ -19,9 +18,6 @@ import { getArtist } from "@/lib/clients/musicbrainz";
  * hash-fallback color; subsequent renders (after the backfill
  * lands) pick up the genre-based color.
  *
- * Falls through to a no-op when Upstash isn't configured (local
- * dev without REST creds) — the genre map is empty in that mode
- * and callers fall back to whatever default color they prefer.
  */
 
 export const ARTIST_GENRE_TTL_SECONDS = 90 * 24 * 60 * 60;
@@ -49,14 +45,7 @@ const UNKNOWN_GENRE_SENTINEL = "__none__";
  */
 const BACKFILL_MAX_PER_CALL = 3;
 
-const redis = (() => {
-  const url =
-    process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
-  const token =
-    process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
-  if (!url || !token) return null;
-  return new Redis({ url, token });
-})();
+const redis = createJsonKv("artist-genres.json");
 
 function key(mbid: string): string {
   return `artist-genre:${mbid.toLowerCase()}`;
@@ -73,10 +62,10 @@ export async function getArtistTopGenres(
   mbids: string[],
 ): Promise<Map<string, string>> {
   const out = new Map<string, string>();
-  if (!redis || mbids.length === 0) return out;
+  if (mbids.length === 0) return out;
   try {
     const keys = mbids.map(key);
-    const values = await redis.mget<(string | null)[]>(...keys);
+    const values = await redis.mget(keys);
     mbids.forEach((mbid, i) => {
       const v = values[i];
       // Sentinel ("__none__") means MB returned no genre data for
@@ -108,10 +97,10 @@ export async function getArtistGenreCachedSet(
   mbids: string[],
 ): Promise<Set<string>> {
   const out = new Set<string>();
-  if (!redis || mbids.length === 0) return out;
+  if (mbids.length === 0) return out;
   try {
     const keys = mbids.map(key);
-    const values = await redis.mget<(string | null)[]>(...keys);
+    const values = await redis.mget(keys);
     mbids.forEach((mbid, i) => {
       if (typeof values[i] === "string") out.add(mbid);
     });
@@ -143,7 +132,7 @@ function pickTopGenreName(
  * Fire-and-forget backfill: walk a list of MBIDs whose top genre
  * isn't yet cached, fetch each from MB (one at a time, serialized
  * through the existing 1-req/sec MB rate-limit queue), pick the
- * top genre, write it to Upstash.
+ * top genre, write it to the JSON cache.
  *
  * Errors per-MBID are swallowed silently — a single bad fetch
  * shouldn't block the rest of the batch. Caller is expected to
@@ -151,7 +140,7 @@ function pickTopGenreName(
  * render returns with hash-fallback colors.
  */
 export async function backfillArtistGenres(mbids: string[]): Promise<void> {
-  if (!redis || mbids.length === 0) return;
+  if (mbids.length === 0) return;
   // Cap the per-call batch so a single fingerprint compute can't
   // monopolise the 1 req/sec MB rate-limit queue. The remaining
   // MBIDs will be picked up on subsequent renders.

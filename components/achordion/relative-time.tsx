@@ -14,6 +14,8 @@
  * hydrated, which is the more accurate value anyway.
  */
 
+import { useLocale } from "next-intl";
+
 interface RelativeTimeProps {
   /** Unix seconds — the moment being described as "ago". */
   value: number;
@@ -29,7 +31,8 @@ export function RelativeTime({
   asTime = false,
   className,
 }: RelativeTimeProps) {
-  const text = relativeTime(value);
+  const locale = useLocale();
+  const text = relativeTime(value, locale);
   if (asTime) {
     return (
       <time
@@ -49,49 +52,30 @@ export function RelativeTime({
 }
 
 /**
- * Format a unix-seconds timestamp as "Xs ago" / "Xm ago" / "Xh ago"
- * / "Xd ago" / a localised date once the gap is older than a week.
+ * Format a unix-seconds timestamp as a short localized relative
+ * string ("5 min ago" / "il y a 5 min"), or a localized date once the
+ * gap is older than a week.
  *
  * Pure function — exported for callers that need the string itself
  * (e.g. inside a tooltip / aria-label) rather than the wrapping
  * component. Most UI should prefer `<RelativeTime>` so the
  * hydration-warning suppression lives in one place.
  */
-export function relativeTime(unixSeconds: number): string {
+export function relativeTime(unixSeconds: number, locale: string): string {
   const now = Math.floor(Date.now() / 1000);
   const diff = now - unixSeconds;
-  if (diff < 60) return "just now";
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  if (diff < 86400 * 7) return `${Math.floor(diff / 86400)}d ago`;
+  const rtf = new Intl.RelativeTimeFormat(locale, {
+    numeric: "auto",
+    style: "short",
+  });
+  if (diff < 60) return rtf.format(0, "second");
+  if (diff < 3600) return rtf.format(-Math.floor(diff / 60), "minute");
+  if (diff < 86400) return rtf.format(-Math.floor(diff / 3600), "hour");
+  if (diff < 86400 * 7) return rtf.format(-Math.floor(diff / 86400), "day");
   const date = new Date(unixSeconds * 1000);
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
-    year: now - unixSeconds > 86400 * 365 ? "numeric" : undefined,
+    year: diff > 86400 * 365 ? "numeric" : undefined,
   });
-}
-
-/**
- * Two-direction relative phrasing — "in Xm" / "Xm ago", used for
- * timestamps that can be in the future (pin expiry, scheduled
- * events) as well as the past. Same SSR-mismatch caveat as
- * `relativeTime`; wrap callers in `<RelativeTime>` or another
- * `suppressHydrationWarning` element when rendering.
- */
-export function relativeFromNow(unixSeconds: number): string {
-  const now = Math.floor(Date.now() / 1000);
-  const diff = unixSeconds - now;
-  const abs = Math.abs(diff);
-  if (abs < 60) return diff < 0 ? "just now" : "in seconds";
-  if (abs < 3600) {
-    const mins = Math.floor(abs / 60);
-    return diff < 0 ? `${mins}m ago` : `in ${mins}m`;
-  }
-  if (abs < 86400) {
-    const hrs = Math.floor(abs / 3600);
-    return diff < 0 ? `${hrs}h ago` : `in ${hrs}h`;
-  }
-  const days = Math.floor(abs / 86400);
-  return diff < 0 ? `${days}d ago` : `in ${days}d`;
 }

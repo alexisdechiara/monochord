@@ -1,21 +1,20 @@
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { assertCleanRoute } from "./_helpers";
 
 /**
- * Static pages — pure SSR, no auth required, no upstream data sources
- * to flake. The expected text is the headline / page title that
- * should always be present in the body once the page renders.
+ * Profile pages + login. The profile pages read the owner's
+ * ListenBrainz data; the expected text is site chrome that renders even
+ * when ListenBrainz is slow, so the smoke checks the route, not the data.
  */
 const STATIC_PAGES: Array<{
   path: string;
   expectedText: string | RegExp;
 }> = [
-  { path: "/", expectedText: /Achordion/i },
-  { path: "/about", expectedText: /People-Powered Music Discovery/i },
-  { path: "/faq", expectedText: /Frequently asked questions/i },
-  { path: "/donate", expectedText: /Support the projects/i },
+  { path: "/", expectedText: /Monochord/i },
+  { path: "/listens", expectedText: /Monochord/i },
+  { path: "/stats", expectedText: /Monochord/i },
+  { path: "/loves", expectedText: /Monochord/i },
   { path: "/login", expectedText: /Sign in/i },
-  { path: "/apps", expectedText: /Featured/i },
 ];
 
 for (const spec of STATIC_PAGES) {
@@ -31,5 +30,19 @@ test("static: 404 page surfaces a 404 status", async ({ page }) => {
   // assertCleanRoute(...) takes the expected status as 404 here.
   await assertCleanRoute(page, "/this-route-does-not-exist", {
     expectedStatus: 404,
+  });
+});
+
+test("static: legacy /user/<name> URLs redirect home", async ({ page }) => {
+  await page.goto("/user/someone/stats");
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test.describe("i18n", () => {
+  test.use({ locale: "fr-FR", extraHTTPHeaders: { "Accept-Language": "fr-FR,fr;q=0.9" } });
+
+  test("a French browser gets the French interface", async ({ page }) => {
+    await assertCleanRoute(page, "/login", { expectedText: /Se connecter/ });
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   });
 });

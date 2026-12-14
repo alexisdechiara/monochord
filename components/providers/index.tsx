@@ -6,7 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
       {/* SessionProvider lets the site header read auth state via the
           `useSession()` client hook instead of the server `auth()`
           call. That keeps the layout's SSR output identical for

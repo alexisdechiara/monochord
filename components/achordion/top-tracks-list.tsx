@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { CoverArt } from "./cover-art";
 import { caaReleaseUrl } from "@/lib/clients/coverart";
-import { parachordPlayTrack } from "@/lib/parachord";
-import { InlineTrackLinks } from "./inline-track-links";
-import { PlayOverNumberCell } from "./parachord-button";
 import { artistHref, recordingHref } from "@/lib/entity-links";
 import { TrackActionsMenuSlot } from "./track-actions-menu-slot";
+import { useFormatter, useTranslations } from "next-intl";
 
 interface TrackEntry {
   track_name: string;
@@ -28,10 +26,12 @@ function coverFor(t: TrackEntry): string | null {
 }
 
 export function TopTracksList({ tracks }: { tracks: TrackEntry[] }) {
+  const tr = useTranslations("Stats");
+  const format = useFormatter();
   if (tracks.length === 0) {
     return (
       <p className="text-muted-foreground py-8 text-center text-sm">
-        No top tracks for this range.
+        {tr("noTopTracks")}
       </p>
     );
   }
@@ -44,14 +44,9 @@ export function TopTracksList({ tracks }: { tracks: TrackEntry[] }) {
             key={`${t.recording_mbid ?? t.track_name}-${i}`}
             className="group flex items-center gap-3 py-3"
           >
-            <PlayOverNumberCell
-              number={i + 1}
-              href={parachordPlayTrack({
-                artist: t.artist_name,
-                title: t.track_name,
-              })}
-              className="w-5"
-            />
+            <span className="text-muted-foreground w-5 shrink-0 text-right text-xs tabular-nums">
+              {i + 1}
+            </span>
             <CoverArt
               src={coverFor(t)}
               alt={t.release_name ?? t.track_name}
@@ -82,11 +77,10 @@ export function TopTracksList({ tracks }: { tracks: TrackEntry[] }) {
                 </Link>
               </p>
             </div>
-            <InlineTrackLinks recordingMbid={t.recording_mbid} />
             {/* Fixed-width count column so the link icon doesn't
                 shift between rows when counts vary in digit length. */}
             <span className="text-muted-foreground shrink-0 tabular-nums text-right text-xs min-w-[7ch]">
-              {t.listen_count.toLocaleString()}
+              {format.number(t.listen_count)}
             </span>
             <TrackActionsMenuSlot
               track={{

@@ -2,7 +2,7 @@ import {
   searchReleaseGroups,
   withLookupDeadline,
 } from "@/lib/clients/musicbrainz";
-import { cachedRedirect, uncachedRedirect } from "@/lib/lookup-redirect";
+import { cachedRedirect, noMatchUrl, uncachedRedirect } from "@/lib/lookup-redirect";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 /**
@@ -12,7 +12,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
  * once on click rather than 50 times at chart-render time, which used
  * to lock the Apple Music charts page for ~50 seconds.
  *
- * Falls back to /search?q=… when nothing matches, so the user always
+ * Falls back to MusicBrainz search when nothing matches, so the user always
  * lands somewhere useful.
  */
 export async function GET(request: Request) {
@@ -20,24 +20,21 @@ export async function GET(request: Request) {
   const artist = url.searchParams.get("artist")?.trim() ?? "";
   const title = url.searchParams.get("title")?.trim() ?? "";
   // Over per-IP budget (a crawler following every lookup link) → skip the
-  // MB search and send them to /search. Fail-open on any Upstash error.
+  // MB search and send them to MusicBrainz search. Fail-open on any limiter error.
   const limit = await checkRateLimit("lookup", request);
   if (!limit.ok) {
     const q = `${artist} ${title}`.trim();
     return uncachedRedirect(
-      new URL(q ? `/search?q=${encodeURIComponent(q)}` : "/search", request.url),
+      noMatchUrl("release_group", q, request.url),
     );
   }
   if (!artist || !title) {
     // RSC prefetch hits these eagerly — empty params shouldn't 400.
-    // Redirect to /search with whatever we have so the user lands
+    // Redirect to MusicBrainz search with whatever we have so the user lands
     // somewhere useful and the logs stay quiet.
     const fallback = title || artist;
     return cachedRedirect(
-      new URL(
-        fallback ? `/search?q=${encodeURIComponent(fallback)}` : "/search",
-        request.url,
-      ),
+      noMatchUrl("release_group", fallback, request.url),
       { matched: false },
     );
   }
@@ -56,7 +53,7 @@ export async function GET(request: Request) {
     /* fall through */
   }
   return cachedRedirect(
-    new URL(`/search?q=${encodeURIComponent(`${artist} ${title}`)}`, request.url),
+    noMatchUrl("release_group", `${artist} ${title}`, request.url),
     { matched: false },
   );
 }

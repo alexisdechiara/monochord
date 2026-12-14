@@ -1,34 +1,25 @@
-import Link from "next/link";
-import { cn } from "@/lib/utils";
-import { WordmarkMark } from "./wordmark-mark";
+"use client";
 
-export function Wordmark({
-  className,
-  href = "/explore",
-}: {
-  className?: string;
-  href?: string;
-}) {
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
+
+/** Text wordmark linking home. */
+export function Wordmark({ className }: { className?: string }) {
+  const t = useTranslations("Header");
   return (
     <Link
-      href={href}
-      // Parachord's browser extension tags <a> elements with
-      // `data-parachord-btn` before React hydrates, producing a
-      // mismatch React 19 refuses to patch up — and on a client-
-      // side nav this can cascade into a blank body. Suppress
-      // hydration on every layout-chrome anchor so extension
-      // mutations don't break navigation.
+      href="/"
+      // Browser extensions sometimes mutate anchors before hydration;
+      // suppress the attribute-mismatch warning on layout chrome.
       suppressHydrationWarning
-      aria-label="Achordion"
+      aria-label={t("home")}
       className={cn(
-        "text-foreground inline-flex items-center gap-1.5",
+        "text-foreground text-base font-semibold tracking-tight",
         className,
       )}
     >
-      <WordmarkMark className="h-5 w-auto" />
-      <span className="text-muted-foreground text-xs font-normal">
-        beta
-      </span>
+      Monochord
     </Link>
   );
 }

@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { useFormatter, useTranslations } from "next-intl";
 
 /**
  * Listens + listeners pair rendered as the right-justified header
@@ -17,26 +18,28 @@ export function EntityHeaderStats({
   totalListens: number | undefined;
   totalListeners: number | undefined;
 }) {
+  const t = useTranslations("Entity");
+  const format = useFormatter();
   if (totalListens === undefined && totalListeners === undefined) return null;
   return (
     <div className="flex items-baseline gap-6 text-right">
       {totalListens !== undefined && (
         <div>
           <p className="text-foreground text-2xl font-semibold tabular-nums">
-            {totalListens.toLocaleString()}
+            {format.number(totalListens)}
           </p>
           <p className="text-muted-foreground text-xs tracking-wide uppercase">
-            listens
+            {t("listens")}
           </p>
         </div>
       )}
       {totalListeners !== undefined && (
         <div>
           <p className="text-foreground text-2xl font-semibold tabular-nums">
-            {totalListeners.toLocaleString()}
+            {format.number(totalListeners)}
           </p>
           <p className="text-muted-foreground text-xs tracking-wide uppercase">
-            listeners
+            {t("listeners")}
           </p>
         </div>
       )}

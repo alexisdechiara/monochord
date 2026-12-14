@@ -1,0 +1,327 @@
+{
+  "Metadata": {
+    "description": "Un tableau de bord ListenBrainz personnel : écoutes récentes, statistiques et coups de cœur.",
+    "profileTitle": "{name} · Monochord",
+    "profileDescription": "Les écoutes ListenBrainz de {name} : ce qui tourne en ce moment, les statistiques et les coups de cœur."
+  },
+  "Header": {
+    "home": "Monochord, accueil",
+    "listenbrainz": "ListenBrainz",
+    "achordion": "Achordion",
+    "externalLink": "{label} (s’ouvre dans un nouvel onglet)",
+    "signIn": "Se connecter",
+    "signedInAs": "Connecté · {name}",
+    "signOut": "Se déconnecter",
+    "toggleTheme": "Changer de thème"
+  },
+  "Footer": {
+    "builtOn": "Construit sur <lb>ListenBrainz</lb> et <mb>MusicBrainz</mb>.",
+    "fork": "Fork d’<link>Achordion</link> (MIT)",
+    "source": "Code source"
+  },
+  "Tabs": {
+    "label": "Sections du profil",
+    "overview": "Vue d’ensemble",
+    "listens": "Écoutes",
+    "stats": "Stats",
+    "loves": "Coups de cœur"
+  },
+  "Profile": {
+    "eyebrow": "Profil ListenBrainz",
+    "nowPlaying": "En écoute",
+    "recentListens": "Écoutes récentes",
+    "seeAllListens": "Voir toutes les écoutes",
+    "thisWeek": "Cette semaine",
+    "listenBrainzDown": "ListenBrainz ne répond pas",
+    "seeAllHistory": "Voir tout l’historique →",
+    "onRepeat": "En boucle cette semaine",
+    "currentlySpinning": "Tourne en boucle en ce moment : <artists></artists>."
+  },
+  "Listens": {
+    "title": "Écoutes",
+    "loadError": "Impossible de charger les écoutes",
+    "retry": "Réessaie dans un instant.",
+    "older": "Écoutes plus anciennes",
+    "empty": "Aucune écoute pour l’instant",
+    "noListensYet": "Pas encore d'écoute."
+  },
+  "Stats": {
+    "topArtists": "Top artistes",
+    "topAlbums": "Top albums",
+    "topTracks": "Top titres",
+    "overTime": "Écoute dans le temps",
+    "heatmap": "Carte des écoutes quotidiennes",
+    "loadArtistsError": "Impossible de charger les artistes",
+    "loadAlbumsError": "Impossible de charger les albums",
+    "loadTracksError": "Impossible de charger les titres",
+    "range": {
+      "label": "Période",
+      "this_week": "Cette semaine",
+      "this_month": "Ce mois-ci",
+      "this_year": "Cette année",
+      "week": "Semaine dernière",
+      "month": "Mois dernier",
+      "year": "Année dernière",
+      "all_time": "Depuis toujours"
+    },
+    "noActivity": "Aucune écoute sur cette période.",
+    "listensUnit": "{count, plural, one {écoute} other {écoutes}}",
+    "peak": "pic :",
+    "bucketTitle": "{range} : {count, plural, one {# écoute} other {# écoutes}}",
+    "noTopArtists": "Aucun artiste sur cette période.",
+    "noTopTracks": "Aucun titre sur cette période.",
+    "noTopAlbums": "Aucun album sur cette période.",
+    "listensCount": "{count, plural, one {# écoute} other {# écoutes}}",
+    "noDailyActivity": "Aucune activité sur cette période.",
+    "heatmapCell": "{day} {hour} h · {count, plural, one {# écoute} other {# écoutes}}",
+    "heatmapLegend": "{count, plural, one {écoute} other {écoutes}} · plus foncé = plus d'écoutes"
+  },
+  "Loves": {
+    "title": "Coups de cœur",
+    "subtitle": "Les titres aimés par {name} sur ListenBrainz.",
+    "count": "{count, plural, one {# coup de cœur} other {# coups de cœur}} · du plus récent au plus ancien",
+    "emptyTitle": "Aucun coup de cœur pour l’instant",
+    "emptyDescription": "Les titres aimés sur ListenBrainz apparaissent ici."
+  },
+  "Entity": {
+    "track": "Titre",
+    "tracks": "Titres",
+    "alsoAppearsOn": "Apparaît aussi sur",
+    "otherLinks": "Autres liens",
+    "popularTracks": "Titres populaires",
+    "discography": "Discographie",
+    "discographyType": "Type de sortie",
+    "all": "Tout",
+    "albumsEps": "Albums + EP",
+    "albums": "Albums",
+    "eps": "EP",
+    "singles": "Singles",
+    "noTracklistTitle": "Pas de liste de titres",
+    "noTracklistDescription": "MusicBrainz n’a pas d’édition dont on peut afficher les titres.",
+    "onMonochord": "{title} sur Monochord.",
+    "byOnMonochord": "{title}, de {artist}, sur Monochord.",
+    "listens": "Écoutes",
+    "listeners": "Auditeurs",
+    "openInMonochord": "Ouvrir dans Monochord →",
+    "trackCount": "{count, plural, one {# titre} other {# titres}}",
+    "discographyError": "Impossible de charger la discographie : MusicBrainz n'a pas répondu à temps.",
+    "retry": "Réessayer",
+    "photoByFanart": "Photo : fanart.tv",
+    "artist": "Artiste",
+    "similarArtists": "Les fans aiment aussi",
+    "detailsOnMonochord": "{details} · sur Monochord",
+    "artistType": {
+      "Person": "Artiste",
+      "Group": "Groupe",
+      "Orchestra": "Orchestre",
+      "Choir": "Chœur",
+      "Character": "Personnage",
+      "Other": "Artiste"
+    },
+    "formed": "Formation",
+    "born": "Naissance",
+    "disbanded": "Séparation",
+    "died": "Décès",
+    "yes": "Oui",
+    "from": "Origine",
+    "bornIn": "Lieu de naissance",
+    "alsoKnownAs": "Aussi connu sous le nom",
+    "members": "Membres",
+    "memberOf": "Membre de",
+    "release": "Édition",
+    "album": "Album",
+    "backTo": "← Retour à {title}",
+    "releaseType": {
+      "Album": "Album",
+      "Single": "Single",
+      "EP": "EP",
+      "Broadcast": "Diffusion",
+      "Other": "Autre",
+      "Compilation": "Compilation",
+      "Soundtrack": "Bande originale",
+      "Live": "Live",
+      "Remix": "Remix",
+      "Mixtape/Street": "Mixtape",
+      "DJ-mix": "Mix DJ",
+      "Demo": "Démo"
+    },
+    "tracklist": "Liste des titres",
+    "noReleases": "Aucune sortie enregistrée sur MusicBrainz.",
+    "noTracklistShort": "Pas de liste de titres.",
+    "disc": "Disque",
+    "bucket": {
+      "Album": "Albums",
+      "EP": "EP",
+      "Single": "Singles",
+      "Broadcast": "Diffusions",
+      "Other": "Autres",
+      "Compilation": "Compilations",
+      "Live": "Live",
+      "Soundtrack": "Bandes originales",
+      "Remix": "Remixes",
+      "Studio": "Albums + EP"
+    }
+  },
+  "Actions": {
+    "menu": "Actions sur le titre",
+    "love": "J’aime",
+    "unlove": "Je n’aime plus",
+    "loved": "Ajouté aux coups de cœur",
+    "unloved": "Retiré des coups de cœur",
+    "undo": "Annuler",
+    "delete": "Supprimer cette écoute",
+    "deleteConfirmTitle": "Supprimer cette écoute ?",
+    "deleteConfirmBody": "Elle sera retirée de ton historique ListenBrainz. C’est définitif.",
+    "deleted": "Écoute supprimée",
+    "cancel": "Annuler",
+    "confirm": "Supprimer",
+    "error": "Une erreur est survenue. Réessaie.",
+    "menuFor": "Actions pour {track}",
+    "deleteItem": "Supprimer l'écoute…",
+    "noMbid": "Pas d'identifiant MusicBrainz pour ce titre.",
+    "errors": {
+      "signedOut": "Connecte-toi pour faire ça.",
+      "noToken": "Le token ListenBrainz n'est pas configuré sur le serveur.",
+      "failed": "ListenBrainz n'a pas accepté la modification. Réessaie."
+    }
+  },
+  "Login": {
+    "title": "Se connecter",
+    "metaDescription": "Connexion avec un compte MusicBrainz.",
+    "intro": "Connecte-toi avec le compte MusicBrainz propriétaire de ce tableau de bord. Les visiteurs n’ont pas besoin de se connecter pour consulter.",
+    "continue": "Continuer avec MusicBrainz",
+    "retry": "Réessayer avec MusicBrainz",
+    "back": "← Retour à l’accueil",
+    "deniedTitle": "Connexion non autorisée",
+    "deniedBody": "La connexion a été annulée, ou l’accès n’a pas été accordé sur MusicBrainz. Réessaie et accepte l’accès.",
+    "expiredTitle": "Ce lien de connexion a expiré",
+    "expiredBody": "Le lien de connexion a expiré ou a déjà servi. Recommence ci-dessous.",
+    "failedTitle": "Connexion impossible",
+    "failedBody": "MusicBrainz n’a pas pu être joint pour terminer la connexion. C’est souvent passager. Réessaie dans un instant."
+  },
+  "Common": {
+    "loading": "Chargement…",
+    "error": "Une erreur est survenue",
+    "retry": "Réessayer",
+    "notFound": "Page introuvable",
+    "backHome": "Retour à l’accueil",
+    "close": "Fermer",
+    "breadcrumb": "Fil d'Ariane"
+  },
+  "Errors": {
+    "rateLimited": "ListenBrainz limite nos requêtes en ce moment. Patiente une minute et réessaie.",
+    "unavailable": "ListenBrainz ne répond pas pour l’instant. Réessaie bientôt.",
+    "unreachable": "Impossible de joindre ListenBrainz. Réessaie dans un instant.",
+    "pageEyebrow": "Un problème est survenu",
+    "pageRateLimitedEyebrow": "Doucement",
+    "pageTitle": "Impossible de charger cette page.",
+    "pageRateLimitedTitle": "{service} limite nos requêtes.",
+    "pageBody": "En général, un service de données musicales limite nos requêtes ou est brièvement injoignable. Réessaie dans un instant.",
+    "pageRateLimitedBody": "{service} limite le nombre d'appels par client. Réessaie dans quelques secondes ; une fois la page en cache, les visites suivantes ne sont plus concernées.",
+    "retry": "Réessayer",
+    "retrying": "Nouvel essai…",
+    "backHome": "Retour à l'accueil",
+    "reference": "Référence de l'erreur :"
+  },
+  "Archetypes": {
+    "sameThingOnRepeat": {
+      "label": "Toujours les mêmes",
+      "why": "Une poignée de titres favoris dominent l’historique : les mêmes chansons, encore et encore."
+    },
+    "broadListener": {
+      "label": "Éclectique",
+      "why": "Les écoutes se répartissent sur des centaines de titres, aucun ne domine."
+    },
+    "nightOwl": {
+      "label": "Oiseau de nuit",
+      "why": "Écoute surtout vers {hour}, un pic en pleine nuit."
+    },
+    "morningListener": {
+      "label": "Lève-tôt",
+      "why": "Écoute surtout vers {hour}, un pic tôt le matin."
+    },
+    "discoverer": {
+      "label": "Défricheur",
+      "why": "{newCount} des {total} artistes les plus écoutés ce mois-ci n’étaient pas dans le top 100 de tous les temps : beaucoup de nouveautés."
+    },
+    "habitualListener": {
+      "label": "Fidèle",
+      "why": "Ce mois-ci, presque uniquement des favoris de toujours : de l’écoute réconfort plutôt que de la découverte."
+    }
+  },
+  "Milestones": {
+    "totalPlays": {
+      "label": "{compact} écoutes",
+      "why": "{full} écoutes enregistrées sur ListenBrainz, depuis toujours."
+    },
+    "distinctArtists": {
+      "label": "{compact} artistes",
+      "why": "{full} artistes différents dans l’historique d’écoute."
+    },
+    "streak": {
+      "label": "Série de {count} jours",
+      "why": "{count, plural, one {# jour} other {# jours consécutifs}} avec au moins une écoute."
+    },
+    "listeningSince": {
+      "label": "À l’écoute depuis {year}",
+      "why": "Première écoute enregistrée sur ListenBrainz en {year} : {years, plural, one {# an} other {# ans}} d’historique."
+    }
+  },
+  "Fingerprint": {
+    "title": "Empreinte d'écoute",
+    "help": "Chaque part correspond à l'un des 24 artistes les plus écoutés. Plus elle est haute, plus il y a d'écoutes. Survole pour voir l'artiste ; clique pour ouvrir sa page.",
+    "helpLabel": "Qu'est-ce que l'empreinte d'écoute ?",
+    "chartLabel": "Empreinte d'écoute avec {count, plural, one {# artiste} other {# artistes}}",
+    "wedgeLabel": "{artist} · {count, plural, one {# écoute} other {# écoutes}}",
+    "plays": "{count, plural, one {# écoute} other {# écoutes}}",
+    "tapHint": "Touche une part pour voir l'artiste"
+  },
+  "Weekly": {
+    "topArtists": "Top artistes",
+    "topAlbums": "Top albums",
+    "topTracks": "Top titres",
+    "seeAll": "tout →",
+    "noListensThisWeek": "Aucune écoute ces sept derniers jours."
+  },
+  "Embed": {
+    "button": "Intégrer",
+    "title": {
+      "track": "Intégrer ce titre",
+      "album": "Intégrer cet album"
+    },
+    "fallbackTitle": {
+      "track": "Titre sur Monochord",
+      "album": "Album sur Monochord"
+    },
+    "description": "Colle ce code dans n'importe quelle page pour afficher le widget. Aucun compte ni clé d'API nécessaire.",
+    "background": "Fond",
+    "theme": {
+      "light": "Clair",
+      "dark": "Sombre"
+    },
+    "copy": "Copier le code",
+    "copied": "Copié",
+    "preview": "Voir le widget →"
+  },
+  "Og": {
+    "profileEyebrow": "Profil ListenBrainz",
+    "currentlyInto": "En ce moment",
+    "artist": "Artiste",
+    "track": "Titre",
+    "album": "Album",
+    "releaseType": {
+      "Album": "Album",
+      "Single": "Single",
+      "EP": "EP",
+      "Broadcast": "Diffusion",
+      "Other": "Autre",
+      "Compilation": "Compilation",
+      "Soundtrack": "Bande originale",
+      "Live": "Live",
+      "Remix": "Remix",
+      "Mixtape/Street": "Mixtape",
+      "DJ-mix": "Mix DJ",
+      "Demo": "Démo"
+    }
+  }
+}
