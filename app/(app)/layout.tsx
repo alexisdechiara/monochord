@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { currentViewer } from "@/lib/owner";
-import { isOwnerName } from "@/lib/owner-name";
+import { isOwnerName, ownerUsername } from "@/lib/owner-name";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { LovedTracksProvider } from "@/components/achordion/loved-tracks-provider";
@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   const body = (
     <>
-      <SiteHeader />
+      <SiteHeader owner={ownerUsername()} />
       <main>{children}</main>
       <SiteFooter />
     </>

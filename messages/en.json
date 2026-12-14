@@ -7,17 +7,19 @@
   "Header": {
     "home": "Monochord, home",
     "listenbrainz": "ListenBrainz",
-    "achordion": "Achordion",
     "externalLink": "{label} (opens in a new tab)",
     "signIn": "Sign in",
     "signedInAs": "Signed in · {name}",
     "signOut": "Sign out",
-    "toggleTheme": "Toggle theme"
+    "toggleTheme": "Toggle theme",
+    "viewOnAchordion": "View on Achordion"
   },
   "Footer": {
     "builtOn": "Built on <lb>ListenBrainz</lb> and <mb>MusicBrainz</mb>.",
     "fork": "Fork of <link>Achordion</link> (MIT)",
-    "source": "Source code"
+    "source": "Source code",
+    "madeBy": "Made with <heart></heart> by <link>Alexis De Chiara</link>",
+    "love": "love"
   },
   "Tabs": {
     "label": "Profile sections",
