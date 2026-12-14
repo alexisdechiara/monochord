@@ -1,0 +1,16 @@
+.git
+.github
+node_modules
+.next
+.env*
+!.env.example
+npm-debug.log*
+playwright-report
+test-results
+tests
+_drafts
+docs
+*.md
+!README.md
+Dockerfile
+.dockerignore
