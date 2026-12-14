@@ -1,5 +1,6 @@
 import { checkRateLimit } from "@/lib/rate-limit";
 import { cachedLookup, nameKey } from "@/lib/lookup-cache";
+import { getAlbumCoverFromFanart } from "@/lib/clients/fanart";
 import { getAlbumArtwork, getTrackArtwork } from "@/lib/clients/album-art";
 
 /**
@@ -47,12 +48,22 @@ export async function GET(request: Request) {
 
   // getAlbumArtwork / getTrackArtwork are already fail-soft (null on any
   // error), so no try/catch needed — a miss is a cacheable null.
+  // Release-group MBID, when the caller has one: lets fanart.tv (with
+  // FANART_API_KEY) answer before the streaming catalogs.
+  const mbidRaw = url.searchParams.get("mbid")?.trim() ?? "";
+  const mbid = /^[0-9a-f-]{36}$/i.test(mbidRaw) ? mbidRaw.toLowerCase() : "";
+
+  const fanartKey = process.env.FANART_API_KEY ? "f" : "-";
   const key = album
-    ? `album:${nameKey(artist)}|${nameKey(album)}`
+    ? `album:${nameKey(artist)}|${nameKey(album)}|${mbid}|${fanartKey}`
     : `track:${nameKey(artist)}|${nameKey(track)}`;
-  const cover = await cachedLookup("covers.json", key, () =>
-    album ? getAlbumArtwork(artist, album) : getTrackArtwork(artist, track),
-  );
+  const cover = await cachedLookup("covers.json", key, async () => {
+    if (album) {
+      const fa = mbid ? await getAlbumCoverFromFanart(mbid) : null;
+      return fa ?? (await getAlbumArtwork(artist, album));
+    }
+    return getTrackArtwork(artist, track);
+  });
 
   return Response.json(
     { url: cover },

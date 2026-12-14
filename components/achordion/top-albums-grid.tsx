@@ -70,6 +70,7 @@ export function TopAlbumsGrid({ albums }: { albums: AlbumEntry[] }) {
                   rounded="md"
                   fallbackArtist={rg.artist_name}
                   fallbackAlbum={rg.release_group_name}
+                  fallbackMbid={rg.release_group_mbid}
                 />
               </Link>
               <span

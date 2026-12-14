@@ -27,6 +27,7 @@ export function TopAlbumsBars({ albums }: { albums: AlbumTop[] }) {
             size={40}
             fallbackArtist={a.artist_name}
             fallbackAlbum={a.release_group_name}
+            fallbackMbid={a.release_group_mbid}
           />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">

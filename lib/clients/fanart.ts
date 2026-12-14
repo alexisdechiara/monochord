@@ -111,3 +111,49 @@ export async function getArtistImageFromFanart(
 export function fanartArtistUrl(mbid: string): string {
   return `https://fanart.tv/artist/${encodeURIComponent(mbid)}`;
 }
+
+const FanartAlbumSchema = z
+  .object({
+    albums: z
+      .record(
+        z.string(),
+        z
+          .object({ albumcover: z.array(ImageItemSchema).optional() })
+          .passthrough(),
+      )
+      .optional(),
+  })
+  .passthrough();
+
+/**
+ * Album cover from fanart.tv for a MusicBrainz release-group MBID
+ * (`/v3/music/albums/{MBID}`). Fallback after Cover Art Archive, before the
+ * streaming catalogs. Null without `FANART_API_KEY`, on a miss or on error,
+ * so a key added later is picked up without any other change.
+ */
+export async function getAlbumCoverFromFanart(
+  releaseGroupMbid: string,
+): Promise<string | null> {
+  const apiKey = process.env.FANART_API_KEY;
+  if (!apiKey || !releaseGroupMbid) return null;
+  try {
+    const url = `${ENDPOINT}/albums/${encodeURIComponent(releaseGroupMbid)}?api_key=${encodeURIComponent(apiKey)}`;
+    const res = await fetchWithTimeout(url, {
+      headers: { Accept: "application/json" },
+      next: {
+        revalidate: 60 * 60 * 6,
+        tags: [`fanart-album:${releaseGroupMbid}`],
+      },
+    });
+    if (!res.ok) return null;
+    const data = FanartAlbumSchema.parse(await res.json());
+    const album =
+      data.albums?.[releaseGroupMbid] ?? Object.values(data.albums ?? {})[0];
+    const cover = (album?.albumcover ?? []).find(
+      (c) => typeof c.url === "string" && c.url.length > 0,
+    );
+    return cover?.url ?? null;
+  } catch {
+    return null;
+  }
+}
