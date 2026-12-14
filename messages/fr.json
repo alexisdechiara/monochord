@@ -146,7 +146,17 @@
     "subtitle": "Les titres aimés par {name} sur ListenBrainz.",
     "count": "{count, plural, one {# coup de cœur} other {# coups de cœur}} · du plus récent au plus ancien",
     "emptyTitle": "Aucun coup de cœur pour l’instant",
-    "emptyDescription": "Les titres aimés sur ListenBrainz apparaissent ici."
+    "emptyDescription": "Les titres aimés sur ListenBrainz apparaissent ici.",
+    "subtitleOrder": "Les titres aimés sur ListenBrainz, du plus récent au plus ancien.",
+    "viewLabel": "Affichage",
+    "viewRecent": "Récents",
+    "viewArtist": "Par artiste",
+    "shownOf": "{shown} sur {total}",
+    "loadMore": "Charger plus",
+    "capped": "Les {count} coups de cœur les plus récents sont regroupés ici.",
+    "topArtists": "Artistes les plus aimés",
+    "topArtistsOf": "Sur les {count, plural, one {# coup de cœur} other {# coups de cœur}}",
+    "artistShare": "{count, plural, one {# titre} other {# titres}} · {pct}"
   },
   "Entity": {
     "track": "Titre",

@@ -49,7 +49,29 @@ export async function loadLoves(
   count = 50,
 ): Promise<{ feedback: FeedbackItem[]; tracks: LovedTrack[]; total: number }> {
   const { feedback, total } = await getUserFeedbackPage(name, { score: 1, count });
-  if (feedback.length === 0) return { feedback, tracks: [], total };
+  return { feedback, tracks: await enrichLoves(feedback), total };
+}
+
+/** ListenBrainz serves loves 100 at a time: walk the pages up to `max`. */
+export async function loadAllLoves(
+  name: string,
+  max = 500,
+): Promise<{ tracks: LovedTrack[]; total: number }> {
+  const PAGE = 100;
+  const first = await getUserFeedbackPage(name, { score: 1, count: PAGE });
+  const feedback = [...first.feedback];
+  const want = Math.min(first.total, max);
+  const offsets: number[] = [];
+  for (let o = PAGE; o < want; o += PAGE) offsets.push(o);
+  const pages = await Promise.all(
+    offsets.map((offset) => getUserFeedbackPage(name, { score: 1, count: PAGE, offset })),
+  );
+  for (const p of pages) feedback.push(...p.feedback);
+  return { tracks: await enrichLoves(feedback.slice(0, want)), total: first.total };
+}
+
+async function enrichLoves(feedback: FeedbackItem[]): Promise<LovedTrack[]> {
+  if (feedback.length === 0) return [];
 
   // Loves before LB's MB-mapping work only carry recording_msid (no
   // mbid) — those won't enrich. Filter to MBID-bearing entries before
@@ -105,6 +127,6 @@ export async function loadLoves(
       },
     ];
   });
-  return { feedback, tracks, total };
+  return tracks;
 }
 

@@ -146,7 +146,17 @@
     "subtitle": "Tracks {name} loved on ListenBrainz.",
     "count": "{count, plural, one {# loved track} other {# loved tracks}} · most recent first",
     "emptyTitle": "No loved tracks yet",
-    "emptyDescription": "Tracks loved on ListenBrainz show up here."
+    "emptyDescription": "Tracks loved on ListenBrainz show up here.",
+    "subtitleOrder": "Tracks loved on ListenBrainz, newest first.",
+    "viewLabel": "View",
+    "viewRecent": "Recent",
+    "viewArtist": "By artist",
+    "shownOf": "{shown} of {total}",
+    "loadMore": "Load more",
+    "capped": "The {count} most recent loves are grouped here.",
+    "topArtists": "Most loved artists",
+    "topArtistsOf": "Out of {count, plural, one {# loved track} other {# loved tracks}}",
+    "artistShare": "{count, plural, one {# track} other {# tracks}} · {pct}"
   },
   "Entity": {
     "track": "Track",
