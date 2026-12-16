@@ -557,5 +557,38 @@
     "none": "Nothing playing",
     "playback": "Playback",
     "unavailable": "Unavailable right now"
+  },
+  "ArtistMine": {
+    "title": "You and {artist}",
+    "subtitle": "{owner}’s listens, from the full history",
+    "never": "{owner} hasn’t listened to {artist} yet.",
+    "listens": "Listens",
+    "rank": "Rank among your artists",
+    "rankValue": "#{rank, number}",
+    "share": "Share of your listens",
+    "since": "First listen",
+    "last": "last <time></time>",
+    "monthsTitle": "Over 12 months",
+    "monthsSummary": "Listens per month over 12 months: {values}.",
+    "tracksTitle": "Your favourite tracks",
+    "plays": "{count, plural, one {# listen} other {# listens}}",
+    "worldTitle": "And worldwide",
+    "worldRank": "You are its #{rank, number} listener on ListenBrainz.",
+    "worldShare": "Your listens are {share} of its listens on ListenBrainz.",
+    "favouriteRank": "Your favourite track, “{track}”, is its #{rank, number} most played track worldwide.",
+    "favouriteOutside": "Your favourite track, “{track}”, isn’t among its {size, number} most played tracks worldwide."
+  },
+  "Search": {
+    "label": "Search for an artist",
+    "placeholder": "Search for an artist…",
+    "open": "Search for an artist",
+    "clear": "Clear search",
+    "mine": "Your artists",
+    "catalog": "On MusicBrainz",
+    "plays": "{count, plural, one {# listen} other {# listens}}",
+    "none": "No artist found.",
+    "loading": "Searching…",
+    "catalogError": "MusicBrainz isn’t answering: only your artists are listed.",
+    "count": "{count, plural, =0 {No results} one {# result} other {# results}}"
   }
 }

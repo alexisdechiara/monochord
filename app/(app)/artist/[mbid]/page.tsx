@@ -41,6 +41,7 @@ import {
 import { FilterPills } from "@/components/achordion/filter-pills";
 import type { ArtistExternalLink } from "@/lib/clients/musicbrainz";
 import { SimilarArtists } from "@/components/achordion/similar-artists";
+import { ArtistOwnerStats } from "@/components/achordion/artist-owner-stats";
 import { TopTracksList } from "@/components/achordion/top-tracks-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTranslations } from "next-intl/server";
@@ -265,6 +266,11 @@ async function ArtistBody({
               <ExternalLinks links={socialWithMb} />
             </div>
           )}
+
+          {/* The owner's listening of this artist, then the world's. */}
+          <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
+            <ArtistOwnerStats mbid={mbid} name={artist.name} />
+          </Suspense>
 
           {/* No wrapping <section> here: TopTracksSection renders its own
               when it has tracks and returns null when it doesn't, so an

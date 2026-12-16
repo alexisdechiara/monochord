@@ -557,5 +557,38 @@
     "none": "Rien en écoute",
     "playback": "Lecture",
     "unavailable": "Indisponible pour le moment"
+  },
+  "ArtistMine": {
+    "title": "Toi et {artist}",
+    "subtitle": "Les écoutes de {owner}, depuis l’historique complet",
+    "never": "{owner} n’a encore jamais écouté {artist}.",
+    "listens": "Écoutes",
+    "rank": "Place parmi tes artistes",
+    "rankValue": "n° {rank, number}",
+    "share": "Part de tes écoutes",
+    "since": "Première écoute",
+    "last": "dernière <time></time>",
+    "monthsTitle": "Sur 12 mois",
+    "monthsSummary": "Écoutes par mois sur 12 mois : {values}.",
+    "tracksTitle": "Tes titres préférés",
+    "plays": "{count, plural, one {# écoute} other {# écoutes}}",
+    "worldTitle": "Et dans le monde",
+    "worldRank": "Tu es n° {rank, number} de ses auditeurs sur ListenBrainz.",
+    "worldShare": "Tes écoutes représentent {share} de ses écoutes sur ListenBrainz.",
+    "favouriteRank": "Ton titre préféré, « {track} », est n° {rank, number} de ses titres les plus écoutés au monde.",
+    "favouriteOutside": "Ton titre préféré, « {track} », n’est pas dans ses {size, number} titres les plus écoutés au monde."
+  },
+  "Search": {
+    "label": "Rechercher un artiste",
+    "placeholder": "Rechercher un artiste…",
+    "open": "Rechercher un artiste",
+    "clear": "Effacer la recherche",
+    "mine": "Tes artistes",
+    "catalog": "Sur MusicBrainz",
+    "plays": "{count, plural, one {# écoute} other {# écoutes}}",
+    "none": "Aucun artiste trouvé.",
+    "loading": "Recherche…",
+    "catalogError": "MusicBrainz ne répond pas : seuls tes artistes sont listés.",
+    "count": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}"
   }
 }
