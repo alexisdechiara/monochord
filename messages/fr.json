@@ -12,7 +12,8 @@
     "signedInAs": "Connecté · {name}",
     "signOut": "Se déconnecter",
     "toggleTheme": "Changer de thème",
-    "viewOnAchordion": "Voir sur Achordion"
+    "viewOnAchordion": "Voir sur Achordion",
+    "elsewhere": "Ce profil ailleurs"
   },
   "Footer": {
     "builtOn": "Construit sur <lb>ListenBrainz</lb> et <mb>MusicBrainz</mb>.",
@@ -31,7 +32,10 @@
   "Profile": {
     "eyebrow": "Profil ListenBrainz",
     "listenBrainzDown": "ListenBrainz ne répond pas",
-    "currentlySpinning": "Tourne en boucle en ce moment : <artists></artists>."
+    "currentlySpinning": "Tourne en boucle en ce moment : <artists></artists>.",
+    "eyebrowSince": "Profil ListenBrainz · écoute depuis {date}",
+    "discovery": "Découverte du mois · <artist></artist>",
+    "discoveryWhy": "Entendu pour la première fois ce mois-ci, {count, plural, one {# écoute} other {# écoutes}} depuis."
   },
   "Listens": {
     "title": "Écoutes",
@@ -354,15 +358,6 @@
       "why": "Première écoute enregistrée sur ListenBrainz en {year} : {years, plural, one {# an} other {# ans}} d’historique."
     }
   },
-  "Fingerprint": {
-    "title": "Empreinte d'écoute",
-    "help": "Chaque part correspond à l'un des 24 artistes les plus écoutés. Plus elle est haute, plus il y a d'écoutes. Survole pour voir l'artiste ; clique pour ouvrir sa page.",
-    "helpLabel": "Qu'est-ce que l'empreinte d'écoute ?",
-    "chartLabel": "Empreinte d'écoute avec {count, plural, one {# artiste} other {# artistes}}",
-    "wedgeLabel": "{artist} · {count, plural, one {# écoute} other {# écoutes}}",
-    "plays": "{count, plural, one {# écoute} other {# écoutes}}",
-    "tapHint": "Touche une part pour voir l'artiste"
-  },
   "Embed": {
     "button": "Intégrer",
     "title": {
@@ -538,5 +533,12 @@
       "title": "Il manque OWNER_USERNAME",
       "body": "La connexion MetaBrainz est configurée (<code>AUTH_MUSICBRAINZ_ID</code> et <code>AUTH_MUSICBRAINZ_SECRET</code>), mais MusicBrainz ne peut pas dire qui a créé l’application. Ajoute ton nom d’utilisateur dans la variable d’environnement <code>OWNER_USERNAME</code>, redémarre le conteneur, et seul ce compte pourra terminer l’installation."
     }
+  },
+  "NowPlaying": {
+    "live": "En écoute",
+    "last": "Dernière écoute",
+    "none": "Rien en écoute",
+    "playback": "Lecture",
+    "unavailable": "Indisponible pour le moment"
   }
 }

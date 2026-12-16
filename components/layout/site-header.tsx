@@ -1,12 +1,18 @@
 "use client";
 
-import { ArrowUpRight, LogOut } from "lucide-react";
+import { ArrowUpRight, Ellipsis, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { Wordmark } from "./wordmark";
 import { ThemeToggle } from "./theme-toggle";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 
 /**
@@ -22,10 +28,11 @@ export function SiteHeader({ owner }: { owner: string }) {
   const { data: session, status } = useSession();
   const username = session?.user?.mbUsername;
   const showAuthed = status === "authenticated" && !!username;
+  const achordionUrl = `https://achordion.xyz/user/${encodeURIComponent(owner)}`;
 
   return (
     <header className="border-border/60 bg-background/80 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-40 w-full border-b backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
         <Wordmark owner={owner} />
         <nav
           aria-label={t("home")}
@@ -42,7 +49,7 @@ export function SiteHeader({ owner }: { owner: string }) {
             <ArrowUpRight aria-hidden className="size-3.5" />
           </a>
           <a
-            href={`https://achordion.xyz/user/${encodeURIComponent(owner)}`}
+            href={achordionUrl}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={t("externalLink", { label: t("viewOnAchordion") })}
@@ -52,7 +59,38 @@ export function SiteHeader({ owner }: { owner: string }) {
             <ArrowUpRight aria-hidden className="size-3.5" />
           </a>
         </nav>
-        <div className="ml-auto flex min-w-0 items-center gap-2 md:ml-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2 md:ml-2">
+          {/* Below md the two external links fold into a menu. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t("elsewhere")}
+                  className="pointer-coarse:size-11 md:hidden"
+                >
+                  <Ellipsis className="size-4" aria-hidden />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem
+                className="pointer-coarse:min-h-11"
+                render={<a href="https://listenbrainz.org" target="_blank" rel="noopener noreferrer" />}
+              >
+                {t("listenbrainz")}
+                <ArrowUpRight aria-hidden className="ml-auto" />
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="pointer-coarse:min-h-11"
+                render={<a href={achordionUrl} target="_blank" rel="noopener noreferrer" />}
+              >
+                {t("viewOnAchordion")}
+                <ArrowUpRight aria-hidden className="ml-auto" />
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <ThemeToggle />
           {showAuthed ? (
             <>

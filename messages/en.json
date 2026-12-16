@@ -12,7 +12,8 @@
     "signedInAs": "Signed in · {name}",
     "signOut": "Sign out",
     "toggleTheme": "Toggle theme",
-    "viewOnAchordion": "View on Achordion"
+    "viewOnAchordion": "View on Achordion",
+    "elsewhere": "This profile elsewhere"
   },
   "Footer": {
     "builtOn": "Built on <lb>ListenBrainz</lb> and <mb>MusicBrainz</mb>.",
@@ -31,7 +32,10 @@
   "Profile": {
     "eyebrow": "ListenBrainz profile",
     "listenBrainzDown": "ListenBrainz isn't responding",
-    "currentlySpinning": "Currently spinning <artists></artists>."
+    "currentlySpinning": "Currently spinning <artists></artists>.",
+    "eyebrowSince": "ListenBrainz profile · listening since {date}",
+    "discovery": "Discovery of the month · <artist></artist>",
+    "discoveryWhy": "First heard this month, {count, plural, one {# listen} other {# listens}} since."
   },
   "Listens": {
     "title": "Listens",
@@ -354,15 +358,6 @@
       "why": "First scrobble to ListenBrainz in {year}: {years, plural, one {# year} other {# years}} of history."
     }
   },
-  "Fingerprint": {
-    "title": "Listener fingerprint",
-    "help": "Each wedge is one of the top 24 artists. Taller wedge = more plays. Hover for the artist; click to open their page.",
-    "helpLabel": "What is the listener fingerprint?",
-    "chartLabel": "Listener fingerprint with {count, plural, one {# top artist} other {# top artists}}",
-    "wedgeLabel": "{artist} · {count, plural, one {# play} other {# plays}}",
-    "plays": "{count, plural, one {# play} other {# plays}}",
-    "tapHint": "Tap a wedge to see the artist"
-  },
   "Embed": {
     "button": "Embed",
     "title": {
@@ -538,5 +533,12 @@
       "title": "OWNER_USERNAME is missing",
       "body": "MetaBrainz sign-in is configured (<code>AUTH_MUSICBRAINZ_ID</code> and <code>AUTH_MUSICBRAINZ_SECRET</code>), but MusicBrainz can't tell who created the application. Add your username to the <code>OWNER_USERNAME</code> environment variable, restart the container, and only that account will be able to finish the setup."
     }
+  },
+  "NowPlaying": {
+    "live": "Listening now",
+    "last": "Last listen",
+    "none": "Nothing playing",
+    "playback": "Playback",
+    "unavailable": "Unavailable right now"
   }
 }

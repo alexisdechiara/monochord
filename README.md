@@ -8,7 +8,7 @@ Monochord is a fork of [Achordion](https://github.com/jherskowitz/achordion) by 
 
 ## Features
 
-- **Profile**: now playing, recent listens, weekly top artists / albums / tracks, listener fingerprint, milestones.
+- **Profile**: now playing (a record that spins while you listen), listening-since month, discovery of the month, recent listens, weekly top artists / albums / tracks, milestones.
 - **Listens**: full history, live-updating.
 - **Stats**: top artists, albums and tracks, listening activity and daily heatmap, for any range from this week to all time.
 - **Loves**: the owner's loved tracks.
