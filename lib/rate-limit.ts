@@ -11,7 +11,7 @@
  * caps how fast WE talk to MusicBrainz).
  */
 
-export type RateLimitKind = "cover" | "image" | "page" | "lookup" | "auth";
+export type RateLimitKind = "cover" | "image" | "page" | "lookup" | "auth" | "search";
 
 const LIMITS: Record<RateLimitKind, { limit: number; windowMs: number }> = {
   // Cover and photo lookups are cached on disk (lib/lookup-cache.ts), so
@@ -26,6 +26,9 @@ const LIMITS: Record<RateLimitKind, { limit: number; windowMs: number }> = {
   // Token sign-in and setup: each attempt asks ListenBrainz to check a
   // token, so guessing is slow and can't flood ListenBrainz.
   auth: { limit: 10, windowMs: 60_000 },
+  // Header search: typing fires a request per pause (debounced), and
+  // each one may run a MusicBrainz search.
+  search: { limit: 60, windowMs: 60_000 },
 };
 
 const SWEEP_EVERY_MS = 5 * 60_000;

@@ -16,6 +16,7 @@ import { displayTimeZone } from "@/lib/display-timezone";
 import { artistHref } from "@/lib/entity-links";
 import { IconTooltip } from "@/components/ui/icon-tooltip";
 import { SectionTabs, type SectionTab } from "./section-tabs";
+import { PageShareButton } from "./share-button";
 
 // The header blocks on one upstream call (playing-now). Bound it well
 // under the entity-page deadline so a slow ListenBrainz moment
@@ -139,7 +140,7 @@ export async function UserPageHeader({ name }: { name: string }) {
             className="sm:ml-auto sm:self-center"
           />
         </div>
-        <SectionTabs tabs={tabs} ariaLabel={t("Tabs.label")} />
+        <SectionTabs tabs={tabs} ariaLabel={t("Tabs.label")} trailing={<PageShareButton />} />
       </div>
     </header>
   );
