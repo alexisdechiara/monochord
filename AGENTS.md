@@ -12,7 +12,7 @@ Companion to [`README.md`](./README.md). Monochord is a **single-owner ListenBra
 
 Stack: Next.js 16 (App Router) + TypeScript, Tailwind CSS v4, shadcn/ui (Base UI), Auth.js v5 (MusicBrainz OAuth), next-intl, Zod, React Query, Recharts. **Heed the warning at the top**: read `node_modules/next/dist/docs/` before reaching for an API.
 
-What was removed from Achordion and must not come back without the owner asking: multi-user surfaces (feed, follows, search, community, similar users), playlists and radio, Parachord deep links, Bluesky, CritiqueBrainz, Odesli / track-links cache, external charts, feature flags, announcements, Upstash, Vercel Analytics. `/user/*` redirects to `/`.
+What was removed from Achordion and must not come back without the owner asking: multi-user surfaces (feed, follows, user search, community, similar users), playlists and radio, Parachord deep links, Bluesky, CritiqueBrainz, Odesli / track-links cache, external charts, feature flags, announcements, Upstash, Vercel Analytics. `/user/*` redirects to `/`.
 
 ---
 
@@ -38,15 +38,18 @@ What was removed from Achordion and must not come back without the owner asking:
 - The server-side ListenBrainz token (`LISTENBRAINZ_TOKEN`) is read only through `getLbTokenForRequest()` (`lib/lb-token.ts`), which returns it only when `isOwner()` (rule in `lib/lb-token-policy.ts`, unit-tested). It is never sent to the client, put in a cookie or logged. ListenBrainz reads are always anonymous.
 - Only the owner can sign in: the Auth.js `signIn` callback sends any other MusicBrainz account to `/login?error=NotOwner`. The session exposes `user.isOwner` for client islands.
 - Visitors get no write buttons: owner controls are client islands gated on `session.user.isOwner`, and the server render has no session, so the HTML never contains them.
-- `/api/user/[name]/*` only serve `OWNER_USERNAME` (404 for anyone else).
+- `/api/user/[name]/*` only serve `OWNER_USERNAME` (404 for anyone else). Their ListenBrainz reads are memoized a few seconds in memory (`lib/short-memo.ts`): every visitor polls the same data. Upstream error details go to the log, never to the client.
+- A static unit test (`lib/server-actions.test.ts`) fails when an exported server action under `app/(app)` doesn't start with `requireOwner()` / `ownerToken()`.
 
 ### Storage: no database
 
-- Persistent caches are JSON files under `DATA_DIR` (`lib/json-kv.ts`), with an in-memory fallback. Rate limiting is in-memory per instance (`lib/rate-limit.ts`) and fails open.
-- The owner's **full listening history** is cached in `DATA_DIR/listens-<owner>.json` (`lib/listen-history.ts`, pure rules in `lib/listen-history-core.ts`). The first sync walks the whole history backwards with `max_ts` (1,000 listens per call, one call per second, resumable); afterwards the newest listens are topped up every `HISTORY_SYNC_INTERVAL_MINUTES` (timer started in `instrumentation.ts`) and after every owner action. `getListenHistory()` never waits for ListenBrainz: it returns what's on disk plus a status (`empty` / `building` / `ready`); show it with `<HistoryStatusNote>`.
+- Persistent caches are JSON files under `DATA_DIR` (`lib/json-kv.ts`, at most 20,000 entries per file, expired ones dropped from memory too), with an in-memory fallback. Rate limiting is in-memory per instance (`lib/rate-limit.ts`), keyed on the IP from `TRUST_PROXY_HEADER` (rightmost `X-Forwarded-For` by default), and fails open.
+- Entity URLs whose id isn't an MBID (`/artist/foo`) get a 404 from `proxy.ts` (`isMalformedEntityPath`) before any MusicBrainz call.
+- The owner's **full listening history** is cached in `DATA_DIR/listens-<owner>.json` (`lib/listen-history.ts`, pure rules in `lib/listen-history-core.ts`). The first sync walks the whole history backwards with `max_ts` (1,000 listens per call, one call per second, resumable); afterwards the newest listens are topped up every `HISTORY_SYNC_INTERVAL_MINUTES` (timer started in `instrumentation.ts`) and after every owner action. A deleted listen leaves a tombstone in the file for 48 h, so a top-up that still returns it (ListenBrainz deletes in a scheduled batch) or a sync running at the same time can't bring it back. Once a week the cached count is compared with ListenBrainz's; if ListenBrainz has more (listens imported later with old dates), the whole history is walked again. `getListenHistory()` never waits for ListenBrainz: it returns what's on disk plus a status (`empty` / `building` / `ready`); show it with `<HistoryStatusNote>`.
 - **Artist photos and covers** (`/api/artist-image`, `/api/album-cover`) are cached on the volume through `cachedLookup` (`lib/lookup-cache.ts`: 30 days for a hit, 1 day for a miss), because Next's data cache is wiped on each deploy. Artist photos fall back Wikidata → fanart.tv (optional `FANART_API_KEY`) → Deezer (keyless, exact name match only). **One photo per artist everywhere**: `resolveArtistImage()` caches by MBID (`v3:mbid:<mbid>`, one 330 px Wikimedia width) and the artist page, its share card and `/api/artist-image` all go through it, so a photo found on the artist page shows in every avatar. A hit is also stored under the artist's name for MBID-less rows. A miss caused by a failed MusicBrainz call is not cached. Covers: Cover Art Archive first (`<CoverArt src>`), then `/api/album-cover`: fanart.tv album cover when the caller passes `fallbackMbid` (release group) and the key is set, then iTunes → Deezer. The cache key records whether the key was set, so adding it later re-resolves covers.
 - **ListenBrainz statistics** go through `lib/lb-stats.ts`, which returns a `StatResult` (`lib/stat-result.ts`): `ok` (with `lastUpdated`), `pending` (204 or no rows: ListenBrainz hasn't computed it yet), `none` (nothing for the period) or `error`. Render it with `<StatState result={…}>{(data) => …}</StatState>`, which shows "Stats computed X ago", the "still computing" state or an error with a retry button. Never render a stats chart that can be silently empty.
 - The overview's numbers (12-month KPIs, calendar, months, hours, tops) are computed from the history by `overviewStats()` (`lib/overview-stats.ts`, pure, tested), bucketed in `displayTimeZone()` (`DISPLAY_TIMEZONE`, default Europe/Paris). "12 months" = the current month and the 11 before it.
+- **Artist search** (header, `components/layout/artist-search.tsx`) calls `/api/search/artists` (rate kind `search`, 60/min): the owner's own artists from the history first (`lib/artist-search.ts`, accent-folded, word-start matches first), then one MusicBrainz `searchArtists` call with a 5 s deadline (fails soft with `catalogError`). The artist page shows the owner's numbers for that artist (`<ArtistOwnerStats>`, pure maths in `lib/artist-owner-stats.ts`): listens, rank, share, 12 months, top tracks, and a comparison with ListenBrainz's worldwide listeners. Listens without MBIDs match by exact artist name.
 - Every artist colour comes from `artistColor({ mbid, name })` (`lib/artist-color.ts`): a stable hash onto a fixed palette, never the rank. Artist bars and avatar fallbacks (coloured tile + initial) use it; album and track bars stay monochrome (`bg-chart-1`).
 - Monochord runs as a single Docker container behind a reverse proxy. There is no edge cache or firewall in front of it; `proxy.ts` blocks scraper user agents and rate-limits page renders.
 
@@ -285,61 +288,9 @@ The smoke suite at `tests/e2e/` catches the gross-regression case (own-origin fa
 
 ---
 
-## Reading the MB OAuth access token from a server route
+## Sign-in
 
-Tag voting (and any future MB-write endpoint — collections, ratings) needs the user's MB OAuth access token, stored on Auth.js's session JWT as `mbAccessToken`. Two non-obvious things to know before adding more endpoints like this.
-
-### 1. Don't use `getToken()` from `next-auth/jwt`
-
-In our Auth.js v5 beta (`next-auth@^5.0.0-beta.31`), `getToken({ req, secret })` returns `null` for HTTPS requests even when the cookie is valid and `auth()` decodes it just fine. Its default cookie name + salt don't match what Auth.js v5's encoder writes. The result is a silent auth failure that looks identical to "user isn't signed in" or "scope is missing" from the client side.
-
-**Use `decode()` directly instead**, with explicit cookie name and matching salt:
-
-```ts
-import { decode } from "next-auth/jwt";
-
-async function readMbAccessToken(request: NextRequest): Promise<string | null> {
-  const secureCookie =
-    request.url.startsWith("https://") ||
-    request.headers.get("x-forwarded-proto") === "https";
-  const cookieName = secureCookie
-    ? "__Secure-authjs.session-token"
-    : "authjs.session-token";
-  const cookie = request.cookies.get(cookieName)?.value;
-  if (!cookie || !process.env.AUTH_SECRET) return null;
-  try {
-    const token = await decode({
-      token: cookie,
-      secret: process.env.AUTH_SECRET,
-      salt: cookieName,
-    });
-    return typeof token?.mbAccessToken === "string" ? token.mbAccessToken : null;
-  } catch {
-    return null;
-  }
-}
-```
-
-Salt MUST equal the cookie name — that's what Auth.js v5 uses when encoding. The `try/catch` covers expired or rotated-secret tokens (rare, but a `null` return is friendlier than an unhandled throw).
-
-Reference implementation: `app/api/musicbrainz/[entity]/[mbid]/tags/route.ts` (`readJwtMbAuth`). The `/api/auth/mb-debug` route keeps a side-by-side `getToken` vs `decode` comparison as a canary — if a future Auth.js upgrade fixes the `getToken` defaults, that endpoint will show `viaGetToken.hasMbAccessToken: true` and we can simplify the code.
-
-### 2. MB OAuth: scope widening requires `approval_prompt=force`
-
-MB's OAuth2 server is older Google-style, not OIDC. To force the consent screen for users whose original grant predates a scope we've since added (e.g. users who signed in before we asked for `tag`), the authorize URL needs `approval_prompt=force` — *not* the OIDC-spec `prompt=consent`, which MB silently ignores. Pass it via the `authorizationParams` (third) argument to `signIn()`:
-
-```ts
-await signOut({ redirect: false });
-void signIn("musicbrainz", { callbackUrl }, { approval_prompt: "force" });
-```
-
-Without it, MB silently re-issues the cached `profile`-only grant on every re-auth attempt, causing a vote-401 → re-auth → vote-401 loop. `signOut + signIn` (rather than `signIn` alone) is also needed — Auth.js's same-provider sign-in shortcuts the OAuth handshake when an active session exists.
-
-Reference: `triggerReAuth` in `components/achordion/tag-chips.tsx`. MB's full param list: https://musicbrainz.org/doc/Development/OAuth2
-
-### 3. MB creates a new grant per scope set — old grants linger
-
-When you widen a scope at MB, MB doesn't migrate the existing grant — it creates a parallel one. Users will see duplicate rows for the app on https://musicbrainz.org/account/applications, one per scope set. The most recent token issued is the one in effect; the others are orphaned and can be revoked without signing the user out. Worth knowing if support questions surface — the duplication is MB's design, not a bug on our side.
+The MusicBrainz OAuth app asks for the `profile` scope only: Monochord makes no MusicBrainz write, so it keeps no MusicBrainz access token. Without `AUTH_MUSICBRAINZ_*`, the owner signs in by pasting their ListenBrainz token (`auth.ts`, credentials provider `listenbrainz`). The header's sign-in button goes to `/login`, which shows whichever of the two this instance has.
 
 ---
 
@@ -453,6 +404,8 @@ When adding a new entity page, copy the pattern from `app/(app)/recording/[mbid]
 
 ## Dynamic Open Graph / Twitter cards
 
+**Profile pages and share cards** don't use file-based `opengraph-image`: a file-based image would beat the per-card image set in metadata. Their PNGs come from route handlers, `/og/<page>.png` (`overview`, `listens`, `stats`, `loves`) and `/og/card/<card>.png?period=`, both rendered by `profileOgImage()` (`lib/og-profile.tsx`, numbers from the history via `lib/share-data.ts`, never throws). Each profile page sets them through `profileMetadata(page, searchParams)` (`lib/profile-metadata.ts`): a shared link with a valid `?card=` gets that card's image. The root layout points at `/og/overview.png`.
+
 Every entity route ships a colocated `opengraph-image.tsx` next to its `page.tsx` — `app/(app)/artist/[mbid]/opengraph-image.tsx`, `…/release-group/[mbid]/…`, `…/recording/[mbid]/…`, `…/playlist/[mbid]/…`, `…/user/[name]/…`. Next renders these into PNGs via `next/og`'s `ImageResponse` and auto-injects them into the page's `<meta property="og:image">` tag at build/render time.
 
 **Edge-sandbox constraints** apply to every file:
@@ -477,7 +430,7 @@ return {
 
 **Link-preview crawler allowlist** is symbiotic across two files:
 - `app/robots.ts` has an explicit `allow: /` rule listing every preview UA (facebookexternalhit, Facebot, Twitterbot, LinkedInBot, Slackbot, Discordbot, Bluesky Cardyb, Mastodon, WhatsApp, TelegramBot, Pinterest, redditbot). These overrides win over the wildcard `disallow: /recording/` etc. because robots.txt rule-matching is most-specific-UA-wins.
-- `proxy.ts` mirrors the same set in an `ALLOWLIST_UA` regex that short-circuits at the top of the proxy, ahead of the ASN block + rate limit. Meta's Sharing Debugger sometimes routes through datacenter IPs that overlap our `BLOCKED_ASNS` set; the short-circuit ensures we never accidentally 403 a known preview crawler.
+- `proxy.ts` mirrors the same set in an `ALLOWLIST_UA` regex that short-circuits at the top of the proxy, ahead of the scraper user-agent block and the rate limit, so a known preview crawler is never refused.
 
 When adding a new entity route that should be shareable, check **both** files have the UA list intact and add the new `opengraph-image.tsx` + `generateMetadata` openGraph block alongside the page.
 
@@ -488,21 +441,28 @@ When adding a new entity route that should be shareable, check **both** files ha
 Iframe-friendly widgets at `/embed/track/<mbid>` (180px) and `/embed/album/<mbid>` (260px). Designed for third-party pages — no site nav, no auth, identical HTML for every visitor so the response is safe to edge-cache.
 
 - **CSP exception** at `/embed/:path*` in `next.config.ts` swaps `frame-ancestors 'self'` for `frame-ancestors *`. Other security headers still apply.
-- **Both widgets server-await `resolveTrackLinks`** rather than using the client-island pattern. Iframe context favors no-JS rendering; the cache + Odesli path produces a fast SSR cycle on warm cache hits.
+- **Both widgets render on the server** with no client island: iframe context favors no-JS rendering.
 - **Native `title=` tooltips** on favicons (not the popover `<IconTooltip>`) because popover tooltips clip at the iframe boundary. CSS-only label spans positioned `bottom-full` are the alternative pattern when we want richer copy (album embed uses this above the favicons; track embed uses native title).
-- **Album embed has a `<details>` accordion** with the full tracklist, each row carrying its own `<InlineTrackLinks>` click-to-expand pill. Pure HTML, no JS hydration cost.
-- **Title / album links use `target="_top"`** so clicking from inside an iframe breaks out to `https://achordion.xyz/<entity>/<mbid>` rather than navigating inside the iframe.
+- **Album embed has a `<details>` accordion** with the full tracklist. Pure HTML, no JS hydration cost.
+- **Title / album links use `target="_top"`** so clicking from inside an iframe breaks out to `<SITE_URL>/<entity>/<mbid>` rather than navigating inside the iframe.
 
 `<EmbedShareButton entity="track|album" mbid={...} />` is the in-app affordance that shows the copy-ready iframe snippet (see `components/achordion/embed-share-button.tsx`). Lives in the `afterTitle` row on entity pages alongside the streaming favicons.
 
 ---
+
+### Share button and card embeds
+
+`lib/share.ts` (pure, tested) owns every share id and URL: `SHARE_PAGES`, `SHARE_CARDS` (which cards exist and whether they take a period), `SHARE_PERIODS` (`30d`, `90d`, `1y` = current month + 11 before, `all`), embed themes (`light` / `dark` / `auto`) and sizes, and the builders `shareLink`, `embedSrc`, `ogImagePath`, `iframeCode`. Add a shareable card there first.
+
+- `<PageShareButton>` sits at the end of the profile tabs; `<CardShareButton card name>` goes in an `<OverviewCard share>` slot. Both open one dialog (`components/achordion/share-button.tsx`; bottom sheet on mobile): copy link, native share, download image, and, for cards, the embed code with a live preview.
+- `/embed/card/<card>?period=&theme=` is a server-rendered, no-JS widget built from the cached history only. Links use `target="_top"` and absolute `siteUrl()` URLs. It is `noindex`.
 
 ## File map (where things live)
 
 - `app/(app)/(profil)/` — owner profile: overview (`/`), `/listens`, `/stats`, `/loves`.
 - `app/(app)/{artist,release-group,recording,release}/` — read-only catalog pages.
 - `app/{artist,recording,release-group}/lookup/route.ts` — click-time name → MBID resolvers (MusicBrainz search as the no-match fallback).
-- `app/embed/` — iframe widgets. `app/api/` — cover / image lookups, entity listener counts, the owner's now-playing and recent listens.
+- `app/embed/` — iframe widgets (`/embed/card/*` for profile cards). `app/og/` — profile share images. `app/api/` — cover / image lookups, entity listener counts, the owner's now-playing and recent listens.
 - `lib/clients/` — MusicBrainz, ListenBrainz, Cover Art Archive, Wikidata, Wikipedia, fanart.tv clients.
 - `lib/i18n/`, `i18n/request.ts`, `messages/` — languages.
 - `lib/entity-links.ts` — **the** way to render a name as a link.

@@ -6,10 +6,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ListenerBioRow } from "./listener-bio-row";
 import { ListenerArchetypeChips } from "./listener-archetype-chips";
 import { ListenerMilestones } from "./listener-milestones";
-import { ListenerFingerprint } from "./listener-fingerprint";
-import { LiveOnAirIndicator } from "./live-on-air-indicator";
-import { getTranslations } from "next-intl/server";
+import { NowPlayingDisc, type LastListen } from "./now-playing-disc";
+import { getFormatter, getTranslations } from "next-intl/server";
+import Link from "next/link";
+import { getListenHistory } from "@/lib/listen-history";
+import { profileFacts } from "@/lib/profile-facts";
+import { nowSeconds } from "@/lib/listen-aggregate";
+import { displayTimeZone } from "@/lib/display-timezone";
+import { artistHref } from "@/lib/entity-links";
+import { IconTooltip } from "@/components/ui/icon-tooltip";
 import { SectionTabs, type SectionTab } from "./section-tabs";
+import { PageShareButton } from "./share-button";
 
 // The header blocks on one upstream call (playing-now). Bound it well
 // under the entity-page deadline so a slow ListenBrainz moment
@@ -25,11 +32,40 @@ export const PROFILE_TABS = [
 ] as const;
 
 /**
- * Profile header shared by every page: avatar, name, template-written
- * listener portrait, chips, live "now playing" line and the tabs.
+ * Profile header shared by every page: avatar, "listening since"
+ * eyebrow, name, template-written listener portrait, chips (archetypes,
+ * discovery of the month, milestones), the now-playing record and the
+ * tabs. The since month, the discovery and the last listen come from
+ * the cached history on disk (no upstream call).
  */
 export async function UserPageHeader({ name }: { name: string }) {
-  const t = await getTranslations();
+  const [t, format, history] = await Promise.all([
+    getTranslations(),
+    getFormatter(),
+    getListenHistory().catch(() => null),
+  ]);
+  const listens = history?.listens ?? [];
+  const facts = profileFacts(listens, nowSeconds(), displayTimeZone(), history?.status.complete ?? false);
+  const newest = listens[0];
+  const lastListen: LastListen | null = newest
+    ? {
+        ts: newest.ts,
+        track: newest.track,
+        artist: newest.artist,
+        recordingMbid: newest.recordingMbid,
+        artistMbid: newest.artistMbids[0] ?? null,
+      }
+    : null;
+  const eyebrow = facts.since
+    ? t("Profile.eyebrowSince", {
+        date: format.dateTime(new Date(Date.UTC(facts.since.year, facts.since.month - 1, 15)), {
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        }),
+      })
+    : t("Profile.eyebrow");
+  const discovery = facts.discovery;
   const tabs: SectionTab[] = PROFILE_TABS.map((tab) => ({
     href: tab.href,
     label: t(`Tabs.${tab.key}`),
@@ -42,48 +78,69 @@ export async function UserPageHeader({ name }: { name: string }) {
   return (
     <header className="border-border/60 border-b">
       <div className="mx-auto max-w-7xl px-4 pt-10 pb-0 sm:px-6">
-        <div className="relative flex flex-col items-start gap-4 pb-6 sm:flex-row sm:items-start sm:gap-6">
+        <div className="relative flex flex-col items-start gap-4 pb-6 sm:flex-row sm:flex-wrap sm:items-start sm:gap-6">
           <UserAvatar
             username={name}
             className="size-16 sm:mt-5 sm:size-20"
             fallbackClassName="text-xl"
           />
-          <div className="min-w-0 flex-1">
-            <p className="text-muted-foreground text-xs tracking-wide uppercase">
-              {t("Profile.eyebrow")}
-            </p>
+          <div className="w-full min-w-0 sm:w-auto sm:flex-[1_1_420px]">
+            <p className="text-muted-foreground text-xs tracking-wide uppercase">{eyebrow}</p>
             <h1 className="truncate text-3xl font-semibold tracking-tight sm:text-4xl">
               {name}
             </h1>
-            <LiveOnAirIndicator
-              username={name}
-              initialListen={initialPlaying}
-              size="default"
-              className="mt-2"
-            />
             <Suspense fallback={null}>
               <ListenerBioRow name={name} />
             </Suspense>
-            {/* Archetype + milestone chips wrap together as one strip.
-                Each child renders bare `<li>` elements. */}
+            {/* Archetype, discovery and milestone chips wrap together as
+                one strip. Each child renders bare `<li>` elements. */}
             <ul className="mt-2 flex flex-wrap gap-1.5">
               <Suspense fallback={null}>
                 <ListenerArchetypeChips name={name} />
               </Suspense>
+              {discovery && (
+                <li className="inline-flex">
+                  <IconTooltip
+                    side="top"
+                    align="center"
+                    label={
+                      <span className="block max-w-[260px] text-left text-[11px] leading-4 whitespace-normal normal-case tracking-normal">
+                        {t("Profile.discoveryWhy", { count: discovery.count })}
+                      </span>
+                    }
+                    className="bg-primary/15 text-primary h-6 max-w-[260px] items-center rounded-full px-2.5 text-[11px] font-medium"
+                  >
+                    <span className="truncate">
+                      {t.rich("Profile.discovery", {
+                        artist: () => (
+                          <Link
+                            href={artistHref({ mbid: discovery.mbid, name: discovery.name })}
+                            prefetch={false}
+                            className="underline-offset-2 hover:underline"
+                          >
+                            {discovery.name}
+                          </Link>
+                        ),
+                      })}
+                    </span>
+                  </IconTooltip>
+                </li>
+              )}
               <Suspense fallback={null}>
-                <ListenerMilestones name={name} />
+                {/* "Listening since" is already in the eyebrow when the
+                    history knows the first month. */}
+                <ListenerMilestones name={name} omit={facts.since ? ["listeningSince"] : []} />
               </Suspense>
             </ul>
           </div>
-          {/* Fingerprint glyph: hidden on mobile, where its footprint
-              crowds the name + chips stack. */}
-          <div className="ml-auto hidden shrink-0 self-center sm:flex">
-            <Suspense fallback={null}>
-              <ListenerFingerprint name={name} size="lg" />
-            </Suspense>
-          </div>
+          <NowPlayingDisc
+            username={name}
+            initialListen={initialPlaying}
+            lastListen={lastListen}
+            className="sm:ml-auto sm:self-center"
+          />
         </div>
-        <SectionTabs tabs={tabs} ariaLabel={t("Tabs.label")} />
+        <SectionTabs tabs={tabs} ariaLabel={t("Tabs.label")} trailing={<PageShareButton />} />
       </div>
     </header>
   );
@@ -92,7 +149,7 @@ export async function UserPageHeader({ name }: { name: string }) {
 /**
  * Header placeholder shown by the layout's <Suspense> while
  * UserPageHeader resolves. Mirrors the real header's shape (avatar +
- * name block + chip row + fingerprint slot + tabs) so the page doesn't
+ * name block + chip row + now-playing card + tabs) so the page doesn't
  * shift when the real header streams in, and — crucially — so the tab
  * content below can render immediately instead of waiting on the
  * header's upstream calls.
@@ -113,9 +170,7 @@ export function UserPageHeaderSkeleton() {
               ))}
             </div>
           </div>
-          <div className="ml-auto hidden shrink-0 self-center sm:block">
-            <Skeleton className="size-32 rounded-full" />
-          </div>
+          <Skeleton className="h-20 w-full rounded-xl sm:ml-auto sm:w-80 sm:self-center" />
         </div>
         <div className="flex gap-4 pb-3">
           {Array.from({ length: 4 }).map((_, i) => (

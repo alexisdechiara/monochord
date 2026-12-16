@@ -17,6 +17,7 @@ import { TopTracksList } from "@/components/achordion/top-tracks-list";
 import { ListeningActivityChart } from "@/components/achordion/listening-activity-chart";
 import { DailyHeatmap } from "@/components/achordion/daily-heatmap";
 import { Skeleton } from "@/components/ui/skeleton";
+import { profileMetadata } from "@/lib/profile-metadata";
 import { ownerUsername } from "@/lib/owner-name";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getListenHistory } from "@/lib/listen-history";
@@ -32,6 +33,11 @@ import { FadingList, OriginsSection, RaceSection } from "@/components/achordion/
 
 interface PageParams {
   searchParams: Promise<{ range?: string }>;
+}
+
+export async function generateMetadata() {
+  const t = await getTranslations("Tabs");
+  return profileMetadata("stats", {}, t("stats"));
 }
 
 function parseRange(value: string | undefined): StatRange {

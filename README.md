@@ -8,7 +8,7 @@ Monochord is a fork of [Achordion](https://github.com/jherskowitz/achordion) by 
 
 ## Features
 
-- **Profile**: now playing, recent listens, weekly top artists / albums / tracks, listener fingerprint, milestones.
+- **Profile**: now playing (a record that spins while you listen), listening-since month, discovery of the month, recent listens, weekly top artists / albums / tracks, milestones.
 - **Listens**: full history, live-updating.
 - **Stats**: top artists, albums and tracks, listening activity and daily heatmap, for any range from this week to all time.
 - **Loves**: the owner's loved tracks.
@@ -67,11 +67,12 @@ Environment variables are optional and always win over what the wizard saved; [`
 | `DISPLAY_TIMEZONE` | Time zone for dates and listening hours (default `Europe/Paris`) |
 | `DATA_DIR` | Directory for the settings, JSON caches and the listening-history file (mount a volume here) |
 | `HISTORY_SYNC_INTERVAL_MINUTES` | Minutes between background refreshes of the cached listening history (default 10, `0` disables the timer) |
-| `FANART_API_KEY` | fanart.tv key, artist photo and cover fallback |
+| `FANART_API_KEY` | fanart.tv key, artist photo and album cover fallback (Wikidata, then fanart.tv, then Deezer for photos; Cover Art Archive, then fanart.tv, iTunes, Deezer for covers) |
+| `TRUST_PROXY_HEADER` | Header carrying the visitor's IP for rate limiting: `x-forwarded-for` (default), `x-real-ip` or `none` |
 
 ## Deploy
 
-Monochord is meant to run as a single Docker container behind a reverse proxy (Dokploy, Traefik, Nginx…), with a volume mounted at `DATA_DIR`. Docker instructions will be added with the deployment setup.
+Monochord runs as a single Docker container behind a reverse proxy (Dokploy, Traefik, Caddy, nginx…), with a volume mounted at `DATA_DIR`. See [`docs/self-hosting.md`](./docs/self-hosting.md).
 
 ## Adding a language
 

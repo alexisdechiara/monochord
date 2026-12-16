@@ -2,11 +2,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  afterRecount,
+  applyBackfillPage,
   backfillCursor,
+  recountDue,
+  RECOUNT_EVERY_MS,
   emptyHistory,
   isStale,
   listenKey,
   mergeListens,
+  mergeTombstones,
+  TOMBSTONE_TTL_MS,
+  withoutDeleted,
   parseHistoryFile,
   removeListen,
   toStoredListen,
@@ -125,4 +132,53 @@ test("parseSyncInterval defaults to 10 and accepts 0 to disable", async () => {
   assert.equal(parseSyncInterval("-3"), 10);
   assert.equal(parseSyncInterval("0"), 0);
   assert.equal(parseSyncInterval("30"), 30);
+});
+
+test("a deleted listen stays out when a top-up returns it again (M1)", () => {
+  const now = 1_000_000_000_000;
+  const deleted = mergeTombstones([{ ts: 2, msid: "m2", at: now }], undefined, now);
+  // ListenBrainz hasn't run its deletion batch yet: the page still has it.
+  const merged = mergeListens([l(3), l(1)], [l(3), l(2), l(1)]);
+  assert.deepEqual(
+    withoutDeleted(merged, deleted).map((x) => x.ts),
+    [3, 1],
+  );
+});
+
+test("mergeTombstones unions both sides and drops expired ones", () => {
+  const now = 1_000_000_000_000;
+  const old = { ts: 1, msid: "m1", at: now - TOMBSTONE_TTL_MS - 1 };
+  const a = { ts: 2, msid: "m2", at: now - 10 };
+  const b = { ts: 3, msid: "m3", at: now };
+  const out = mergeTombstones([old, a], [a, b], now);
+  assert.deepEqual(out.map((t) => t.ts).sort(), [2, 3]);
+});
+
+test("parseHistoryFile keeps valid tombstones only", () => {
+  const raw = JSON.stringify({
+    version: 1,
+    user: "u",
+    listens: [],
+    complete: true,
+    syncedAt: null,
+    deleted: [{ ts: 1, msid: "x", at: 5 }, { ts: "bad" }, null],
+  });
+  assert.deepEqual(parseHistoryFile(raw, "u").deleted, [{ ts: 1, msid: "x", at: 5 }]);
+});
+
+test("weekly recount starts a re-walk only when ListenBrainz has more (B3)", () => {
+  const now = 2_000_000_000_000;
+  const file = { ...emptyHistory("u"), listens: [l(3), l(2)], complete: true };
+  assert.equal(recountDue(file, now), true);
+  const same = afterRecount(file, 2, now);
+  assert.equal(same.rewalkFrom, null);
+  assert.equal(recountDue(same, now + RECOUNT_EVERY_MS - 1), false);
+  assert.equal(afterRecount(file, null, now), file);
+  const more = afterRecount(file, 5, now);
+  assert.equal(backfillCursor(more), Math.floor(now / 1000) + 1);
+  // The re-walk moves its own cursor and stays "complete" for readers.
+  const step = applyBackfillPage(more, [l(10), l(1)]);
+  assert.deepEqual([step.complete, step.rewalkFrom, step.listens.length], [true, 1, 4]);
+  const done = applyBackfillPage(step, []);
+  assert.equal(backfillCursor(done), null);
 });

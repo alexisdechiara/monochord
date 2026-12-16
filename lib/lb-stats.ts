@@ -70,32 +70,6 @@ export function getTopArtistsStat(user: string, range: StatRange, count = 25) {
   }), { isEmpty: (d) => d.artists.length === 0 });
 }
 
-const TopReleases = z.object({
-  payload: z.object({
-    ...meta,
-    total_release_count: z.number().optional(),
-    releases: z.array(
-      z.object({
-        release_name: z.string(),
-        release_mbid: z.string().nullish(),
-        artist_name: z.string(),
-        artist_mbids: z.array(z.string()).nullish(),
-        listen_count: z.number(),
-        caa_id: caa,
-        caa_release_mbid: z.string().nullish(),
-      }),
-    ),
-  }),
-});
-export type TopReleaseStat = z.infer<typeof TopReleases>["payload"];
-
-export function getTopReleasesStat(user: string, range: StatRange, count = 25) {
-  return stat(user, `releases?${q(range, count)}`, TopReleases, (p) => ({
-    data: p.payload,
-    lastUpdated: p.payload.last_updated,
-  }), { isEmpty: (d) => d.releases.length === 0 });
-}
-
 const TopReleaseGroups = z.object({
   payload: z.object({
     ...meta,
@@ -218,21 +192,6 @@ export function getArtistMapStat(user: string, range: StatRange) {
   }));
 }
 
-const EraActivity = z.object({
-  payload: z.object({
-    ...meta,
-    era_activity: z.array(z.object({ year: z.number(), listen_count: z.number() })),
-  }),
-});
-export type EraActivityEntry = z.infer<typeof EraActivity>["payload"]["era_activity"][number];
-
-export function getEraActivityStat(user: string, range: StatRange) {
-  return stat(user, `era-activity?${q(range)}`, EraActivity, (p) => ({
-    data: p.payload.era_activity,
-    lastUpdated: p.payload.last_updated,
-  }));
-}
-
 // genre-activity answers `{ result: [...] }`, with no payload wrapper,
 // range or last_updated.
 const GenreActivity = z.object({
@@ -270,28 +229,4 @@ export function getArtistEvolutionStat(user: string, range: StatRange) {
     data: p.payload.artist_evolution_activity,
     lastUpdated: p.payload.last_updated,
   }));
-}
-
-// ─── Year in Music ──────────────────────────────────────────────────
-
-const YearInMusic = z.object({
-  payload: z.object({
-    user_name: z.string().optional(),
-    year: z.number().optional(),
-    // Large, evolving object (top artists, new releases, playlists…):
-    // pages read the parts they render.
-    data: z.record(z.string(), z.unknown()).nullish(),
-  }),
-});
-export type YearInMusicData = Record<string, unknown>;
-
-/** 404 = no Year in Music for that year → `none`, not an error. */
-export function getYearInMusicStat(user: string, year: number) {
-  return stat<z.infer<typeof YearInMusic>, YearInMusicData>(
-    user,
-    `year-in-music/${year}`,
-    YearInMusic,
-    (p) => ({ data: p.payload.data ?? {}, lastUpdated: null }),
-    { isEmpty: (d) => Object.keys(d).length === 0, notFound: "none" },
-  );
 }

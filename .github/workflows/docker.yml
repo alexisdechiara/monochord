@@ -5,12 +5,18 @@
 # The image is generic (no site URL or owner baked in), so anyone can run
 # ghcr.io/<owner>/monochord on their own server: see docs/self-hosting.md.
 #
+# Runs only after the `checks` workflow (types, lint, unit tests) passed
+# on main, so a broken main is never deployed. The e2e smoke suite is
+# not a gate: it depends on ListenBrainz and MusicBrainz being up.
+#
 # Repository settings used:
 #   secrets.DEPLOY_WEBHOOK_URL     optional, called after a successful push
 name: docker
 
 on:
-  push:
+  workflow_run:
+    workflows: [checks]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -24,9 +30,19 @@ permissions:
 
 jobs:
   image:
+    # Manual runs always build; automatic ones only after green checks
+    # on a push to main (not on a pull request's run).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # workflow_run checks out the default branch's tip otherwise:
+          # build exactly the commit the checks passed on.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: docker/setup-qemu-action@v3
 
@@ -44,7 +60,7 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
-            type=sha
+            type=raw,value=sha-${{ github.event.workflow_run.head_sha || github.sha }}
           labels: |
             org.opencontainers.image.title=Monochord
             org.opencontainers.image.description=Self-hosted ListenBrainz dashboard

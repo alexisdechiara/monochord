@@ -10,6 +10,7 @@ export function OverviewCard({
   title,
   subtitle,
   action,
+  share,
   children,
   className,
 }: {
@@ -17,6 +18,8 @@ export function OverviewCard({
   title: ReactNode;
   subtitle?: ReactNode;
   action?: ReactNode;
+  /** Share button: stays next to the title on every width. */
+  share?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
@@ -30,13 +33,16 @@ export function OverviewCard({
       )}
     >
       <div className="mb-4 flex flex-col items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
-        <div className="min-w-0">
-          <h2 id={`${id}-title`} className="text-[15px] leading-5 font-semibold">
-            {title}
-          </h2>
-          {subtitle && (
-            <p className="text-muted-foreground mt-0.5 text-xs leading-4">{subtitle}</p>
-          )}
+        <div className="flex w-full min-w-0 items-start gap-2 sm:w-auto sm:flex-1">
+          <div className="min-w-0 flex-1">
+            <h2 id={`${id}-title`} className="text-[15px] leading-5 font-semibold">
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="text-muted-foreground mt-0.5 text-xs leading-4">{subtitle}</p>
+            )}
+          </div>
+          {share}
         </div>
         {action}
       </div>

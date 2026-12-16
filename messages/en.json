@@ -12,7 +12,8 @@
     "signedInAs": "Signed in · {name}",
     "signOut": "Sign out",
     "toggleTheme": "Toggle theme",
-    "viewOnAchordion": "View on Achordion"
+    "viewOnAchordion": "View on Achordion",
+    "elsewhere": "This profile elsewhere"
   },
   "Footer": {
     "builtOn": "Built on <lb>ListenBrainz</lb> and <mb>MusicBrainz</mb>.",
@@ -31,7 +32,10 @@
   "Profile": {
     "eyebrow": "ListenBrainz profile",
     "listenBrainzDown": "ListenBrainz isn't responding",
-    "currentlySpinning": "Currently spinning <artists></artists>."
+    "currentlySpinning": "Currently spinning <artists></artists>.",
+    "eyebrowSince": "ListenBrainz profile · listening since {date}",
+    "discovery": "Discovery of the month · <artist></artist>",
+    "discoveryWhy": "First heard this month, {count, plural, one {# listen} other {# listens}} since."
   },
   "Listens": {
     "title": "Listens",
@@ -246,7 +250,7 @@
     "undo": "Undo",
     "delete": "Delete this listen",
     "deleteConfirmTitle": "Delete this listen?",
-    "deleteConfirmBody": "It will be removed from your ListenBrainz history. This can't be undone.",
+    "deleteConfirmBody": "The listen is removed from ListenBrainz; stats update at the next recalculation. You have 8 seconds to undo.",
     "deleted": "Listen deleted",
     "cancel": "Cancel",
     "confirm": "Delete",
@@ -258,8 +262,25 @@
       "signedOut": "Sign in to do that.",
       "noToken": "The ListenBrainz token isn't configured on the server.",
       "failed": "ListenBrainz didn't accept the change. Try again.",
-      "notOwner": "Only the owner of this dashboard can do that."
-    }
+      "notOwner": "Only the owner of this dashboard can do that.",
+      "editPartial": "The corrected version was sent, but the old listen couldn’t be deleted: both exist. Delete the old one from the list."
+    },
+    "loveButton": "Love: {track}",
+    "edit": "Edit",
+    "editTitle": "Correct the listen at {time}",
+    "fieldTrack": "Title",
+    "fieldArtist": "Artist",
+    "fieldAlbum": "Album",
+    "fieldTime": "Time",
+    "timeUnchanged": "{time} · unchanged",
+    "editHelp": "ListenBrainz can’t edit a listen in place: Monochord first sends the corrected version, at the same time, then deletes the old one.",
+    "noMsid": "This listen has no ListenBrainz identifier yet. Reload the page in a moment to edit it.",
+    "save": "Save",
+    "saving": "Sending…",
+    "edited": "Listen corrected",
+    "editFailedTitle": "The correction couldn’t be sent.",
+    "editFailedBody": "Nothing was deleted and your changes are kept.",
+    "retry": "Try again"
   },
   "Login": {
     "title": "Sign in",
@@ -354,15 +375,6 @@
       "why": "First scrobble to ListenBrainz in {year}: {years, plural, one {# year} other {# years}} of history."
     }
   },
-  "Fingerprint": {
-    "title": "Listener fingerprint",
-    "help": "Each wedge is one of the top 24 artists. Taller wedge = more plays. Hover for the artist; click to open their page.",
-    "helpLabel": "What is the listener fingerprint?",
-    "chartLabel": "Listener fingerprint with {count, plural, one {# top artist} other {# top artists}}",
-    "wedgeLabel": "{artist} · {count, plural, one {# play} other {# plays}}",
-    "plays": "{count, plural, one {# play} other {# plays}}",
-    "tapHint": "Tap a wedge to see the artist"
-  },
   "Embed": {
     "button": "Embed",
     "title": {
@@ -381,11 +393,10 @@
     },
     "copy": "Copy code",
     "copied": "Copied",
-    "preview": "Preview the widget →"
+    "preview": "Preview the widget →",
+    "snippet": "Embed code"
   },
   "Og": {
-    "profileEyebrow": "ListenBrainz profile",
-    "currentlyInto": "Currently into",
     "artist": "Artist",
     "track": "Track",
     "album": "Album",
@@ -402,7 +413,11 @@
       "Mixtape/Street": "Mixtape",
       "DJ-mix": "DJ mix",
       "Demo": "Demo"
-    }
+    },
+    "listensIn": "{count, plural, one {listen} other {listens}} · {period}",
+    "top3Artists": "Top 3 artists",
+    "top3Albums": "Top 3 albums",
+    "bestMonth": "Best month: {month}"
   },
   "StatState": {
     "pendingTitle": "ListenBrainz is still computing these stats",
@@ -537,5 +552,96 @@
       "title": "OWNER_USERNAME is missing",
       "body": "MetaBrainz sign-in is configured (<code>AUTH_MUSICBRAINZ_ID</code> and <code>AUTH_MUSICBRAINZ_SECRET</code>), but MusicBrainz can't tell who created the application. Add your username to the <code>OWNER_USERNAME</code> environment variable, restart the container, and only that account will be able to finish the setup."
     }
+  },
+  "NowPlaying": {
+    "live": "Listening now",
+    "last": "Last listen",
+    "none": "Nothing playing",
+    "playback": "Playback",
+    "unavailable": "Unavailable right now"
+  },
+  "ArtistMine": {
+    "title": "You and {artist}",
+    "subtitle": "{owner}’s listens, from the full history",
+    "never": "{owner} hasn’t listened to {artist} yet.",
+    "listens": "Listens",
+    "rank": "Rank among your artists",
+    "rankValue": "#{rank, number}",
+    "share": "Share of your listens",
+    "since": "First listen",
+    "last": "last <time></time>",
+    "monthsTitle": "Over 12 months",
+    "monthsSummary": "Listens per month over 12 months: {values}.",
+    "tracksTitle": "Your favourite tracks",
+    "plays": "{count, plural, one {# listen} other {# listens}}",
+    "worldTitle": "And worldwide",
+    "worldRank": "You are its #{rank, number} listener on ListenBrainz.",
+    "worldShare": "Your listens are {share} of its listens on ListenBrainz.",
+    "favouriteRank": "Your favourite track, “{track}”, is its #{rank, number} most played track worldwide.",
+    "favouriteOutside": "Your favourite track, “{track}”, isn’t among its {size, number} most played tracks worldwide."
+  },
+  "Search": {
+    "label": "Search for an artist",
+    "placeholder": "Search for an artist…",
+    "open": "Search for an artist",
+    "clear": "Clear search",
+    "mine": "Your artists",
+    "catalog": "On MusicBrainz",
+    "plays": "{count, plural, one {# listen} other {# listens}}",
+    "none": "No artist found.",
+    "loading": "Searching…",
+    "catalogError": "MusicBrainz isn’t answering: only your artists are listed.",
+    "count": "{count, plural, =0 {No results} one {# result} other {# results}}"
+  },
+  "Share": {
+    "pageButton": "Share this page",
+    "cardButton": "Share “{name}”",
+    "titleCard": "Share “{name}”",
+    "subCard": "This card alone, without the rest of the page",
+    "titlePage": "Share “{name}”",
+    "subPage": "The whole page, as visitors see it",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "copyFailed": "Couldn’t copy: select the link by hand.",
+    "native": "Share…",
+    "nativeHint": "Opens your device’s share menu",
+    "download": "Download image",
+    "downloadHint": "1200 × 630 PNG, for social networks",
+    "embed": "Embed",
+    "embedHint": "Iframe code for a blog or a website",
+    "publicNote": "These stats are public: anyone can share them, visitors included.",
+    "back": "Back",
+    "preview": "Preview",
+    "theme": "Theme",
+    "themes": {
+      "light": "Light",
+      "dark": "Dark",
+      "auto": "Auto"
+    },
+    "autoHint": "Auto follows the light or dark theme of the visitor’s device.",
+    "period": "Period",
+    "periods": {
+      "30d": "30 days",
+      "90d": "90 days",
+      "1y": "12 months",
+      "all": "All time"
+    },
+    "noPeriod": "This card has no period: it always shows current data.",
+    "size": "Size",
+    "sizes": {
+      "small": "Small",
+      "medium": "Medium",
+      "full": "Full width"
+    },
+    "copyCode": "Copy code",
+    "codeCopied": "Code copied",
+    "code": "Embed code"
+  },
+  "EmbedCard": {
+    "via": "via {name}",
+    "open": "See {name}’s profile on Monochord",
+    "empty": "Nothing to show for this period.",
+    "building": "The listening history is still loading.",
+    "listens": "{count, plural, one {# listen} other {# listens}}"
   }
 }

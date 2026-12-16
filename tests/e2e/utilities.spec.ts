@@ -23,13 +23,21 @@ test("utility: /sitemap.xml lists at least the homepage", async ({ request }) =>
   expect(xml).toMatch(/<loc>https?:\/\/[^<]+<\/loc>/);
 });
 
-test("utility: /opengraph-image is a PNG", async ({ request }) => {
-  // `app/opengraph-image.tsx` is served at this path by Next 16. The
-  // response should be a real image, not a 404 / HTML error page.
-  const r = await request.get("/opengraph-image");
-  expect(r.status()).toBeLessThan(400);
-  const ct = r.headers()["content-type"] ?? "";
-  expect(ct).toMatch(/image\//);
+for (const path of ["/og/overview.png", "/og/stats.png", "/og/card/top-artists.png?period=30d"]) {
+  test(`utility: ${path} is a PNG`, async ({ request }) => {
+    // Preview images are drawn from the cached history only: a real
+    // image even when the history is empty, never a 404 / HTML page.
+    const r = await request.get(path);
+    expect(r.status()).toBeLessThan(400);
+    expect(r.headers()["content-type"] ?? "").toMatch(/image\/png/);
+  });
+}
+
+test("utility: a shared card renders alone for an iframe", async ({ request }) => {
+  const r = await request.get("/embed/card/top-artists?period=all&theme=dark");
+  expect(r.status()).toBe(200);
+  expect(await r.text()).toContain("embed-theme-dark");
+  expect((await request.get("/embed/card/nope")).status()).toBe(404);
 });
 
 test("utility: NextAuth providers endpoint returns JSON", async ({ request }) => {
@@ -40,4 +48,24 @@ test("utility: NextAuth providers endpoint returns JSON", async ({ request }) =>
   // the login button breaks silently. Catch it here.
   expect(typeof json).toBe("object");
   expect(Object.keys(json).length).toBeGreaterThan(0);
+});
+
+test("utility: /api/health answers without calling anything upstream", async ({ request }) => {
+  const r = await request.get("/api/health");
+  expect(r.status()).toBe(200);
+  expect((await r.json()).ok).toBe(true);
+});
+
+test("security: the owner-only API routes refuse any other account", async ({ request }) => {
+  for (const route of ["recent-listens", "playing-now"]) {
+    const r = await request.get(`/api/user/someone-else-entirely/${route}`);
+    expect(r.status(), route).toBe(404);
+  }
+});
+
+test("security: an entity URL with a malformed MBID is a plain 404", async ({ request }) => {
+  for (const path of ["/artist/not-an-mbid", "/release-group/x", "/embed/track/1"]) {
+    const r = await request.get(path);
+    expect(r.status(), path).toBe(404);
+  }
 });

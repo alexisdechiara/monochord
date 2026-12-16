@@ -37,7 +37,32 @@ export interface HistoryFile {
   complete: boolean;
   /** When the newest listens were last fetched (unix ms), or null. */
   syncedAt: number | null;
+  /**
+   * Listens the owner deleted recently. ListenBrainz removes listens in a
+   * scheduled batch, so a top-up can still return one for a while: these
+   * keep it out until ListenBrainz has caught up (absent in older files).
+   */
+  deleted?: Tombstone[];
+  /**
+   * Set while a full re-walk runs: the `max_ts` cursor of its next page.
+   * The re-walk catches listens imported later with old dates (a
+   * Last.fm import, say), which the top-up never sees.
+   */
+  rewalkFrom?: number | null;
+  /** When the cached count was last compared with ListenBrainz's (unix ms). */
+  countCheckedAt?: number | null;
 }
+
+/** A deleted listen, remembered for `TOMBSTONE_TTL_MS`. */
+export interface Tombstone {
+  ts: number;
+  msid: string;
+  /** When it was deleted here (unix ms). */
+  at: number;
+}
+
+/** ListenBrainz usually runs deletions within the hour; keep two days. */
+export const TOMBSTONE_TTL_MS = 48 * 3_600_000;
 
 export const HISTORY_VERSION = 1 as const;
 
@@ -122,11 +147,35 @@ export function removeListen(
   return listens.filter((l) => !(l.ts === target.ts && l.msid === target.msid));
 }
 
+/** Union of two tombstone lists, minus the expired ones. */
+export function mergeTombstones(
+  a: Tombstone[] | undefined,
+  b: Tombstone[] | undefined,
+  now: number,
+): Tombstone[] {
+  const byKey = new Map<string, Tombstone>();
+  for (const t of [...(a ?? []), ...(b ?? [])]) {
+    if (now - t.at >= TOMBSTONE_TTL_MS) continue;
+    const k = `${t.ts}|${t.msid}`;
+    const prev = byKey.get(k);
+    if (!prev || prev.at < t.at) byKey.set(k, t);
+  }
+  return [...byKey.values()];
+}
+
+/** Drop every listen that has a tombstone. */
+export function withoutDeleted(listens: StoredListen[], deleted: Tombstone[]): StoredListen[] {
+  if (deleted.length === 0) return listens;
+  const gone = new Set(deleted.map((t) => `${t.ts}|${t.msid}`));
+  return listens.filter((l) => !(l.msid && gone.has(`${l.ts}|${l.msid}`)));
+}
+
 /**
  * Where the next page of the backwards walk starts: just before the
  * oldest listen we hold (`max_ts` is exclusive on ListenBrainz).
  */
 export function backfillCursor(file: HistoryFile): number | null {
+  if (file.rewalkFrom != null) return file.rewalkFrom;
   if (file.complete) return null;
   const oldest = file.listens.at(-1);
   return oldest ? oldest.ts : Math.floor(Date.now() / 1000) + 1;
@@ -140,6 +189,43 @@ export function topUpReachedCache(page: StoredListen[], newestCachedTs: number |
   if (page.length === 0) return true;
   if (newestCachedTs === null) return true;
   return page[page.length - 1].ts <= newestCachedTs;
+}
+
+/** How often the cached count is compared with ListenBrainz's. */
+export const RECOUNT_EVERY_MS = 7 * 24 * 3_600_000;
+
+/** Whether the weekly count comparison is due (complete history only). */
+export function recountDue(file: HistoryFile, now: number): boolean {
+  if (!file.complete || file.rewalkFrom != null) return false;
+  return file.countCheckedAt == null || now - file.countCheckedAt >= RECOUNT_EVERY_MS;
+}
+
+/**
+ * Start a full re-walk when ListenBrainz holds more listens than the
+ * cache: some arrived with old dates. Fewer is normal for a while
+ * (deletions ListenBrainz hasn't processed yet are already gone here).
+ */
+export function afterRecount(
+  file: HistoryFile,
+  remoteCount: number | null,
+  now: number,
+): HistoryFile {
+  if (remoteCount === null) return file;
+  const rewalk = remoteCount > file.listens.length;
+  return {
+    ...file,
+    countCheckedAt: now,
+    rewalkFrom: rewalk ? Math.floor(now / 1000) + 1 : null,
+  };
+}
+
+/** One page of the backwards walk folded into the file. */
+export function applyBackfillPage(file: HistoryFile, page: StoredListen[]): HistoryFile {
+  if (page.length === 0) return { ...file, complete: true, rewalkFrom: null };
+  const listens = mergeListens(file.listens, page);
+  return file.rewalkFrom != null
+    ? { ...file, listens, rewalkFrom: page[page.length - 1].ts }
+    : { ...file, listens };
 }
 
 export function isStale(syncedAt: number | null, now: number, maxAgeMs: number): boolean {
@@ -164,6 +250,17 @@ export function parseHistoryFile(raw: string, user: string): HistoryFile {
       listens: data.listens,
       complete: data.complete === true,
       syncedAt: typeof data.syncedAt === "number" ? data.syncedAt : null,
+      rewalkFrom: typeof data.rewalkFrom === "number" ? data.rewalkFrom : null,
+      countCheckedAt: typeof data.countCheckedAt === "number" ? data.countCheckedAt : null,
+      deleted: Array.isArray(data.deleted)
+        ? data.deleted.filter(
+            (t): t is Tombstone =>
+              !!t &&
+              typeof t.ts === "number" &&
+              typeof t.msid === "string" &&
+              typeof t.at === "number",
+          )
+        : [],
     };
   } catch {
     return emptyHistory(user);

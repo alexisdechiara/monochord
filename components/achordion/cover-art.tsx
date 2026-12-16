@@ -234,7 +234,8 @@ export function CoverArt({
       <Image
         key={effectiveSrc}
         src={effectiveSrc}
-        alt={alt}
+        // The wrapper already carries role="img" + aria-label.
+        alt=""
         width={size}
         height={size}
         unoptimized

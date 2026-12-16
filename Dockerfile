@@ -35,4 +35,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 USER nextjs
 VOLUME ["/data"]
 EXPOSE 3000
+# /api/health makes no external call, so ListenBrainz or MusicBrainz
+# being down never marks the container unhealthy.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1
 CMD ["node", "server.js"]

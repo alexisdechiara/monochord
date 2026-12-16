@@ -39,32 +39,24 @@ export class MusicBrainzError extends Error {
   }
 }
 
-// In-process token bucket only — 1 req/sec per Vercel instance.
+// In-process queue: 1 request per second to MusicBrainz, which allows
+// no more per client IP. Monochord runs one container, so no shared
+// store is needed.
 //
-// Earlier this also fronted an Upstash-backed sliding-window
-// limiter to share the bucket across instances. Each
-// `blockUntilReady` poll cost ~3-4 Redis ops, and on a busy queue
-// it'd poll repeatedly per blocked call — that path was
-// responsible for the bulk of our Upstash command consumption.
-//
-// Without cross-instance coordination, N concurrent Vercel
-// instances can theoretically blast N req/sec at MB and trip
-// their ~1 req/sec cap. In practice:
-//   - Most requests serve from CDN / Next data cache, never
-//     reaching this code.
-//   - Vercel's serverless model coalesces concurrent invocations
-//     onto few warm instances; cross-instance contention is
-//     short-lived.
-//   - MB has been generous in production logs.
-//
-// If we start seeing MB 429s under load (watch the
-// MusicBrainzError digest "MB_RATE_LIMITED" surface in the
-// in-app error page), opt back into Upstash here.
+// The queue is bounded: past MAX_PENDING waiting calls (two minutes of
+// work), new ones fail at once with a 503 instead of piling up behind a
+// flood and stalling every page for minutes.
+const MAX_PENDING = 120;
 const localQueue = (() => {
   let lastCallAt = 0;
+  let pending = 0;
   let chain: Promise<unknown> = Promise.resolve();
   return async function schedule<T>(fn: () => Promise<T>): Promise<T> {
-    chain = chain.then(async () => {
+    if (pending >= MAX_PENDING) {
+      throw new MusicBrainzError(503, "MusicBrainz queue full");
+    }
+    pending++;
+    const turn = chain.then(async () => {
       const now = Date.now();
       const wait = Math.max(0, lastCallAt + MIN_INTERVAL_MS - now);
       if (wait > 0) {
@@ -72,7 +64,12 @@ const localQueue = (() => {
       }
       lastCallAt = Date.now();
     });
-    await chain;
+    chain = turn;
+    try {
+      await turn;
+    } finally {
+      pending--;
+    }
     return fn();
   };
 })();
@@ -700,7 +697,9 @@ export function formatArtistCredit(
   credit: z.infer<typeof ArtistCreditSchema> | undefined,
 ): { name: string; primaryArtistId: string | null; parts: Array<{ name: string; id: string | null; join: string }> } {
   if (!credit || credit.length === 0) {
-    return { name: "Unknown", primaryArtistId: null, parts: [] };
+    // MusicBrainz's own placeholder name (the "[unknown]" special-purpose
+    // artist): language-neutral, unlike an English "Unknown".
+    return { name: "[unknown]", primaryArtistId: null, parts: [] };
   }
   const parts = credit.map((c) => ({
     name: c.name,
@@ -964,49 +963,3 @@ export async function searchRecordings(query: string, limit = 8) {
   return result.recordings;
 }
 
-// ─── Tag-based discovery ────────────────────────────────────────────
-
-function quoteTag(tag: string): string {
-  // Escape internal quotes and wrap in quotes — MB lucene needs this for
-  // multi-word tags like "hip hop" or "synth pop".
-  return `"${tag.replace(/"/g, '\\"')}"`;
-}
-
-export async function getArtistsByTag(tag: string, limit = 24) {
-  if (!tag.trim()) return [];
-  const params = new URLSearchParams({
-    query: `tag:${quoteTag(tag)}`,
-    limit: String(limit),
-  });
-  const result = await mbFetch(
-    `/artist?${params}`,
-    ArtistSearchSchema,
-    {
-      revalidate: 60 * 60 * 24,
-      tags: [`mb:tag:${tag.toLowerCase()}:artists`],
-    },
-  );
-  return result.artists;
-}
-
-export async function getReleaseGroupsByTag(
-  tag: string,
-  limit = 24,
-  offset = 0,
-) {
-  if (!tag.trim()) return [];
-  const params = new URLSearchParams({
-    query: `tag:${quoteTag(tag)} AND primarytype:Album`,
-    limit: String(limit),
-  });
-  if (offset > 0) params.set("offset", String(offset));
-  const result = await mbFetch(
-    `/release-group?${params}`,
-    ReleaseGroupSearchSchema,
-    {
-      revalidate: 60 * 60 * 24,
-      tags: [`mb:tag:${tag.toLowerCase()}:release-groups${offset ? `:${offset}` : ""}`],
-    },
-  );
-  return result["release-groups"];
-}

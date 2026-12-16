@@ -120,21 +120,17 @@ export default function robots(): MetadataRoute.Robots {
           "/release/",
           "/release-group/",
           "/recording/",
-          "/tag/",
-          "/playlist/",
           "/user/",
           "/api/",
-          // Admin surface is auth-gated server-side (404 for
-          // non-admins), but advertising it via robots-allow would
-          // still leak its existence in crawl logs. Disallow is
-          // belt-and-suspenders alongside the server gate.
-          "/admin",
+          "/embed/",
+          "/login",
+          "/setup",
         ],
       },
     ],
     host: SITE_URL,
     // Advertise the sitemap so well-behaved crawlers can discover the
-    // curated surfaces (home, /about, /charts, etc.) without walking
+    // profile pages (overview, listens, stats, loves) without walking
     // the catalog-explosion routes we disallow above.
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

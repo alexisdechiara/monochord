@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import type { Listen } from "@/lib/clients/listenbrainz";
 import { ScrobbleList } from "./scrobble-list";
-import { TrackActionsMenu, type TrackRef } from "./track-actions-menu";
+import { TrackActionsMenu } from "./track-actions-menu";
+import { listenRowKey, listenTrackRef } from "@/lib/listen-ref";
 
 // Tightened from 25s → 15s. ListenBrainz ingestion adds ~10-20s of
 // its own lag between scrobble submission and the listen being
@@ -52,6 +53,7 @@ export function LiveScrobbleList({
   bare?: boolean;
 }) {
   const [listens, setListens] = useState<Listen[]>(initialListens);
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const latestTsRef = useRef<number | null>(initialListens[0]?.listened_at ?? null);
 
   const { data: session } = useSession();
@@ -142,58 +144,24 @@ export function LiveScrobbleList({
 
   return (
     <ScrobbleList bare={bare}
-      listens={listens}
-      renderTrailing={(listen) => {
-        if (!viewer) return null;
-        const meta = listen.track_metadata;
-        const recordingMbid =
-          meta.mbid_mapping?.recording_mbid ??
-          meta.additional_info?.recording_mbid ??
-          null;
-        // `recording_msid` lives in additional_info via passthrough,
-        // so it isn't on the typed surface — pull it through `unknown`.
-        const additional = meta.additional_info as
-          | (Record<string, unknown> & { recording_msid?: string })
-          | undefined;
-        const recordingMsid =
-          typeof additional?.recording_msid === "string"
-            ? additional.recording_msid
-            : null;
-        const releaseMbid =
-          meta.mbid_mapping?.release_mbid ??
-          meta.additional_info?.release_mbid ??
-          null;
-        const trackRef: TrackRef = {
-          recordingMbid,
-          recordingMsid,
-          trackName: meta.track_name,
-          artistName: meta.artist_name,
-          releaseMbid,
-          listenedAt: listen.listened_at,
-          ownerUsername: username,
-        };
-        return (
+      listens={hidden.size ? listens.filter((l) => !hidden.has(listenRowKey(l))) : listens}
+      renderTrailing={(listen) =>
+        viewer ? (
           <TrackActionsMenu
-            track={trackRef}
+            track={listenTrackRef(listen, username)}
             viewer={viewer}
-            onDeleted={() => {
-              // Optimistically drop the row. The next poll tick (or a
-              // navigation that triggers `revalidateTag`) will reconcile.
-              setListens((prev) =>
-                prev.filter(
-                  (l) =>
-                    !(
-                      l.listened_at === listen.listened_at &&
-                      (l.track_metadata.additional_info as
-                        | { recording_msid?: string }
-                        | undefined)?.recording_msid === recordingMsid
-                    ),
-                ),
-              );
-            }}
+            // Hidden rows stay hidden across poll ticks during the undo window.
+            onHide={() => setHidden((prev) => new Set(prev).add(listenRowKey(listen)))}
+            onRestore={() =>
+              setHidden((prev) => {
+                const next = new Set(prev);
+                next.delete(listenRowKey(listen));
+                return next;
+              })
+            }
           />
-        );
-      }}
+        ) : null
+      }
     />
   );
 }

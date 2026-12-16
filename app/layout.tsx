@@ -39,8 +39,15 @@ export async function generateMetadata(): Promise<Metadata> {
       title: "Monochord",
       description,
       locale: locale === "fr" ? "fr_FR" : "en_GB",
+      // Pages without their own image (login, setup…) show the overview's.
+      images: [{ url: "/og/overview.png", width: 1200, height: 630 }],
     },
-    twitter: { card: "summary_large_image", title: "Monochord", description },
+    twitter: {
+      card: "summary_large_image",
+      title: "Monochord",
+      description,
+      images: ["/og/overview.png"],
+    },
     robots: { index: true, follow: true },
   };
 }

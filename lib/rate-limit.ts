@@ -11,7 +11,7 @@
  * caps how fast WE talk to MusicBrainz).
  */
 
-export type RateLimitKind = "cover" | "image" | "page" | "lookup" | "auth";
+export type RateLimitKind = "cover" | "image" | "page" | "lookup" | "auth" | "search";
 
 const LIMITS: Record<RateLimitKind, { limit: number; windowMs: number }> = {
   // Cover and photo lookups are cached on disk (lib/lookup-cache.ts), so
@@ -26,6 +26,9 @@ const LIMITS: Record<RateLimitKind, { limit: number; windowMs: number }> = {
   // Token sign-in and setup: each attempt asks ListenBrainz to check a
   // token, so guessing is slow and can't flood ListenBrainz.
   auth: { limit: 10, windowMs: 60_000 },
+  // Header search: typing fires a request per pause (debounced), and
+  // each one may run a MusicBrainz search.
+  search: { limit: 60, windowMs: 60_000 },
 };
 
 const SWEEP_EVERY_MS = 5 * 60_000;
@@ -83,19 +86,37 @@ function limiterFor(kind: RateLimitKind): SlidingWindowLimiter {
   return l;
 }
 
+/** Which request header names the client (`TRUST_PROXY_HEADER`). */
+export type ProxyHeaderMode = "x-forwarded-for" | "x-real-ip" | "none";
+
+export function proxyHeaderMode(raw: string | undefined): ProxyHeaderMode {
+  const v = raw?.trim().toLowerCase();
+  return v === "x-real-ip" || v === "none" ? v : "x-forwarded-for";
+}
+
 /**
- * Client-IP extraction for rate-limit keying. Behind the Dokploy /
- * Traefik reverse proxy, `x-real-ip` is set by the proxy; fall back to
- * the rightmost `X-Forwarded-For` entry (the closest trusted hop),
- * never the leftmost one, which the client controls.
+ * Client-IP extraction for rate-limit keying.
+ *
+ * - `x-forwarded-for` (default): the rightmost entry, i.e. the address
+ *   the closest proxy saw. Traefik (Dokploy), Caddy and nginx with
+ *   `$proxy_add_x_forwarded_for` all append it, and the client can only
+ *   forge the entries to its left.
+ * - `x-real-ip`: only behind a proxy that overwrites the header
+ *   (Traefik does; Caddy and a default nginx pass the client's value on).
+ * - `none`: every request shares one bucket. For a container reached
+ *   without a proxy, where any header could be forged.
  */
-export function getClientIp(request: Pick<Request, "headers">): string {
-  const realIp = request.headers.get("x-real-ip");
-  if (realIp) return realIp.trim();
-  const fwd = request.headers.get("x-forwarded-for");
-  if (fwd) {
-    const parts = fwd.split(",");
-    const last = parts[parts.length - 1]?.trim();
+export function getClientIp(
+  request: Pick<Request, "headers">,
+  mode: ProxyHeaderMode = proxyHeaderMode(process.env.TRUST_PROXY_HEADER),
+): string {
+  if (mode === "x-real-ip") {
+    const realIp = request.headers.get("x-real-ip")?.trim();
+    return realIp || "unknown";
+  }
+  if (mode === "x-forwarded-for") {
+    const fwd = request.headers.get("x-forwarded-for");
+    const last = fwd?.split(",").at(-1)?.trim();
     if (last) return last;
   }
   return "unknown";
