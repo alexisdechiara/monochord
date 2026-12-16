@@ -4,20 +4,25 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { getListensPage, ListenBrainzError } from "@/lib/clients/listenbrainz";
+import { getListensPage, getUserListenCount, ListenBrainzError } from "@/lib/clients/listenbrainz";
 import { dataDir } from "@/lib/json-kv";
 import { dedupeListens } from "@/lib/listen-dedupe";
 import { ownerUsername } from "@/lib/owner-name";
 import {
+  afterRecount,
+  applyBackfillPage,
   backfillCursor,
   emptyHistory,
   isStale,
   mergeListens,
+  mergeTombstones,
   parseHistoryFile,
   parseSyncInterval,
+  recountDue,
   removeListen,
   toStoredListen,
   topUpReachedCache,
+  withoutDeleted,
   type HistoryFile,
   type StoredListen,
 } from "@/lib/listen-history-core";
@@ -29,6 +34,9 @@ import {
  * - First run: walks the whole history backwards, 1,000 listens per
  *   ListenBrainz call, one call per second, saving as it goes. A
  *   restart resumes where it stopped.
+ * - Once a week, compares its count with ListenBrainz's; when
+ *   ListenBrainz has more (listens imported later with old dates), it
+ *   walks the whole history again, merging.
  * - Afterwards: tops up the newest listens every
  *   `HISTORY_SYNC_INTERVAL_MINUTES` (timer started from
  *   `instrumentation.ts`) and right after an owner action.
@@ -95,7 +103,12 @@ async function load(): Promise<HistoryFile> {
   return rt.loading;
 }
 
-async function save(file: HistoryFile): Promise<void> {
+async function save(input: HistoryFile): Promise<void> {
+  // A sync works on its own copy of the file for minutes; a deletion made
+  // meanwhile lives in rt.file. Merging the tombstones of both, and
+  // filtering with them, means no save can bring a deleted listen back.
+  const deleted = mergeTombstones(input.deleted, rt.file?.deleted, Date.now());
+  const file: HistoryFile = { ...input, deleted, listens: withoutDeleted(input.listens, deleted) };
   rt.file = file;
   const target = historyPath(file.user);
   // One temp file per write: two overlapping saves must never
@@ -148,10 +161,7 @@ async function backfill(start: HistoryFile): Promise<HistoryFile> {
   for (let cursor = backfillCursor(file); cursor !== null; cursor = backfillCursor(file)) {
     await sleep(PAGE_DELAY_MS);
     const page = await fetchPage(file.user, cursor);
-    file =
-      page.length === 0
-        ? { ...file, complete: true }
-        : { ...file, listens: mergeListens(file.listens, page) };
+    file = applyBackfillPage(file, page);
     if (page.length === 0 || ++pages % SAVE_EVERY_PAGES === 0) await save(file);
   }
   return file;
@@ -165,7 +175,11 @@ export function syncHistory(): Promise<void> {
     try {
       let file = await load();
       file = await topUp(file);
-      if (!file.complete) await backfill(file);
+      if (recountDue(file, Date.now())) {
+        file = afterRecount(file, await getUserListenCount(file.user), Date.now());
+        await save(file);
+      }
+      if (backfillCursor(file) !== null) await backfill(file);
     } catch (err) {
       // Partial progress is kept in memory and saved on the next run.
       console.warn(
@@ -228,7 +242,11 @@ export async function getListenHistory(): Promise<{
 export async function removeFromHistory(target: { ts: number; msid: string }): Promise<void> {
   try {
     const file = await load();
-    await save({ ...file, listens: removeListen(file.listens, target) });
+    await save({
+      ...file,
+      listens: removeListen(file.listens, target),
+      deleted: [...(file.deleted ?? []), { ...target, at: Date.now() }],
+    });
   } catch (err) {
     console.warn("[listen-history] couldn't remove a listen:", err);
   }

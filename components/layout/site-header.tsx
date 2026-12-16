@@ -1,7 +1,8 @@
 "use client";
 
 import { ArrowUpRight, LogOut } from "lucide-react";
-import { signIn, signOut, useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { signOut, useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { Wordmark } from "./wordmark";
 import { ThemeToggle } from "./theme-toggle";
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
  */
 export function SiteHeader({ owner }: { owner: string }) {
   const t = useTranslations("Header");
+  const router = useRouter();
   const { data: session, status } = useSession();
   const username = session?.user?.mbUsername;
   const showAuthed = status === "authenticated" && !!username;
@@ -72,7 +74,9 @@ export function SiteHeader({ owner }: { owner: string }) {
             <Button
               size="sm"
               variant="outline"
-              onClick={() => void signIn("musicbrainz", { redirectTo: "/" })}
+              // /login offers whichever sign-in this instance has
+              // (MetaBrainz or a pasted ListenBrainz token).
+              onClick={() => router.push("/login")}
               className="pointer-coarse:min-h-11"
             >
               {t("signIn")}

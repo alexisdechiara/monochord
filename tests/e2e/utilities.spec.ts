@@ -41,3 +41,23 @@ test("utility: NextAuth providers endpoint returns JSON", async ({ request }) =>
   expect(typeof json).toBe("object");
   expect(Object.keys(json).length).toBeGreaterThan(0);
 });
+
+test("utility: /api/health answers without calling anything upstream", async ({ request }) => {
+  const r = await request.get("/api/health");
+  expect(r.status()).toBe(200);
+  expect((await r.json()).ok).toBe(true);
+});
+
+test("security: the owner-only API routes refuse any other account", async ({ request }) => {
+  for (const route of ["recent-listens", "playing-now"]) {
+    const r = await request.get(`/api/user/someone-else-entirely/${route}`);
+    expect(r.status(), route).toBe(404);
+  }
+});
+
+test("security: an entity URL with a malformed MBID is a plain 404", async ({ request }) => {
+  for (const path of ["/artist/not-an-mbid", "/release-group/x", "/embed/track/1"]) {
+    const r = await request.get(path);
+    expect(r.status(), path).toBe(404);
+  }
+});

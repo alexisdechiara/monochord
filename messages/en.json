@@ -381,7 +381,8 @@
     },
     "copy": "Copy code",
     "copied": "Copied",
-    "preview": "Preview the widget →"
+    "preview": "Preview the widget →",
+    "snippet": "Embed code"
   },
   "Og": {
     "profileEyebrow": "ListenBrainz profile",

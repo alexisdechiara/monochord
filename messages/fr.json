@@ -381,7 +381,8 @@
     },
     "copy": "Copier le code",
     "copied": "Copié",
-    "preview": "Voir le widget →"
+    "preview": "Voir le widget →",
+    "snippet": "Code d'intégration"
   },
   "Og": {
     "profileEyebrow": "Profil ListenBrainz",

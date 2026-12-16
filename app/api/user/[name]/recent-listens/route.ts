@@ -1,23 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isOwnerName } from "@/lib/owner-name";
 import { getRecentListens } from "@/lib/clients/listenbrainz";
+import { shortMemo } from "@/lib/short-memo";
 
 interface RouteContext {
   params: Promise<{ name: string }>;
 }
 
 /**
- * Returns the most recent listens for a user. Used by the live polling
- * component on the profile page so new scrobbles surface without a
- * page reload.
+ * The owner's most recent listens, for the live list on the profile
+ * page (polled every 15 s). Read live from ListenBrainz, memoized for
+ * 10 s in memory so polling visitors share one call.
  *
- * Response shape kept narrow on purpose:
- *  - `listens`: same array shape as the server-rendered initial state
- *  - `latestTs`: convenience for fast-path "did anything change?" diff
- *
- * `getRecentListens` already revalidates at 60s through the Next data
- * cache; this route inherits that, so we don't hammer LB even when the
- * client polls quickly.
+ * Response: `listens` (same shape as the server-rendered list) and
+ * `latestTs` (lets the client tell quickly whether anything changed).
  */
 export async function GET(_req: NextRequest, ctx: RouteContext) {
   const { name } = await ctx.params;
@@ -30,10 +26,9 @@ export async function GET(_req: NextRequest, ctx: RouteContext) {
     return NextResponse.json({ error: "missing username" }, { status: 400 });
   }
   try {
-    // Bypass Next data cache so each poll actually hits LB. Without
-    // `live: true` the cached response would freeze for 60s and the
-    // client-side polling would only see new scrobbles every minute.
-    const listens = await getRecentListens(name, { count: 25, live: true });
+    const listens = await shortMemo.get(`recent-listens:${name.toLowerCase()}`, 10_000, () =>
+      getRecentListens(name, { count: 25, live: true }),
+    );
     const latestTs = listens[0]?.listened_at ?? null;
     return NextResponse.json(
       { listens, latestTs },
@@ -42,11 +37,8 @@ export async function GET(_req: NextRequest, ctx: RouteContext) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {
-    return NextResponse.json(
-      {
-        error: err instanceof Error ? err.message : "fetch failed",
-      },
-      { status: 502 },
-    );
+    // The upstream message (status, path, body excerpt) stays in the log.
+    console.warn("[recent-listens] upstream failed:", err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: "upstream" }, { status: 502 });
   }
 }

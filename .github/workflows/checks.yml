@@ -1,0 +1,38 @@
+# Fast checks: types, lint and unit tests. No network beyond npm, so
+# they don't go red when ListenBrainz or MusicBrainz are down (unlike
+# the e2e smoke suite). The Docker image is only built and deployed
+# once these pass on main (see docker.yml).
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          # Same major as the Dockerfile; node --test runs .ts natively.
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npx --no-install tsc --noEmit
+
+      - name: Lint
+        run: npx --no-install eslint app components lib --quiet
+
+      - name: Unit tests
+        run: npm run test:unit

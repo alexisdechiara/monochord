@@ -120,7 +120,7 @@ export function EmbedShareButton({
           // native <button> and DialogTrigger wires it up.
           <Button
             size="sm"
-            className="text-muted-foreground hover:text-foreground inline-flex h-7 items-center gap-1.5 rounded-md bg-transparent px-2 text-xs underline-offset-4 hover:underline"
+            className="text-muted-foreground hover:text-foreground inline-flex h-7 items-center gap-1.5 rounded-md bg-transparent px-2 text-xs underline-offset-4 hover:underline pointer-coarse:h-11"
           >
             <Code2 className="size-3.5" />
             {t("button")}
@@ -162,6 +162,7 @@ export function EmbedShareButton({
             </div>
           </div>
           <textarea
+            aria-label={t("snippet")}
             readOnly
             value={snippet}
             rows={3}

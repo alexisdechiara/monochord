@@ -40,3 +40,21 @@ export function safeDecode(raw: string): string | null {
     return null;
   }
 }
+
+// `/<entity>/<id>…` routes whose id must be an MBID. Sibling static
+// segments (`lookup`, `by-isrc`) are not ids and are let through.
+const ENTITY_PATH_RE =
+  /^\/(?:artist|release-group|recording|release|embed\/(?:track|album)|api\/(?:artist|release-group|recording))\/([^/]+)/;
+const STATIC_SEGMENTS = new Set(["lookup", "by-isrc"]);
+
+/**
+ * True for an entity URL whose id isn't an MBID (`/artist/not-an-id`).
+ * The proxy answers those with a 404 before any MusicBrainz call.
+ */
+export function isMalformedEntityPath(pathname: string): boolean {
+  const m = ENTITY_PATH_RE.exec(pathname);
+  if (!m) return false;
+  const id = safeDecode(m[1]);
+  if (id === null) return true;
+  return !STATIC_SEGMENTS.has(id) && parseMbid(id) === null;
+}

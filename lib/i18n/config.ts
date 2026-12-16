@@ -56,7 +56,3 @@ export function resolveLocale(
   return matchAcceptLanguage(acceptLanguage) ?? fallback;
 }
 
-/** BCP 47 tag used for Intl formatting (dates, numbers). */
-export function intlTag(locale: Locale): string {
-  return locale === "fr" ? "fr-FR" : "en-GB";
-}

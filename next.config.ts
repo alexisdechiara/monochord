@@ -24,7 +24,11 @@ const CSP = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "upgrade-insecure-requests",
+  // No `upgrade-insecure-requests`: headers are fixed at build time, and
+  // on an instance served over plain HTTP (a LAN test) it would ask for
+  // the app's own JS and CSS over HTTPS and break the page. Every
+  // external source above is https-only already. (HSTS below is ignored
+  // by browsers on plain HTTP, so it is safe to keep.)
 ].join("; ");
 
 const SECURITY_HEADERS = [

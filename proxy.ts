@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isInstanceConfigured } from "@/lib/instance-config";
 import type { NextRequest } from "next/server";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { isMalformedEntityPath } from "@/lib/request-params";
 import { LOCALE_COOKIE, resolveLocale, type Locale } from "@/lib/i18n/config";
 
 /**
@@ -36,6 +37,13 @@ export async function proxy(request: NextRequest) {
 
   if (BLOCKED_UA.test(ua)) {
     return new NextResponse("Forbidden", { status: 403 });
+  }
+
+  // `/artist/<not an MBID>` and friends: a 404 straight away (rendered
+  // by the app's not-found page) instead of a MusicBrainz 400 turned
+  // into an error page, and no place taken in the MusicBrainz queue.
+  if (isMalformedEntityPath(request.nextUrl.pathname)) {
+    return NextResponse.rewrite(new URL("/_monochord/not-found", request.url));
   }
 
   // A fresh instance has no owner yet: every page leads to the setup

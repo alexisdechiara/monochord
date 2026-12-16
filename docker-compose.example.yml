@@ -6,7 +6,8 @@ services:
     image: ghcr.io/alexisdechiara/monochord:latest
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      # Local only: put a reverse proxy (HTTPS) in front, never expose 3000.
+      - "127.0.0.1:3000:3000"
     env_file: .env
     volumes:
       - monochord-data:/data

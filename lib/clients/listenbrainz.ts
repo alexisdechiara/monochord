@@ -522,44 +522,6 @@ export async function getUserListenCount(
   }
 }
 
-const StatTopReleaseGroupsSchema = z.object({
-  payload: z.object({
-    release_groups: z.array(
-      z.object({
-        release_group_name: z.string(),
-        release_group_mbid: z.string().nullish(),
-        artist_name: z.string(),
-        artist_mbids: z.array(z.string()).nullish(),
-        listen_count: z.number(),
-        caa_id: z.union([z.number(), z.string()]).nullish(),
-        caa_release_mbid: z.string().nullish(),
-      }),
-    ),
-    count: z.number().optional(),
-    range: z.string(),
-    total_release_group_count: z.number().optional(),
-  }),
-});
-
-export async function getUserTopReleaseGroups(
-  name: string,
-  range: StatRange = "all_time",
-  count = 24,
-) {
-  try {
-    const params = new URLSearchParams({ range, count: String(count) });
-    const result = await lbFetch(
-      `/stats/user/${encodeURIComponent(name)}/release-groups?${params}`,
-      StatTopReleaseGroupsSchema,
-      { revalidate: 60 * 60, tags: [cacheTagsLB.userStats(name)] },
-    );
-    return result.payload.release_groups;
-  } catch (err) {
-    if (err instanceof ListenBrainzError && err.status === 204) return [];
-    throw err;
-  }
-}
-
 const StatTopRecordingsSchema = z.object({
   payload: z.object({
     recordings: z.array(
@@ -766,18 +728,6 @@ const ArtistListenersSchema = z.object({
 
 export type ArtistListeners = z.infer<typeof ArtistListenersSchema>["payload"];
 
-export interface LbRadioTrack {
-  title: string;
-  artistName: string;
-  artistMbid: string | null;
-  recordingMbid: string | null;
-  releaseMbid: string | null;
-  releaseName: string | null;
-  durationMs: number | null;
-  caaId: number | string | null;
-  caaReleaseMbid: string | null;
-}
-
 // ─── Similar artists (LB Labs) ──────────────────────────────────────
 
 const SIMILAR_ARTISTS_ALGORITHM =
@@ -872,22 +822,6 @@ const FeedbackResponseSchema = z.object({
 });
 
 export type FeedbackItem = z.infer<typeof FeedbackItemSchema>;
-
-/**
- * Fetch a user's loved (`score=1`) or hated (`score=-1`) recordings
- * from LB. Public endpoint; no auth needed. Cached briefly so
- * profile-page revisits stay snappy without hiding fresh loves.
- */
-export async function getUserFeedback(
-  userName: string,
-  opts: { score?: 1 | -1; count?: number; offset?: number } = {},
-): Promise<FeedbackItem[]> {
-  try {
-    return (await getUserFeedbackPage(userName, opts)).feedback;
-  } catch {
-    return [];
-  }
-}
 
 /**
  * Same as `getUserFeedback`, with the total count, and throwing on

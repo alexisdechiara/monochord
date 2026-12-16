@@ -6,7 +6,7 @@ name: e2e
 #
 # Triggers on PRs and on direct pushes to main. The same suite can
 # be run locally via `npm run e2e`, or against a deployed URL via
-# `E2E_BASE_URL=https://achordion.xyz npm run e2e`.
+# `E2E_BASE_URL=https://your-instance.example npm run e2e`.
 
 on:
   push:
@@ -39,7 +39,7 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -70,8 +70,6 @@ jobs:
           # `next start` runs in production mode. Auth.js v5 in prod
           # rejects untrusted hosts unless AUTH_TRUST_HOST is set —
           # which is what we want for the localhost-bound CI run.
-          # (Vercel deployments don't need this; Vercel sets the
-          # equivalent automatically.)
           AUTH_TRUST_HOST: "true"
           # MusicBrainz OAuth client identifier. The provider list
           # endpoint references it; a placeholder keeps the catalogue

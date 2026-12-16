@@ -12,7 +12,8 @@ import path from "node:path";
  * single container, so the store lives in memory and is flushed to
  * disk (debounced, atomic temp-file + rename) after writes. Entries
  * carry an optional expiry; expired entries read as missing and are
- * dropped on the next flush.
+ * dropped (from memory and disk) on the next flush, and a file keeps at
+ * most `MAX_ENTRIES`, oldest writes evicted first.
  *
  * Never throws to callers: a broken or missing file means an empty
  * cache, not a crashed render.
@@ -25,6 +26,8 @@ export function dataDir(): string {
 }
 
 const FLUSH_DELAY_MS = 2_000;
+/** Most entries one file keeps; the oldest writes are dropped beyond it. */
+export const MAX_ENTRIES = 20_000;
 
 export interface JsonKv {
   mget(keys: string[]): Promise<(string | null)[]>;
@@ -63,8 +66,15 @@ export function createJsonKv(fileName: string): JsonKv {
     flushTimer = null;
     if (!data) return;
     const now = Date.now();
-    const out: Record<string, Entry> = {};
-    for (const [k, e] of data) if (isLive(e, now)) out[k] = e;
+    // Expired entries leave memory too, not just the file.
+    for (const [k, e] of data) if (!isLive(e, now)) data.delete(k);
+    // A Map iterates in insertion order and set() re-inserts, so the
+    // first keys are the least recently written ones.
+    for (const k of data.keys()) {
+      if (data.size <= MAX_ENTRIES) break;
+      data.delete(k);
+    }
+    const out: Record<string, Entry> = Object.fromEntries(data);
     // One temp file per write: two overlapping writes must never
     // interleave in the same file before the atomic rename.
     const tmp = `${file()}.${process.pid}.${randomUUID()}.tmp`;
@@ -98,6 +108,7 @@ export function createJsonKv(fileName: string): JsonKv {
     },
     async set(key, value, opts) {
       const map = await load();
+      map.delete(key);
       map.set(key, {
         v: value,
         exp: opts?.ex ? Date.now() + opts.ex * 1000 : undefined,
