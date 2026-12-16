@@ -943,6 +943,44 @@ export async function deleteListen(
   });
 }
 
+// ─── Submit a corrected listen ──────────────────────────────────────
+
+/**
+ * Send one listen at a given (past) time. Used to correct a listen:
+ * ListenBrainz has no edit endpoint, so the corrected copy is sent at
+ * the same `listened_at` and the old one is deleted afterwards.
+ */
+export async function submitImportListen(
+  token: string,
+  listen: {
+    listenedAt: number;
+    track: string;
+    artist: string;
+    release: string | null;
+    durationMs: number | null;
+  },
+): Promise<void> {
+  const additional_info: Record<string, unknown> = {
+    submission_client: "Monochord",
+    submission_client_version: "edit",
+  };
+  if (listen.durationMs) additional_info.duration_ms = listen.durationMs;
+  await lbPost("/submit-listens", token, {
+    listen_type: "import",
+    payload: [
+      {
+        listened_at: listen.listenedAt,
+        track_metadata: {
+          track_name: listen.track,
+          artist_name: listen.artist,
+          ...(listen.release ? { release_name: listen.release } : {}),
+          additional_info,
+        },
+      },
+    ],
+  });
+}
+
 const ValidateTokenSchema = z.object({
   valid: z.boolean(),
   user_name: z.string().optional(),

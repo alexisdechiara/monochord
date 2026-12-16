@@ -250,7 +250,7 @@
     "undo": "Annuler",
     "delete": "Supprimer cette écoute",
     "deleteConfirmTitle": "Supprimer cette écoute ?",
-    "deleteConfirmBody": "Elle sera retirée de ton historique ListenBrainz. C’est définitif.",
+    "deleteConfirmBody": "L’écoute disparaît de ListenBrainz ; les stats se mettent à jour au prochain recalcul. Tu as 8 s pour annuler.",
     "deleted": "Écoute supprimée",
     "cancel": "Annuler",
     "confirm": "Supprimer",
@@ -262,8 +262,25 @@
       "signedOut": "Connecte-toi pour faire ça.",
       "noToken": "Le token ListenBrainz n'est pas configuré sur le serveur.",
       "failed": "ListenBrainz n'a pas accepté la modification. Réessaie.",
-      "notOwner": "Seul le propriétaire de ce tableau de bord peut faire ça."
-    }
+      "notOwner": "Seul le propriétaire de ce tableau de bord peut faire ça.",
+      "editPartial": "La version corrigée a été envoyée, mais l’ancienne écoute n’a pas pu être supprimée : les deux existent. Supprime l’ancienne depuis la liste."
+    },
+    "loveButton": "Coup de cœur : {track}",
+    "edit": "Modifier",
+    "editTitle": "Corriger l’écoute de {time}",
+    "fieldTrack": "Titre",
+    "fieldArtist": "Artiste",
+    "fieldAlbum": "Album",
+    "fieldTime": "Heure",
+    "timeUnchanged": "{time} · inchangée",
+    "editHelp": "ListenBrainz ne modifie pas une écoute en place : Monochord envoie d’abord la version corrigée, à la même heure, puis supprime l’ancienne.",
+    "noMsid": "Cette écoute n’a pas encore d’identifiant ListenBrainz. Recharge la page dans un instant pour la modifier.",
+    "save": "Enregistrer",
+    "saving": "Envoi…",
+    "edited": "Écoute corrigée",
+    "editFailedTitle": "La correction n’a pas pu être envoyée.",
+    "editFailedBody": "Rien n’a été supprimé et tes modifications sont gardées.",
+    "retry": "Réessayer"
   },
   "Login": {
     "title": "Se connecter",

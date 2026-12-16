@@ -3,23 +3,20 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import type { Listen } from "@/lib/clients/listenbrainz";
+import { listenRowKey, listenTrackRef } from "@/lib/listen-ref";
 import { ScrobbleList } from "./scrobble-list";
-import { TrackActionsMenu, type TrackRef } from "./track-actions-menu";
+import { TrackActionsMenu } from "./track-actions-menu";
+import { LoveButton } from "./love-button";
+import { ListenEditForm } from "./listen-edit-form";
 
 /**
- * Static list-of-listens with per-row overflow menus for the signed-
- * in viewer. Mirrors the trailing-menu logic in `<LiveScrobbleList>`
- * but skips the polling timer — used on `/user/<name>/listens` where
- * the page is paginated via `?before=<ts>` and replacing the list
- * mid-page would clobber that state.
+ * Static list of listens with the owner's controls on each row: a
+ * one-click heart, and a ⋮ menu to edit or delete (8 s undo). No
+ * polling: used on `/listens`, where the list is paginated and
+ * replacing it mid-page would lose the reader's place.
  *
- * `useSession()` lives here (not in the parent) so the parent route
- * can stay edge-cacheable. Server-side `auth()` would dynamic-render
- * every variant; resolving the viewer client-side keeps the SSR
- * output identical for every visitor.
- *
- * Optimistic deletion mirrors LiveScrobbleList: the row pops out
- * locally and a navigation / refresh reconciles with LB.
+ * `useSession()` lives here (not in the parent) so the server render
+ * is identical for every visitor and never contains write controls.
  */
 export function ScrobbleListWithActions({
   username,
@@ -33,62 +30,80 @@ export function ScrobbleListWithActions({
   bare?: boolean;
 }) {
   const [listens, setListens] = useState<Listen[]>(initialListens);
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+  const [editing, setEditing] = useState<string | null>(null);
 
   const { data: session } = useSession();
   // Owner-only: visitors (and the server render) get no write controls.
   const viewerName = session?.user?.isOwner ? session.user.mbUsername : null;
   const viewer = viewerName ? { mbUsername: viewerName } : null;
 
+  const setHiddenKey = (key: string, on: boolean) =>
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+
   return (
     <ScrobbleList
-      listens={listens}
+      listens={hidden.size ? listens.filter((l) => !hidden.has(listenRowKey(l))) : listens}
       clockTimeZone={clockTimeZone}
       bare={bare}
+      rowKey={(listen) => listenRowKey(listen)}
       renderTrailing={(listen) => {
         if (!viewer) return null;
-        const meta = listen.track_metadata;
-        const recordingMbid =
-          meta.mbid_mapping?.recording_mbid ??
-          meta.additional_info?.recording_mbid ??
-          null;
-        const additional = meta.additional_info as
-          | (Record<string, unknown> & { recording_msid?: string })
-          | undefined;
-        const recordingMsid =
-          typeof additional?.recording_msid === "string"
-            ? additional.recording_msid
-            : null;
-        const releaseMbid =
-          meta.mbid_mapping?.release_mbid ??
-          meta.additional_info?.release_mbid ??
-          null;
-        const trackRef: TrackRef = {
-          recordingMbid,
-          recordingMsid,
-          trackName: meta.track_name,
-          artistName: meta.artist_name,
-          releaseMbid,
-          listenedAt: listen.listened_at,
-          ownerUsername: username,
-        };
+        const key = listenRowKey(listen);
+        const ref = listenTrackRef(listen, username);
         return (
-          <TrackActionsMenu
-            track={trackRef}
-            viewer={viewer}
-            onDeleted={() => {
-              // Optimistic drop. Without polling here, reconciliation
-              // happens on next navigation / refresh.
+          <div className="-mr-1 flex shrink-0 items-center">
+            <LoveButton recordingMbid={ref.recordingMbid} trackName={ref.trackName} />
+            <TrackActionsMenu
+              track={ref}
+              viewer={viewer}
+              onEdit={() => setEditing(key)}
+              onHide={() => setHiddenKey(key, true)}
+              onRestore={() => setHiddenKey(key, false)}
+            />
+          </div>
+        );
+      }}
+      renderAfter={(listen) => {
+        if (!viewer || editing !== listenRowKey(listen)) return null;
+        return (
+          <ListenEditForm
+            listen={listen}
+            timeZone={clockTimeZone}
+            onClose={() => setEditing(null)}
+            onSaved={(edit) => {
+              // Show the correction at once; the next navigation
+              // reconciles with the cached history.
               setListens((prev) =>
-                prev.filter(
-                  (l) =>
-                    !(
-                      l.listened_at === listen.listened_at &&
-                      (l.track_metadata.additional_info as
-                        | { recording_msid?: string }
-                        | undefined)?.recording_msid === recordingMsid
-                    ),
+                prev.map((l) =>
+                  l === listen
+                    ? {
+                        ...l,
+                        track_metadata: {
+                          ...l.track_metadata,
+                          track_name: edit.track,
+                          artist_name: edit.artist,
+                          release_name: edit.release,
+                          // The old MBID mapping and MSID no longer apply:
+                          // the row can't be edited or deleted again until
+                          // the page reloads with the new listen's MSID.
+                          mbid_mapping: undefined,
+                          additional_info: {
+                            ...l.track_metadata.additional_info,
+                            recording_msid: undefined,
+                            recording_mbid: undefined,
+                          },
+                        },
+                      }
+                    : l,
                 ),
               );
+              setEditing(null);
             }}
           />
         );

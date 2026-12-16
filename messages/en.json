@@ -250,7 +250,7 @@
     "undo": "Undo",
     "delete": "Delete this listen",
     "deleteConfirmTitle": "Delete this listen?",
-    "deleteConfirmBody": "It will be removed from your ListenBrainz history. This can't be undone.",
+    "deleteConfirmBody": "The listen is removed from ListenBrainz; stats update at the next recalculation. You have 8 seconds to undo.",
     "deleted": "Listen deleted",
     "cancel": "Cancel",
     "confirm": "Delete",
@@ -262,8 +262,25 @@
       "signedOut": "Sign in to do that.",
       "noToken": "The ListenBrainz token isn't configured on the server.",
       "failed": "ListenBrainz didn't accept the change. Try again.",
-      "notOwner": "Only the owner of this dashboard can do that."
-    }
+      "notOwner": "Only the owner of this dashboard can do that.",
+      "editPartial": "The corrected version was sent, but the old listen couldn’t be deleted: both exist. Delete the old one from the list."
+    },
+    "loveButton": "Love: {track}",
+    "edit": "Edit",
+    "editTitle": "Correct the listen at {time}",
+    "fieldTrack": "Title",
+    "fieldArtist": "Artist",
+    "fieldAlbum": "Album",
+    "fieldTime": "Time",
+    "timeUnchanged": "{time} · unchanged",
+    "editHelp": "ListenBrainz can’t edit a listen in place: Monochord first sends the corrected version, at the same time, then deletes the old one.",
+    "noMsid": "This listen has no ListenBrainz identifier yet. Reload the page in a moment to edit it.",
+    "save": "Save",
+    "saving": "Sending…",
+    "edited": "Listen corrected",
+    "editFailedTitle": "The correction couldn’t be sent.",
+    "editFailedBody": "Nothing was deleted and your changes are kept.",
+    "retry": "Try again"
   },
   "Login": {
     "title": "Sign in",
