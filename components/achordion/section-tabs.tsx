@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -15,8 +16,11 @@ export function SectionTabs({
   tabs,
   className,
   ariaLabel,
+  trailing,
 }: {
   tabs: SectionTab[];
+  /** Shown after the tabs, pushed to the right (e.g. a share button). */
+  trailing?: ReactNode;
   className?: string;
   ariaLabel?: string;
 }) {
@@ -67,6 +71,7 @@ export function SectionTabs({
             </li>
           );
         })}
+        {trailing && <li className="ml-auto flex items-center pl-2">{trailing}</li>}
       </ul>
     </nav>
   );
