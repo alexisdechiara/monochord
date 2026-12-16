@@ -26,11 +26,17 @@ import { HistoryStatusNote } from "@/components/achordion/history-status";
 import { SessionCard } from "@/components/achordion/listens/session-card";
 import { ListensFilters } from "@/components/achordion/listens/listens-filters";
 import { Skeleton } from "@/components/ui/skeleton";
+import { profileMetadata } from "@/lib/profile-metadata";
 
 const PAGE_SIZE = 100;
 
 interface PageParams {
   searchParams: Promise<{ period?: string; q?: string; artist?: string; page?: string }>;
+}
+
+export async function generateMetadata() {
+  const t = await getTranslations("Listens");
+  return profileMetadata("listens", {}, t("title"));
 }
 
 /** History not cached yet: show the latest listens straight from ListenBrainz. */

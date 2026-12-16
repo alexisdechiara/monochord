@@ -23,13 +23,21 @@ test("utility: /sitemap.xml lists at least the homepage", async ({ request }) =>
   expect(xml).toMatch(/<loc>https?:\/\/[^<]+<\/loc>/);
 });
 
-test("utility: /opengraph-image is a PNG", async ({ request }) => {
-  // `app/opengraph-image.tsx` is served at this path by Next 16. The
-  // response should be a real image, not a 404 / HTML error page.
-  const r = await request.get("/opengraph-image");
-  expect(r.status()).toBeLessThan(400);
-  const ct = r.headers()["content-type"] ?? "";
-  expect(ct).toMatch(/image\//);
+for (const path of ["/og/overview.png", "/og/stats.png", "/og/card/top-artists.png?period=30d"]) {
+  test(`utility: ${path} is a PNG`, async ({ request }) => {
+    // Preview images are drawn from the cached history only: a real
+    // image even when the history is empty, never a 404 / HTML page.
+    const r = await request.get(path);
+    expect(r.status()).toBeLessThan(400);
+    expect(r.headers()["content-type"] ?? "").toMatch(/image\/png/);
+  });
+}
+
+test("utility: a shared card renders alone for an iframe", async ({ request }) => {
+  const r = await request.get("/embed/card/top-artists?period=all&theme=dark");
+  expect(r.status()).toBe(200);
+  expect(await r.text()).toContain("embed-theme-dark");
+  expect((await request.get("/embed/card/nope")).status()).toBe(404);
 });
 
 test("utility: NextAuth providers endpoint returns JSON", async ({ request }) => {

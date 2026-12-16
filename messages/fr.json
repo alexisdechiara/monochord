@@ -12,7 +12,8 @@
     "signedInAs": "Connecté · {name}",
     "signOut": "Se déconnecter",
     "toggleTheme": "Changer de thème",
-    "viewOnAchordion": "Voir sur Achordion"
+    "viewOnAchordion": "Voir sur Achordion",
+    "elsewhere": "Ce profil ailleurs"
   },
   "Footer": {
     "builtOn": "Construit sur <lb>ListenBrainz</lb> et <mb>MusicBrainz</mb>.",
@@ -31,7 +32,10 @@
   "Profile": {
     "eyebrow": "Profil ListenBrainz",
     "listenBrainzDown": "ListenBrainz ne répond pas",
-    "currentlySpinning": "Tourne en boucle en ce moment : <artists></artists>."
+    "currentlySpinning": "Tourne en boucle en ce moment : <artists></artists>.",
+    "eyebrowSince": "Profil ListenBrainz · écoute depuis {date}",
+    "discovery": "Découverte du mois · <artist></artist>",
+    "discoveryWhy": "Entendu pour la première fois ce mois-ci, {count, plural, one {# écoute} other {# écoutes}} depuis."
   },
   "Listens": {
     "title": "Écoutes",
@@ -246,7 +250,7 @@
     "undo": "Annuler",
     "delete": "Supprimer cette écoute",
     "deleteConfirmTitle": "Supprimer cette écoute ?",
-    "deleteConfirmBody": "Elle sera retirée de ton historique ListenBrainz. C’est définitif.",
+    "deleteConfirmBody": "L’écoute disparaît de ListenBrainz ; les stats se mettent à jour au prochain recalcul. Tu as 8 s pour annuler.",
     "deleted": "Écoute supprimée",
     "cancel": "Annuler",
     "confirm": "Supprimer",
@@ -258,8 +262,25 @@
       "signedOut": "Connecte-toi pour faire ça.",
       "noToken": "Le token ListenBrainz n'est pas configuré sur le serveur.",
       "failed": "ListenBrainz n'a pas accepté la modification. Réessaie.",
-      "notOwner": "Seul le propriétaire de ce tableau de bord peut faire ça."
-    }
+      "notOwner": "Seul le propriétaire de ce tableau de bord peut faire ça.",
+      "editPartial": "La version corrigée a été envoyée, mais l’ancienne écoute n’a pas pu être supprimée : les deux existent. Supprime l’ancienne depuis la liste."
+    },
+    "loveButton": "Coup de cœur : {track}",
+    "edit": "Modifier",
+    "editTitle": "Corriger l’écoute de {time}",
+    "fieldTrack": "Titre",
+    "fieldArtist": "Artiste",
+    "fieldAlbum": "Album",
+    "fieldTime": "Heure",
+    "timeUnchanged": "{time} · inchangée",
+    "editHelp": "ListenBrainz ne modifie pas une écoute en place : Monochord envoie d’abord la version corrigée, à la même heure, puis supprime l’ancienne.",
+    "noMsid": "Cette écoute n’a pas encore d’identifiant ListenBrainz. Recharge la page dans un instant pour la modifier.",
+    "save": "Enregistrer",
+    "saving": "Envoi…",
+    "edited": "Écoute corrigée",
+    "editFailedTitle": "La correction n’a pas pu être envoyée.",
+    "editFailedBody": "Rien n’a été supprimé et tes modifications sont gardées.",
+    "retry": "Réessayer"
   },
   "Login": {
     "title": "Se connecter",
@@ -354,15 +375,6 @@
       "why": "Première écoute enregistrée sur ListenBrainz en {year} : {years, plural, one {# an} other {# ans}} d’historique."
     }
   },
-  "Fingerprint": {
-    "title": "Empreinte d'écoute",
-    "help": "Chaque part correspond à l'un des 24 artistes les plus écoutés. Plus elle est haute, plus il y a d'écoutes. Survole pour voir l'artiste ; clique pour ouvrir sa page.",
-    "helpLabel": "Qu'est-ce que l'empreinte d'écoute ?",
-    "chartLabel": "Empreinte d'écoute avec {count, plural, one {# artiste} other {# artistes}}",
-    "wedgeLabel": "{artist} · {count, plural, one {# écoute} other {# écoutes}}",
-    "plays": "{count, plural, one {# écoute} other {# écoutes}}",
-    "tapHint": "Touche une part pour voir l'artiste"
-  },
   "Embed": {
     "button": "Intégrer",
     "title": {
@@ -385,8 +397,6 @@
     "snippet": "Code d'intégration"
   },
   "Og": {
-    "profileEyebrow": "Profil ListenBrainz",
-    "currentlyInto": "En ce moment",
     "artist": "Artiste",
     "track": "Titre",
     "album": "Album",
@@ -403,7 +413,11 @@
       "Mixtape/Street": "Mixtape",
       "DJ-mix": "Mix DJ",
       "Demo": "Démo"
-    }
+    },
+    "listensIn": "{count, plural, one {écoute} other {écoutes}} · {period}",
+    "top3Artists": "Top 3 artistes",
+    "top3Albums": "Top 3 albums",
+    "bestMonth": "Mois record : {month}"
   },
   "StatState": {
     "pendingTitle": "ListenBrainz calcule encore ces stats",
@@ -538,5 +552,96 @@
       "title": "Il manque OWNER_USERNAME",
       "body": "La connexion MetaBrainz est configurée (<code>AUTH_MUSICBRAINZ_ID</code> et <code>AUTH_MUSICBRAINZ_SECRET</code>), mais MusicBrainz ne peut pas dire qui a créé l’application. Ajoute ton nom d’utilisateur dans la variable d’environnement <code>OWNER_USERNAME</code>, redémarre le conteneur, et seul ce compte pourra terminer l’installation."
     }
+  },
+  "NowPlaying": {
+    "live": "En écoute",
+    "last": "Dernière écoute",
+    "none": "Rien en écoute",
+    "playback": "Lecture",
+    "unavailable": "Indisponible pour le moment"
+  },
+  "ArtistMine": {
+    "title": "Toi et {artist}",
+    "subtitle": "Les écoutes de {owner}, depuis l’historique complet",
+    "never": "{owner} n’a encore jamais écouté {artist}.",
+    "listens": "Écoutes",
+    "rank": "Place parmi tes artistes",
+    "rankValue": "n° {rank, number}",
+    "share": "Part de tes écoutes",
+    "since": "Première écoute",
+    "last": "dernière <time></time>",
+    "monthsTitle": "Sur 12 mois",
+    "monthsSummary": "Écoutes par mois sur 12 mois : {values}.",
+    "tracksTitle": "Tes titres préférés",
+    "plays": "{count, plural, one {# écoute} other {# écoutes}}",
+    "worldTitle": "Et dans le monde",
+    "worldRank": "Tu es n° {rank, number} de ses auditeurs sur ListenBrainz.",
+    "worldShare": "Tes écoutes représentent {share} de ses écoutes sur ListenBrainz.",
+    "favouriteRank": "Ton titre préféré, « {track} », est n° {rank, number} de ses titres les plus écoutés au monde.",
+    "favouriteOutside": "Ton titre préféré, « {track} », n’est pas dans ses {size, number} titres les plus écoutés au monde."
+  },
+  "Search": {
+    "label": "Rechercher un artiste",
+    "placeholder": "Rechercher un artiste…",
+    "open": "Rechercher un artiste",
+    "clear": "Effacer la recherche",
+    "mine": "Tes artistes",
+    "catalog": "Sur MusicBrainz",
+    "plays": "{count, plural, one {# écoute} other {# écoutes}}",
+    "none": "Aucun artiste trouvé.",
+    "loading": "Recherche…",
+    "catalogError": "MusicBrainz ne répond pas : seuls tes artistes sont listés.",
+    "count": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}"
+  },
+  "Share": {
+    "pageButton": "Partager la page",
+    "cardButton": "Partager « {name} »",
+    "titleCard": "Partager « {name} »",
+    "subCard": "Cette carte seule, sans le reste de la page",
+    "titlePage": "Partager « {name} »",
+    "subPage": "Toute la page, telle que la voient les visiteurs",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien copié",
+    "copyFailed": "Copie impossible : sélectionne le lien à la main.",
+    "native": "Partager…",
+    "nativeHint": "Ouvre le menu de partage de ton appareil",
+    "download": "Télécharger l’image",
+    "downloadHint": "PNG 1200 × 630, pour les réseaux sociaux",
+    "embed": "Intégrer",
+    "embedHint": "Code iframe pour un blog ou un site",
+    "publicNote": "Ces stats sont publiques : tout le monde peut les partager, visiteurs compris.",
+    "back": "Retour",
+    "preview": "Aperçu",
+    "theme": "Thème",
+    "themes": {
+      "light": "Clair",
+      "dark": "Sombre",
+      "auto": "Auto"
+    },
+    "autoHint": "Auto suit le thème clair ou sombre de l’appareil du visiteur.",
+    "period": "Période",
+    "periods": {
+      "30d": "30 jours",
+      "90d": "90 jours",
+      "1y": "12 mois",
+      "all": "Depuis le début"
+    },
+    "noPeriod": "Cette carte n’a pas de période : elle montre toujours les données du moment.",
+    "size": "Taille",
+    "sizes": {
+      "small": "Petit",
+      "medium": "Moyen",
+      "full": "Pleine largeur"
+    },
+    "copyCode": "Copier le code",
+    "codeCopied": "Code copié",
+    "code": "Code d’intégration"
+  },
+  "EmbedCard": {
+    "via": "via {name}",
+    "open": "Voir le profil de {name} sur Monochord",
+    "empty": "Rien à afficher pour cette période.",
+    "building": "L’historique d’écoutes est encore en cours de chargement.",
+    "listens": "{count, plural, one {# écoute} other {# écoutes}}"
   }
 }

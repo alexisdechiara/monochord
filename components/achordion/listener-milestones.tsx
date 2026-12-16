@@ -1,4 +1,4 @@
-import { getListenerMilestones } from "@/lib/listener-milestones";
+import { getListenerMilestones, type MilestoneId } from "@/lib/listener-milestones";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { IconTooltip } from "@/components/ui/icon-tooltip";
 
@@ -7,8 +7,15 @@ import { IconTooltip } from "@/components/ui/icon-tooltip";
  * distinct artists, current streak, listening-since year. Renders
  * nothing when no milestone clears its threshold.
  */
-export async function ListenerMilestones({ name }: { name: string }) {
-  const milestones = await getListenerMilestones(name);
+export async function ListenerMilestones({
+  name,
+  omit = [],
+}: {
+  name: string;
+  /** Milestones shown elsewhere on the page. */
+  omit?: MilestoneId[];
+}) {
+  const milestones = (await getListenerMilestones(name)).filter((m) => !omit.includes(m.id));
   if (milestones.length === 0) return null;
   const [t, format] = await Promise.all([
     getTranslations("Milestones"),

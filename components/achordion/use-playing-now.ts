@@ -2,15 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PlayingNowListen } from "@/lib/clients/listenbrainz";
-import { artistHref, recordingHref } from "@/lib/entity-links";
-import { cn } from "@/lib/utils";
-import { OnAirText } from "./on-air-text";
 
 // Adaptive polling: when the user is actively on-air, run fast (track
 // changes feel snappy on the pill). When they're idle / not playing,
 // back off to a slower heartbeat — there's nothing to update until
-// something actually starts. Edge SWR on /api/user/<name>/playing-now
-// collapses concurrent polls from multiple viewers, so the per-origin
+// something actually starts. The 5 s server memo on /api/user/<name>/playing-now
+// collapses concurrent polls from multiple viewers, so the upstream
 // call rate stays roughly flat as viewer count scales.
 //
 // Idle is 20s rather than something heavier so first-play detection
@@ -23,35 +20,25 @@ const POLL_INTERVAL_IDLE_MS = 20_000;
  *  pointer / typing loop from hammering the endpoint. */
 const INTERACTION_POLL_COOLDOWN_MS = 10_000;
 
-interface LiveOnAirIndicatorProps {
-  username: string;
-  /**
-   * Initial server-rendered playing state — null when the user wasn't
-   * playing at SSR time. Avoids a flash of "nothing" on hydration when
-   * they were already on air.
-   */
-  initialListen: PlayingNowListen | null;
-  /** "compact" — single line under a username. "default" — bigger. */
-  size?: "compact" | "default";
-  className?: string;
-}
-
 /**
- * Polling counterpart to the server-rendered <OnAirIndicator>. Used
- * where the indicator should react to live track changes — currently
- * the user-page-header. List rows still use the static server version
- * so we don't run N polling timers on a single page.
+ * Polls `/api/user/<name>/playing-now` and returns the track the owner
+ * is playing (or null). `unavailable` is true while ListenBrainz
+ * doesn't answer; the last known track is kept meanwhile.
  */
-export function LiveOnAirIndicator({
-  username,
-  initialListen,
-  size = "default",
-  className,
-}: LiveOnAirIndicatorProps) {
+export function usePlayingNow(
+  username: string,
+  initialListen: PlayingNowListen | null,
+): {
+  listen: PlayingNowListen | null;
+  unavailable: boolean;
+  /** The track that played before the current state, and when it stopped (unix s). */
+  ended: { listen: PlayingNowListen; at: number } | null;
+} {
   const [listen, setListen] = useState<PlayingNowListen | null>(initialListen);
-  const lastTrackKeyRef = useRef<string | null>(
-    keyOf(initialListen),
-  );
+  const [ended, setEnded] = useState<{ listen: PlayingNowListen; at: number } | null>(null);
+  const currentRef = useRef<PlayingNowListen | null>(initialListen);
+  const [unavailable, setUnavailable] = useState(false);
+  const lastTrackKeyRef = useRef<string | null>(keyOf(initialListen));
 
   useEffect(() => {
     let canceled = false;
@@ -78,11 +65,16 @@ export function LiveOnAirIndicator({
           listen: PlayingNowListen | null;
           unavailable?: boolean;
         };
-        // ListenBrainz blip: keep what's shown, try again next tick.
-        if (canceled || data.unavailable) return;
+        if (canceled) return;
+        // ListenBrainz blip: keep what's shown, flag it, try again next tick.
+        setUnavailable(!!data.unavailable);
+        if (data.unavailable) return;
         const newKey = keyOf(data.listen);
         if (newKey !== lastTrackKeyRef.current) {
           lastTrackKeyRef.current = newKey;
+          const previous = currentRef.current;
+          if (previous) setEnded({ listen: previous, at: Math.floor(Date.now() / 1000) });
+          currentRef.current = data.listen;
           setListen(data.listen);
         }
         // Speed up while the user's actively playing something, slow
@@ -162,78 +154,7 @@ export function LiveOnAirIndicator({
     };
   }, [username]);
 
-  if (!listen) return null;
-
-  const meta = listen.track_metadata;
-  const recordingMbid =
-    meta.mbid_mapping?.recording_mbid ??
-    meta.additional_info?.recording_mbid;
-  const artistMbid =
-    meta.mbid_mapping?.artist_mbids?.[0] ??
-    meta.additional_info?.artist_mbids?.[0];
-  const trackLink = recordingHref({
-    mbid: recordingMbid,
-    artist: meta.artist_name,
-    title: meta.track_name,
-  });
-  const artistLink = artistHref({
-    mbid: artistMbid,
-    name: meta.artist_name,
-  });
-
-  const dot = (
-    <span
-      className="size-1.5 shrink-0 animate-pulse rounded-full bg-emerald-500"
-      aria-hidden
-    />
-  );
-
-  const trackText = (
-    <OnAirText
-      trackName={meta.track_name}
-      trackLink={trackLink}
-      artistName={meta.artist_name}
-      artistLink={artistLink}
-      sizeVariant={size}
-    />
-  );
-
-  if (size === "default") {
-    return (
-      <div
-        className={cn(
-          // `flex max-w-full` instead of `inline-flex` so the
-          // container is bounded by its parent and the inner
-          // overflow-clip actually clips long track / artist names
-          // on mobile. The compact variant below already does
-          // this — keep them consistent.
-          "text-muted-foreground flex max-w-full items-center gap-2 text-xs",
-          className,
-        )}
-      >
-        {dot}
-        {trackText}
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className={cn(
-        // `flex` (not `inline-flex`) so the container is bounded by
-        // the parent and the inner OnAirText marquee actually clips
-        // long titles on narrow surfaces (sidebar rows, profile
-        // header). `inline-flex` was sizing to content and letting
-        // long "track — artist" strings push past the row's right
-        // edge.
-        "text-muted-foreground/90 flex max-w-full items-center gap-1.5 text-[11px]",
-        className,
-      )}
-    >
-      {dot}
-      {trackText}
-    </div>
-  );
+  return { listen, unavailable, ended };
 }
 
 function keyOf(listen: PlayingNowListen | null): string | null {

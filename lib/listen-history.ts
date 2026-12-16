@@ -252,6 +252,28 @@ export async function removeFromHistory(target: { ts: number; msid: string }): P
   }
 }
 
+/**
+ * Swap a corrected listen in: the old one is dropped (with a tombstone,
+ * like a delete) and the new one merged at its place. A top-up only
+ * reads the newest listens, so an edit of an older listen must be
+ * written here or it would be missing until the weekly recount.
+ */
+export async function replaceInHistory(
+  old: { ts: number; msid: string },
+  fresh: StoredListen,
+): Promise<void> {
+  try {
+    const file = await load();
+    await save({
+      ...file,
+      listens: mergeListens(removeListen(file.listens, old), [fresh]),
+      deleted: [...(file.deleted ?? []), { ...old, at: Date.now() }],
+    });
+  } catch (err) {
+    console.warn("[listen-history] couldn't replace a listen:", err);
+  }
+}
+
 /** After an owner action: fetch the newest listens without waiting. */
 export function requestHistoryRefresh(): void {
   void syncHistory();
