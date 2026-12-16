@@ -25,6 +25,8 @@ import { GenreBar } from "@/components/achordion/overview/genre-bar";
 import { TopAlbumsBars } from "@/components/achordion/overview/top-albums-bars";
 import { LatestLoves } from "@/components/achordion/overview/latest-loves";
 import { Skeleton } from "@/components/ui/skeleton";
+import { profileMetadata } from "@/lib/profile-metadata";
+import { CardShareButton } from "@/components/achordion/share-button";
 
 const RECENT_COUNT = 8;
 const LOVES_COUNT = 8;
@@ -161,7 +163,12 @@ async function HistoryCards() {
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <OverviewCard id="recent" title={t("recentTitle")} subtitle={t("recentSubtitle")}>
+        <OverviewCard
+          id="recent"
+          title={t("recentTitle")}
+          subtitle={t("recentSubtitle")}
+          share={<CardShareButton card="recent" name={t("recentTitle")} />}
+        >
           <Suspense fallback={<ListSkeleton />}>
             <RecentListens name={ownerUsername()} />
           </Suspense>
@@ -202,6 +209,7 @@ async function HistoryCards() {
         <OverviewCard
           id="months"
           title={t("monthsTitle")}
+          share={empty ? undefined : <CardShareButton card="months" name={t("monthsTitle")} />}
           subtitle={t("monthsSubtitle", {
             from: monthLabel(first.year, first.month),
             to: monthLabel(last.year, last.month),
@@ -224,15 +232,33 @@ async function HistoryCards() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <OverviewCard id="top-artists" title={t("topArtistsTitle")} subtitle={t("last12Months")}>
+        <OverviewCard
+          id="top-artists"
+          title={t("topArtistsTitle")}
+          subtitle={t("last12Months")}
+          share={empty ? undefined : <CardShareButton card="top-artists" name={t("topArtistsTitle")} />}
+        >
           {empty ? notice : <TopArtistsList artists={stats.topArtists} bare />}
         </OverviewCard>
-        <OverviewCard id="top-albums" title={t("topAlbumsTitle")} subtitle={t("last12Months")}>
+        <OverviewCard
+          id="top-albums"
+          title={t("topAlbumsTitle")}
+          subtitle={t("last12Months")}
+          share={empty ? undefined : <CardShareButton card="top-albums" name={t("topAlbumsTitle")} />}
+        >
           {empty ? notice : <TopAlbumsBars albums={stats.topAlbums} />}
         </OverviewCard>
       </div>
     </>
   );
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ card?: string | string[]; period?: string | string[] }>;
+}) {
+  return profileMetadata("overview", await searchParams);
 }
 
 export default function OverviewPage() {

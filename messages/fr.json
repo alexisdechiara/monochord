@@ -397,8 +397,6 @@
     "snippet": "Code d'intégration"
   },
   "Og": {
-    "profileEyebrow": "Profil ListenBrainz",
-    "currentlyInto": "En ce moment",
     "artist": "Artiste",
     "track": "Titre",
     "album": "Album",
@@ -415,7 +413,11 @@
       "Mixtape/Street": "Mixtape",
       "DJ-mix": "Mix DJ",
       "Demo": "Démo"
-    }
+    },
+    "listensIn": "{count, plural, one {écoute} other {écoutes}} · {period}",
+    "top3Artists": "Top 3 artistes",
+    "top3Albums": "Top 3 albums",
+    "bestMonth": "Mois record : {month}"
   },
   "StatState": {
     "pendingTitle": "ListenBrainz calcule encore ces stats",
@@ -590,5 +592,56 @@
     "loading": "Recherche…",
     "catalogError": "MusicBrainz ne répond pas : seuls tes artistes sont listés.",
     "count": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}"
+  },
+  "Share": {
+    "pageButton": "Partager la page",
+    "cardButton": "Partager « {name} »",
+    "titleCard": "Partager « {name} »",
+    "subCard": "Cette carte seule, sans le reste de la page",
+    "titlePage": "Partager « {name} »",
+    "subPage": "Toute la page, telle que la voient les visiteurs",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien copié",
+    "copyFailed": "Copie impossible : sélectionne le lien à la main.",
+    "native": "Partager…",
+    "nativeHint": "Ouvre le menu de partage de ton appareil",
+    "download": "Télécharger l’image",
+    "downloadHint": "PNG 1200 × 630, pour les réseaux sociaux",
+    "embed": "Intégrer",
+    "embedHint": "Code iframe pour un blog ou un site",
+    "publicNote": "Ces stats sont publiques : tout le monde peut les partager, visiteurs compris.",
+    "back": "Retour",
+    "preview": "Aperçu",
+    "theme": "Thème",
+    "themes": {
+      "light": "Clair",
+      "dark": "Sombre",
+      "auto": "Auto"
+    },
+    "autoHint": "Auto suit le thème clair ou sombre de l’appareil du visiteur.",
+    "period": "Période",
+    "periods": {
+      "30d": "30 jours",
+      "90d": "90 jours",
+      "1y": "12 mois",
+      "all": "Depuis le début"
+    },
+    "noPeriod": "Cette carte n’a pas de période : elle montre toujours les données du moment.",
+    "size": "Taille",
+    "sizes": {
+      "small": "Petit",
+      "medium": "Moyen",
+      "full": "Pleine largeur"
+    },
+    "copyCode": "Copier le code",
+    "codeCopied": "Code copié",
+    "code": "Code d’intégration"
+  },
+  "EmbedCard": {
+    "via": "via {name}",
+    "open": "Voir le profil de {name} sur Monochord",
+    "empty": "Rien à afficher pour cette période.",
+    "building": "L’historique d’écoutes est encore en cours de chargement.",
+    "listens": "{count, plural, one {# écoute} other {# écoutes}}"
   }
 }

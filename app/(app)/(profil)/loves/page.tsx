@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { profileMetadata } from "@/lib/profile-metadata";
 import { Suspense } from "react";
 import { loadAllLoves, type LovedTrack } from "@/lib/loves";
 import { groupLovesByArtist, mostLovedArtists, parseShow } from "@/lib/loves-stats";
@@ -30,7 +31,7 @@ interface PageParams {
 
 export async function generateMetadata() {
   const t = await getTranslations("Loves");
-  return { title: t("title") };
+  return profileMetadata("loves", {}, t("title"));
 }
 
 function LoveItem({ t }: { t: LovedTrack }) {
