@@ -6,6 +6,7 @@ import { signOut, useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { Wordmark } from "./wordmark";
 import { ThemeToggle } from "./theme-toggle";
+import { ArtistSearch } from "./artist-search";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -34,9 +35,12 @@ export function SiteHeader({ owner }: { owner: string }) {
     <header className="border-border/60 bg-background/80 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-40 w-full border-b backdrop-blur">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
         <Wordmark owner={owner} />
+        <div className="ml-auto md:mx-auto">
+          <ArtistSearch />
+        </div>
         <nav
           aria-label={t("home")}
-          className="ml-auto hidden items-center gap-1 md:flex"
+          className="hidden items-center gap-1 md:flex"
         >
           <a
             href="https://listenbrainz.org"
@@ -59,7 +63,7 @@ export function SiteHeader({ owner }: { owner: string }) {
             <ArrowUpRight aria-hidden className="size-3.5" />
           </a>
         </nav>
-        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2 md:ml-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2 md:ml-2">
           {/* Below md the two external links fold into a menu. */}
           <DropdownMenu>
             <DropdownMenuTrigger

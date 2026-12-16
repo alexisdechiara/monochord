@@ -397,8 +397,6 @@
     "snippet": "Embed code"
   },
   "Og": {
-    "profileEyebrow": "ListenBrainz profile",
-    "currentlyInto": "Currently into",
     "artist": "Artist",
     "track": "Track",
     "album": "Album",
@@ -415,7 +413,11 @@
       "Mixtape/Street": "Mixtape",
       "DJ-mix": "DJ mix",
       "Demo": "Demo"
-    }
+    },
+    "listensIn": "{count, plural, one {listen} other {listens}} · {period}",
+    "top3Artists": "Top 3 artists",
+    "top3Albums": "Top 3 albums",
+    "bestMonth": "Best month: {month}"
   },
   "StatState": {
     "pendingTitle": "ListenBrainz is still computing these stats",
@@ -557,5 +559,89 @@
     "none": "Nothing playing",
     "playback": "Playback",
     "unavailable": "Unavailable right now"
+  },
+  "ArtistMine": {
+    "title": "You and {artist}",
+    "subtitle": "{owner}’s listens, from the full history",
+    "never": "{owner} hasn’t listened to {artist} yet.",
+    "listens": "Listens",
+    "rank": "Rank among your artists",
+    "rankValue": "#{rank, number}",
+    "share": "Share of your listens",
+    "since": "First listen",
+    "last": "last <time></time>",
+    "monthsTitle": "Over 12 months",
+    "monthsSummary": "Listens per month over 12 months: {values}.",
+    "tracksTitle": "Your favourite tracks",
+    "plays": "{count, plural, one {# listen} other {# listens}}",
+    "worldTitle": "And worldwide",
+    "worldRank": "You are its #{rank, number} listener on ListenBrainz.",
+    "worldShare": "Your listens are {share} of its listens on ListenBrainz.",
+    "favouriteRank": "Your favourite track, “{track}”, is its #{rank, number} most played track worldwide.",
+    "favouriteOutside": "Your favourite track, “{track}”, isn’t among its {size, number} most played tracks worldwide."
+  },
+  "Search": {
+    "label": "Search for an artist",
+    "placeholder": "Search for an artist…",
+    "open": "Search for an artist",
+    "clear": "Clear search",
+    "mine": "Your artists",
+    "catalog": "On MusicBrainz",
+    "plays": "{count, plural, one {# listen} other {# listens}}",
+    "none": "No artist found.",
+    "loading": "Searching…",
+    "catalogError": "MusicBrainz isn’t answering: only your artists are listed.",
+    "count": "{count, plural, =0 {No results} one {# result} other {# results}}"
+  },
+  "Share": {
+    "pageButton": "Share this page",
+    "cardButton": "Share “{name}”",
+    "titleCard": "Share “{name}”",
+    "subCard": "This card alone, without the rest of the page",
+    "titlePage": "Share “{name}”",
+    "subPage": "The whole page, as visitors see it",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "copyFailed": "Couldn’t copy: select the link by hand.",
+    "native": "Share…",
+    "nativeHint": "Opens your device’s share menu",
+    "download": "Download image",
+    "downloadHint": "1200 × 630 PNG, for social networks",
+    "embed": "Embed",
+    "embedHint": "Iframe code for a blog or a website",
+    "publicNote": "These stats are public: anyone can share them, visitors included.",
+    "back": "Back",
+    "preview": "Preview",
+    "theme": "Theme",
+    "themes": {
+      "light": "Light",
+      "dark": "Dark",
+      "auto": "Auto"
+    },
+    "autoHint": "Auto follows the light or dark theme of the visitor’s device.",
+    "period": "Period",
+    "periods": {
+      "30d": "30 days",
+      "90d": "90 days",
+      "1y": "12 months",
+      "all": "All time"
+    },
+    "noPeriod": "This card has no period: it always shows current data.",
+    "size": "Size",
+    "sizes": {
+      "small": "Small",
+      "medium": "Medium",
+      "full": "Full width"
+    },
+    "copyCode": "Copy code",
+    "codeCopied": "Code copied",
+    "code": "Embed code"
+  },
+  "EmbedCard": {
+    "via": "via {name}",
+    "open": "See {name}’s profile on Monochord",
+    "empty": "Nothing to show for this period.",
+    "building": "The listening history is still loading.",
+    "listens": "{count, plural, one {# listen} other {# listens}}"
   }
 }
