@@ -13,11 +13,29 @@ test.describe("phone width", () => {
   for (const route of PROFILE_ROUTES) {
     test(`${route} never scrolls sideways at 360 px`, async ({ page }) => {
       await assertCleanRoute(page, route);
-      const { scroll, client } = await page.evaluate(() => ({
-        scroll: document.documentElement.scrollWidth,
-        client: document.documentElement.clientWidth,
-      }));
-      expect(scroll).toBeLessThanOrEqual(client);
+      const { scroll, client, culprits } = await page.evaluate(() => {
+        const client = document.documentElement.clientWidth;
+        // The outermost elements that stick out without a clipping parent,
+        // so a failure names what to fix.
+        const culprits: string[] = [];
+        for (const el of document.querySelectorAll<HTMLElement>("body *")) {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.right <= client + 1) continue;
+          let clipped = false;
+          for (let a = el.parentElement; a; a = a.parentElement) {
+            if (getComputedStyle(a).overflowX !== "visible") {
+              clipped = true;
+              break;
+            }
+          }
+          if (clipped) continue;
+          const cls = typeof el.className === "string" ? el.className.slice(0, 80) : "";
+          culprits.push(`${el.tagName.toLowerCase()} → ${Math.round(r.right)}px .${cls} "${(el.textContent ?? "").trim().slice(0, 40)}"`);
+          if (culprits.length >= 5) break;
+        }
+        return { scroll: document.documentElement.scrollWidth, client, culprits };
+      });
+      expect(scroll, culprits.join("\n")).toBeLessThanOrEqual(client);
     });
   }
 
