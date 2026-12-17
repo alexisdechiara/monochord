@@ -1,0 +1,108 @@
+import { getFormatter, getTranslations } from "next-intl/server";
+
+import { DataActions } from "@/components/admin/data-actions";
+import { RelativeTime } from "@/components/achordion/relative-time";
+import { adminData } from "@/lib/admin-data";
+import { displayTimeZone } from "@/lib/display-timezone";
+import { bytesUnit } from "@/lib/format-bytes";
+
+function Stat({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="bg-card min-w-0 rounded-xl border p-4">
+      <dt className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{label}</dt>
+      <dd className="mt-1 truncate text-lg font-semibold tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
+export default async function AdminDataPage() {
+  const t = await getTranslations("Admin.data");
+  const format = await getFormatter();
+  const data = await adminData();
+  const bytes = (n: number) => {
+    const { value, unit } = bytesUnit(n);
+    return format.number(value, { style: "unit", unit, maximumFractionDigits: 1 });
+  };
+  const day = (ts: number) =>
+    format.dateTime(new Date(ts * 1000), { dateStyle: "medium", timeZone: displayTimeZone() });
+  const h = data.history;
+
+  return (
+    <div className="flex flex-col gap-8">
+      <section aria-labelledby="admin-history" className="flex flex-col gap-4">
+        <div>
+          <h2 id="admin-history" className="text-lg font-semibold">
+            {t("history.title")}
+          </h2>
+          <p className="text-muted-foreground mt-1 text-sm leading-6">{t("history.intro")}</p>
+        </div>
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat label={t("history.listens")}>{format.number(h.count)}</Stat>
+          <Stat label={t("history.state")}>
+            {h.syncing ? t("history.syncing") : t(`history.states.${h.state}`)}
+          </Stat>
+          <Stat label={t("history.lastSync")}>
+            {h.syncedAt ? <RelativeTime value={Math.floor(h.syncedAt / 1000)} /> : t("history.never")}
+          </Stat>
+          <Stat label={t("history.range")}>
+            {h.oldestTs && h.newestTs ? `${day(h.oldestTs)} – ${day(h.newestTs)}` : "—"}
+          </Stat>
+        </dl>
+      </section>
+
+      <section aria-labelledby="admin-storage" className="flex flex-col gap-4">
+        <div>
+          <h2 id="admin-storage" className="text-lg font-semibold">
+            {t("storage.title")}
+          </h2>
+          <p className="text-muted-foreground mt-1 text-sm leading-6">
+            {data.database.ok ? t("storage.intro") : t("storage.noDatabase")}
+          </p>
+        </div>
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat label={t("storage.database")}>{bytes(data.database.bytes)}</Stat>
+          {data.caches.map((c) => (
+            <Stat key={c.store} label={t("storage.cache", { name: c.store })}>
+              {t("storage.entries", { count: c.count })}
+            </Stat>
+          ))}
+        </dl>
+      </section>
+
+      <section aria-labelledby="admin-backups" className="flex flex-col gap-4">
+        <div>
+          <h2 id="admin-backups" className="text-lg font-semibold">
+            {t("backups.title")}
+          </h2>
+          <p className="text-muted-foreground mt-1 text-sm leading-6">{t("backups.intro")}</p>
+        </div>
+        {data.backups.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t("backups.none")}</p>
+        ) : (
+          <ul className="bg-card divide-border divide-y rounded-xl border">
+            {data.backups.map((b) => (
+              <li key={b.name} className="flex min-w-0 items-center gap-3 px-4 py-2.5 pointer-coarse:py-3">
+                <span className="min-w-0 flex-1 truncate font-mono text-sm">{b.name}</span>
+                <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{bytes(b.bytes)}</span>
+                <a
+                  href={`/admin/backups/${b.name}`}
+                  download
+                  className="text-foreground shrink-0 text-sm font-medium underline-offset-4 hover:underline pointer-coarse:px-2 pointer-coarse:py-2"
+                >
+                  {t("backups.download")}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="admin-actions" className="flex flex-col gap-4">
+        <h2 id="admin-actions" className="text-lg font-semibold">
+          {t("actions.title")}
+        </h2>
+        <DataActions hasDatabase={data.database.ok} />
+      </section>
+    </div>
+  );
+}

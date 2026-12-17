@@ -156,3 +156,15 @@ test("backups: one per UTC day, the newest kept", () => {
   assert.deepEqual(backupsToDrop(names, 2), ["monochord-2026-12-01.db"]);
   assert.deepEqual(backupsToDrop(names, 5), []);
 });
+
+test("settings: JSON round trip, overwrite and delete", async () => {
+  const { readSetting, writeSetting } = await import("./settings-store.ts");
+  const db = fresh();
+  assert.equal(readSetting(db, "theme"), undefined);
+  writeSetting(db, "theme", { name: "Vinyle", radius: 0.5 });
+  assert.deepEqual(readSetting(db, "theme"), { name: "Vinyle", radius: 0.5 });
+  writeSetting(db, "theme", { name: "Studio" });
+  assert.deepEqual(readSetting(db, "theme"), { name: "Studio" });
+  writeSetting(db, "theme", undefined);
+  assert.equal(readSetting(db, "theme"), undefined);
+});

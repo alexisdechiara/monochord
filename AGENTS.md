@@ -56,6 +56,13 @@ What was removed from Achordion and must not come back without the owner asking:
 - Every artist colour comes from `artistColor({ mbid, name })` (`lib/artist-color.ts`): a stable hash onto a fixed palette, never the rank. Artist bars and avatar fallbacks (coloured tile + initial) use it; album and track bars stay monochrome (`bg-chart-1`).
 - Monochord runs as a single Docker container behind a reverse proxy. There is no edge cache or firewall in front of it; `proxy.ts` blocks scraper user agents and rate-limits page renders.
 
+### Admin space
+
+- `/admin/*` (`app/(app)/admin/`) is owner-only: the layout redirects anyone else to `/login`, and every action in `app/(app)/admin/actions.ts` starts with `requireOwner()`. Sections are listed in `lib/admin-sections.ts`; the header shows a "Customize" button to the owner only (client island on `session.user.isOwner`).
+- Settings the owner edits live in the `settings` table, read with `getSetting(key, zodSchema, fallback)` and written with `setSetting()` (`lib/settings.ts`, memoized in memory, a bad or missing value falls back). Instance settings (time zone, default language, fanart.tv key) still go to `instance.json`; an environment variable always wins and its field is shown read-only.
+- Backups download from `/admin/backups/<name>` (owner-only, file name checked against the backup pattern, 404 otherwise).
+- e2e specs sign in as the owner with `signInAsOwner()` (`tests/e2e/_owner.ts`), which mints the Auth.js session cookie from `AUTH_SECRET`; they skip when it isn't set.
+
 ### Public URL
 
 - Anything that needs an absolute URL (canonical links, sitemap, robots, embeds, share cards) uses `siteUrl()` from `lib/site-url.ts`, which reads `SITE_URL` (then `AUTH_URL`, then localhost) at runtime so one Docker image serves any domain. Routes using it must render dynamically. Client code uses `window.location.origin`. No `NEXT_PUBLIC_*` variable is needed, and none should be added: it would be frozen into the image at build time. Never hard-code a domain.

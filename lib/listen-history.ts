@@ -362,3 +362,23 @@ export function startHistorySync(): void {
   rt.timer = setInterval(() => void syncHistory(), minutes * 60_000);
   rt.timer.unref?.();
 }
+
+/**
+ * Walk the whole history again from now (admin "full sync"): catches
+ * listens imported later with old dates without waiting for the weekly
+ * count check. Runs in the background; returns at once.
+ */
+export async function requestFullResync(): Promise<void> {
+  try {
+    const file = await load();
+    await save({ ...file, rewalkFrom: Math.floor(Date.now() / 1000) + 1 });
+    void syncHistory();
+  } catch (err) {
+    console.warn("[listen-history] couldn't start a full sync:", err);
+  }
+}
+
+/** Whether a sync is running right now (admin data page). */
+export function isHistorySyncing(): boolean {
+  return rt.syncing !== null;
+}

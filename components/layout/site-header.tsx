@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Ellipsis, LogOut } from "lucide-react";
+import { ArrowUpRight, Ellipsis, LogOut, Settings2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
@@ -98,6 +98,17 @@ export function SiteHeader({ owner }: { owner: string }) {
           <ThemeToggle />
           {showAuthed ? (
             <>
+              {session?.user?.isOwner ? (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => router.push("/admin")}
+                  aria-label={t("admin")}
+                  className="pointer-coarse:size-11"
+                >
+                  <Settings2 aria-hidden className="size-4" />
+                </Button>
+              ) : null}
               <span className="text-muted-foreground hidden max-w-[220px] truncate text-sm sm:inline">
                 {t("signedInAs", { name: username })}
               </span>

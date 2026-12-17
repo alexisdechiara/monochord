@@ -14,6 +14,8 @@ export interface KvStore {
   /** Drop expired entries and the oldest beyond `max`. Returns rows removed. */
   prune(now?: number, max?: number): number;
   count(): number;
+  /** Empty the store. Returns rows removed. */
+  clear(): number;
   /** Bulk insert (legacy import), keeping the newer value on conflict. */
   importEntries(entries: { key: string; value: string; exp: number | null }[], now?: number): void;
 }
@@ -52,6 +54,9 @@ export function createKvStore(db: Sqlite, store: string): KvStore {
         return removed;
       })();
     },
+    clear() {
+      return db.prepare("DELETE FROM kv WHERE store = ?").run(store).changes;
+    },
     count() {
       return countStmt.get(store)?.n ?? 0;
     },
@@ -64,4 +69,13 @@ export function createKvStore(db: Sqlite, store: string): KvStore {
       })();
     },
   };
+}
+
+/** Entries per store, for the admin's data page. */
+export function kvStoreCounts(db: Sqlite): { store: string; count: number }[] {
+  return db
+    .prepare<[], { store: string; count: number }>(
+      "SELECT store, COUNT(*) AS count FROM kv GROUP BY store ORDER BY store",
+    )
+    .all();
 }

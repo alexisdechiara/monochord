@@ -13,7 +13,8 @@
     "signOut": "Sign out",
     "toggleTheme": "Toggle theme",
     "viewOnAchordion": "View on Achordion",
-    "elsewhere": "This profile elsewhere"
+    "elsewhere": "This profile elsewhere",
+    "admin": "Customize"
   },
   "Footer": {
     "builtOn": "Built on <lb>ListenBrainz</lb> and <mb>MusicBrainz</mb>.",
@@ -643,5 +644,97 @@
     "empty": "Nothing to show for this period.",
     "building": "The listening history is still loading.",
     "listens": "{count, plural, one {# listen} other {# listens}}"
+  },
+  "Admin": {
+    "metaTitle": "Admin",
+    "eyebrow": "Admin",
+    "title": "Customize your Monochord",
+    "sectionsLabel": "Admin sections",
+    "sections": {
+      "instance": "Instance",
+      "data": "Data"
+    },
+    "errors": {
+      "notOwner": "Only the owner can change this. Sign in again.",
+      "badTimezone": "This time zone is unknown.",
+      "badLocale": "This language isn’t available.",
+      "badFanartKey": "This fanart.tv key doesn’t look right: letters and digits only.",
+      "saveFailed": "Couldn’t save. Check that the data volume is writable.",
+      "noDatabase": "The database isn’t available on this server."
+    },
+    "instance": {
+      "title": "Instance",
+      "intro": "Settings of the dashboard of {owner}. They apply to every visitor.",
+      "timezoneLabel": "Time zone",
+      "timezoneHelp": "Used to sort your listens by day, month and hour.",
+      "localeLabel": "Default language",
+      "localeHelp": "Used when a visitor’s browser language isn’t available.",
+      "fanartLabel": "fanart.tv key (optional)",
+      "fanartHelp": "Finds more artist photos and covers. Free key on fanart.tv. Leave empty to keep the current key.",
+      "fanartSet": "A key is set",
+      "fanartRemove": "Remove the key",
+      "fromEnv": "Set by the environment variable {name}",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Settings saved"
+    },
+    "data": {
+      "history": {
+        "title": "Listening history",
+        "intro": "Your full history, kept on this server and topped up from ListenBrainz.",
+        "listens": "Listens",
+        "state": "State",
+        "syncing": "Syncing…",
+        "states": {
+          "empty": "Empty",
+          "building": "Downloading",
+          "ready": "Complete"
+        },
+        "lastSync": "Last sync",
+        "never": "Never",
+        "range": "From – to"
+      },
+      "storage": {
+        "title": "Storage",
+        "intro": "Everything lives in one SQLite file on the data volume.",
+        "noDatabase": "The database couldn’t be opened: caches only live in memory until the next restart.",
+        "database": "Database",
+        "cache": "Cache {name}",
+        "entries": "{count, plural, one {# entry} other {# entries}}"
+      },
+      "backups": {
+        "title": "Backups",
+        "intro": "A copy of the database is made every day; the 7 most recent are kept on the data volume.",
+        "none": "No backup yet.",
+        "download": "Download"
+      },
+      "actions": {
+        "title": "Actions",
+        "sync": {
+          "title": "Sync now",
+          "body": "Fetch your newest listens from ListenBrainz without waiting for the next run.",
+          "button": "Sync",
+          "done": "Sync started"
+        },
+        "resync": {
+          "title": "Full sync",
+          "body": "Walk your whole history again, one page per second. Catches listens imported later with old dates.",
+          "button": "Start",
+          "done": "Full sync started"
+        },
+        "backup": {
+          "title": "Back up now",
+          "body": "Make a copy of the database right away, then download it from the list above.",
+          "button": "Back up",
+          "done": "Backup made"
+        },
+        "clear": {
+          "title": "Clear the image caches",
+          "body": "Forget the artist photos and covers found so far. They are looked up again on the next visits.",
+          "button": "Clear",
+          "done": "Caches cleared"
+        }
+      }
+    }
   }
 }
