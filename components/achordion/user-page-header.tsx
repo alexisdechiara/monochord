@@ -11,6 +11,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { getListenHistory } from "@/lib/listen-history";
 import { profileFacts } from "@/lib/profile-facts";
+import { listenerPortrait } from "@/lib/listener-portrait";
 import { nowSeconds } from "@/lib/listen-aggregate";
 import { displayTimeZone } from "@/lib/display-timezone";
 import { artistHref } from "@/lib/entity-links";
@@ -46,6 +47,12 @@ export async function UserPageHeader({ name }: { name: string }) {
   ]);
   const listens = history?.listens ?? [];
   const facts = profileFacts(listens, nowSeconds(), displayTimeZone(), history?.status.complete ?? false);
+  // Portrait from the history when there is one (artists keyed by name,
+  // so one artist never shows twice); ListenBrainz statistics before
+  // the first sync.
+  const portrait = listens.length
+    ? listenerPortrait(listens, nowSeconds(), displayTimeZone(), history?.status.complete ?? false)
+    : null;
   const newest = listens[0];
   const lastListen: LastListen | null = newest
     ? {
@@ -90,13 +97,13 @@ export async function UserPageHeader({ name }: { name: string }) {
               {name}
             </h1>
             <Suspense fallback={null}>
-              <ListenerBioRow name={name} />
+              <ListenerBioRow name={name} artists={portrait?.spinning} />
             </Suspense>
             {/* Archetype, discovery and milestone chips wrap together as
                 one strip. Each child renders bare `<li>` elements. */}
             <ul className="mt-2 flex flex-wrap gap-1.5">
               <Suspense fallback={null}>
-                <ListenerArchetypeChips name={name} />
+                <ListenerArchetypeChips name={name} archetypes={portrait?.archetypes} />
               </Suspense>
               {discovery && (
                 <li className="inline-flex">

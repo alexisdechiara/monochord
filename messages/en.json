@@ -352,11 +352,11 @@
     },
     "discoverer": {
       "label": "Discoverer",
-      "why": "{newCount} of this month's top {total} artists weren't in the all-time top 100: lots of new music coming in."
+      "why": "{newCount} of the top {total} artists of the last 30 days weren’t in the top 100 before that: lots of new music coming in."
     },
     "habitualListener": {
       "label": "Habitual listener",
-      "why": "This month is almost entirely all-time favourites: comfort listening rather than discovery."
+      "why": "The last 30 days are almost entirely long-time favourites: comfort listening rather than discovery."
     }
   },
   "Milestones": {

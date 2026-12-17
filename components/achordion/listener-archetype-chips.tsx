@@ -1,4 +1,5 @@
 import { getListenerArchetypes } from "@/lib/listener-archetypes";
+import type { Archetype } from "@/lib/listener-portrait";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { IconTooltip } from "@/components/ui/icon-tooltip";
 
@@ -8,8 +9,15 @@ import { IconTooltip } from "@/components/ui/icon-tooltip";
  * explaining the signal behind it. Renders nothing when no archetype
  * qualifies.
  */
-export async function ListenerArchetypeChips({ name }: { name: string }) {
-  const archetypes = await getListenerArchetypes(name);
+export async function ListenerArchetypeChips({
+  name,
+  archetypes: given,
+}: {
+  name: string;
+  /** Computed from the history; ListenBrainz statistics otherwise. */
+  archetypes?: Archetype[];
+}) {
+  const archetypes = given ?? (await getListenerArchetypes(name));
   if (archetypes.length === 0) return null;
   const [t, format] = await Promise.all([
     getTranslations("Archetypes"),

@@ -352,11 +352,11 @@
     },
     "discoverer": {
       "label": "Défricheur",
-      "why": "{newCount} des {total} artistes les plus écoutés ce mois-ci n’étaient pas dans le top 100 de tous les temps : beaucoup de nouveautés."
+      "why": "{newCount} des {total} artistes les plus écoutés ces 30 derniers jours n’étaient pas dans le top 100 d’avant : beaucoup de nouveautés."
     },
     "habitualListener": {
       "label": "Fidèle",
-      "why": "Ce mois-ci, presque uniquement des favoris de toujours : de l’écoute réconfort plutôt que de la découverte."
+      "why": "Ces 30 derniers jours, presque uniquement des favoris de longue date : de l’écoute réconfort plutôt que de la découverte."
     }
   },
   "Milestones": {
