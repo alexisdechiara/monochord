@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { AuthError } from "next-auth";
-import { musicBrainzSignInEnabled, signIn } from "@/auth";
+import { signIn } from "@/auth";
 import { validateLbToken } from "@/lib/clients/listenbrainz";
 import { checkSettings, looksLikeLbToken } from "@/lib/instance-config-core";
 import {
@@ -12,7 +12,8 @@ import {
   isSetupFinished,
   saveInstanceConfig,
 } from "@/lib/instance-config";
-import { requireOwner } from "@/lib/owner";
+import { currentViewer } from "@/lib/owner";
+import { checkNewPassword, hashPassword } from "@/lib/password";
 import { isOwnerName, ownerUsername } from "@/lib/owner-name";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { requestHistoryRefresh } from "@/lib/listen-history";
@@ -29,7 +30,10 @@ export type SetupErrorCode =
   | "badLocale"
   | "badFanartKey"
   | "saveFailed"
-  | "signInFailed";
+  | "signInFailed"
+  | "passwordShort"
+  | "passwordLong"
+  | "passwordMismatch";
 
 type TokenResult = { ok: true; userName: string } | { ok: false; error: SetupErrorCode };
 
@@ -47,14 +51,18 @@ async function verifyToken(raw: string): Promise<TokenResult> {
 
 /**
  * Who may use the wizard right now. Until it is finished: the signed-in
- * owner, or anyone holding a token (checked against the owner when one is
- * already named by OWNER_USERNAME). With no owner at all, whoever
- * finishes first becomes the owner, like Ghost or Plausible.
+ * owner, someone signed in with MetaBrainz while there is no owner yet
+ * (MetaBrainz proved the account name), or anyone holding a token
+ * (checked against the owner when one is already named by
+ * OWNER_USERNAME). With no owner at all, whoever finishes first becomes
+ * the owner, like Ghost or Plausible.
  */
-async function wizardGate(): Promise<{ ok: true; signedIn: boolean } | { ok: false }> {
+async function wizardGate(): Promise<{ ok: true; viewer: string | null } | { ok: false }> {
   if (isSetupFinished()) return { ok: false };
-  const owner = await requireOwner();
-  return { ok: true, signedIn: owner.ok };
+  const viewer = await currentViewer();
+  const owner = expectedOwner();
+  if (viewer && (!owner || isOwnerName(viewer, owner))) return { ok: true, viewer };
+  return { ok: true, viewer: null };
 }
 
 /** The owner a token must belong to, or "" when the instance has none yet. */
@@ -67,7 +75,7 @@ export async function checkSetupTokenAction(token: string): Promise<TokenResult>
   const gate = await wizardGate();
   if (!gate.ok) return { ok: false, error: "alreadyConfigured" };
   const res = await verifyToken(typeof token === "string" ? token : "");
-  const owner = expectedOwner();
+  const owner = expectedOwner() || gate.viewer || "";
   if (res.ok && owner && !isOwnerName(res.userName, owner)) {
     return { ok: false, error: "tokenNotOwner" };
   }
@@ -81,6 +89,8 @@ export async function signInWithMetaBrainzAction(): Promise<void> {
 
 export type SetupInput = {
   token?: string;
+  password?: string;
+  passwordConfirm?: string;
   timezone?: string;
   defaultLocale?: string;
   fanartKey?: string;
@@ -90,26 +100,32 @@ export type SetupResult = { ok: true; owner: string } | { ok: false; error: Setu
 
 /**
  * Finish the wizard: check everything again, save it to DATA_DIR, sign
- * the owner in (token mode) and start the first history sync.
+ * the owner in and start the first history sync.
  *
- * - Token mode: the token is required; it names the owner, or must
- *   belong to OWNER_USERNAME when the environment sets it.
- * - MetaBrainz mode: the owner signed in first; the token is optional
- *   (it only enables loves and deletions) and must be theirs.
+ * - The owner's name is proven either by their ListenBrainz token
+ *   (validate-token says whose it is) or by a MetaBrainz sign-in done
+ *   first. With OWNER_USERNAME set, it must be that account.
+ * - The password is required unless ADMIN_PASSWORD is set; it is stored
+ *   as a scrypt hash and is how the owner signs in afterwards.
+ * - The token is optional after a MetaBrainz sign-in (it only enables
+ *   loves and deletions) and must be the owner's.
  */
 export async function completeSetupAction(input: SetupInput): Promise<SetupResult> {
   const settings = checkSettings(input ?? {});
   if (!settings.ok) return settings;
   const gate = await wizardGate();
   if (!gate.ok) return { ok: false, error: "alreadyConfigured" };
-  // With a MetaBrainz app configured, signing in through it comes first.
-  if (!gate.signedIn && musicBrainzSignInEnabled()) {
-    return { ok: false, error: "signInFailed" };
+
+  const password = typeof input?.password === "string" ? input.password : "";
+  const wantsPassword = !isSetByEnv("ADMIN_PASSWORD");
+  if (wantsPassword) {
+    const problem = checkNewPassword(password, typeof input?.passwordConfirm === "string" ? input.passwordConfirm : "");
+    if (problem) return { ok: false, error: problem };
   }
 
   const token = typeof input?.token === "string" ? input.token.trim() : "";
-  let owner = expectedOwner();
-  if (token || !gate.signedIn) {
+  let owner = expectedOwner() || gate.viewer || "";
+  if (token || !gate.viewer) {
     const verified = await verifyToken(token);
     if (!verified.ok) return verified;
     if (owner && !isOwnerName(verified.userName, owner)) {
@@ -130,15 +146,17 @@ export async function completeSetupAction(input: SetupInput): Promise<SetupResul
     }
   }
 
+  const passwordHash = wantsPassword ? hashPassword(password) : undefined;
   // Checked again right before the write, with no await in between: two
   // people finishing at the same moment can't both become the owner.
-  if (!isOwnerName(owner, expectedOwner() || owner)) {
+  if (isSetupFinished() || !isOwnerName(owner, expectedOwner() || owner)) {
     return { ok: false, error: "alreadyConfigured" };
   }
   try {
     saveInstanceConfig({
       owner,
       ...(token ? { lbToken: token } : {}),
+      ...(passwordHash ? { passwordHash } : {}),
       ...settings.value,
       configuredAt: new Date().toISOString(),
     });
@@ -150,9 +168,15 @@ export async function completeSetupAction(input: SetupInput): Promise<SetupResul
   requestHistoryRefresh();
   revalidatePath("/", "layout");
 
-  if (!gate.signedIn) {
+  // Someone signed in with MetaBrainz is the owner as soon as the file
+  // names them; anyone else signs in now.
+  if (!gate.viewer) {
     try {
-      await signIn("listenbrainz", { token, redirect: false });
+      if (wantsPassword) {
+        await signIn("password", { username: owner, password, redirect: false });
+      } else {
+        await signIn("listenbrainz", { token, redirect: false });
+      }
     } catch (err) {
       if (err instanceof AuthError) return { ok: false, error: "signInFailed" };
       throw err;

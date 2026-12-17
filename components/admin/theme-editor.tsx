@@ -19,6 +19,7 @@ import {
   RADIUS_MIN,
   THEME_FONTS,
   THEME_PRESETS,
+  accentOfPrimary,
   contrastIssues,
   deriveTheme,
   exportTheme,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
+import { AccentSwatches } from "./accent-swatches";
 import { SELECT } from "./form-classes";
 import { ThemePreview } from "./theme-preview";
 
@@ -59,6 +61,7 @@ const sameTheme = (a: Theme, b: Theme) => exportTheme(a) === exportTheme(b);
 
 export function ThemeEditor({ initial, isCustom }: { initial: Theme; isCustom: boolean }) {
   const t = useTranslations("Admin.appearance");
+  const tSw = useTranslations("Admin.swatches");
   const tErr = useTranslations("Admin.errors");
   const format = useFormatter();
   const router = useRouter();
@@ -76,7 +79,7 @@ export function ThemeEditor({ initial, isCustom }: { initial: Theme; isCustom: b
   const issues = useMemo(() => contrastIssues(theme), [theme]);
   const dirty = !sameTheme(theme, saved);
   const simple = theme.simple ?? {
-    accent: toHex(parseColor(theme.light.primary) ?? parseColor("#171717")!),
+    accent: accentOfPrimary(theme.light.primary),
     neutral: "neutral" as Neutral,
   };
 
@@ -149,24 +152,17 @@ export function ThemeEditor({ initial, isCustom }: { initial: Theme; isCustom: b
               <p className="text-muted-foreground text-sm leading-6">{t("simple.intro")}</p>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="theme-accent">{t("simple.accent")}</Label>
-                <div className="flex items-center gap-2">
-                  <input
-                    id="theme-accent"
-                    type="color"
-                    value={simple.accent.startsWith("#") ? simple.accent : toHex(parseColor(simple.accent) ?? parseColor("#171717")!)}
-                    onChange={(e) => updateSimple({ accent: e.target.value })}
-                    className="border-input h-9 w-12 shrink-0 cursor-pointer rounded-md border bg-transparent p-1 pointer-coarse:h-11 pointer-coarse:w-14"
-                  />
-                  <Input
-                    aria-label={t("simple.accentText")}
-                    value={simple.accent}
-                    spellCheck={false}
-                    onChange={(e) => {
-                      if (parseColor(e.target.value)) updateSimple({ accent: e.target.value.trim() });
-                    }}
-                    className="max-w-40 font-mono pointer-coarse:h-11"
-                  />
-                </div>
+                <AccentSwatches value={simple.accent} onChange={(accent) => updateSimple({ accent })} idPrefix="theme-accent" />
+                <p className="text-muted-foreground text-xs leading-5">{tSw("legend")}</p>
+                <Input
+                  id="theme-accent"
+                  value={simple.accent}
+                  spellCheck={false}
+                  onChange={(e) => {
+                    if (parseColor(e.target.value)) updateSimple({ accent: e.target.value.trim() });
+                  }}
+                  className="max-w-40 font-mono pointer-coarse:h-11"
+                />
               </div>
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-2 text-sm font-medium">{t("simple.neutral")}</legend>
@@ -346,7 +342,7 @@ function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => voi
   );
 }
 
-function PresetGrid({ current, onPick }: { current: Theme; onPick: (t: Theme) => void }) {
+export function PresetGrid({ current, onPick }: { current: Theme; onPick: (t: Theme) => void }) {
   const t = useTranslations("Admin.appearance.presets");
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">

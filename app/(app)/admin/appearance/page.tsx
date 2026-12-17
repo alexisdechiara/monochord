@@ -1,6 +1,8 @@
 import { getTranslations } from "next-intl/server";
 
+import { AdaptiveColorsForm } from "@/components/admin/adaptive-colors-form";
 import { ThemeEditor } from "@/components/admin/theme-editor";
+import { getAppearance } from "@/lib/appearance-server";
 import { getActiveTheme } from "@/lib/theme-server";
 import { DEFAULT_THEME } from "@/lib/theme";
 
@@ -15,6 +17,7 @@ export default async function AdminAppearancePage() {
         </h2>
         <p className="text-muted-foreground mt-1 text-sm leading-6">{t("intro")}</p>
       </div>
+      <AdaptiveColorsForm initial={getAppearance().adaptive} />
       <ThemeEditor initial={active ?? DEFAULT_THEME} isCustom={!!active} />
     </section>
   );

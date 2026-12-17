@@ -107,3 +107,17 @@ test("bad imports are refused with a reason", () => {
 function theme() {
   return THEME_PRESETS[1].theme;
 }
+
+test("the default primary is the logo violet, and its swatch is the one shown as picked", async () => {
+  const { ACCENT_SWATCHES, MONOCHORD_ACCENT, accentOfPrimary, accentPreview, sameColor, DEFAULT_THEME, contrastIssues, deriveTheme } =
+    await import("./theme.ts");
+  assert.ok(sameColor(accentPreview(MONOCHORD_ACCENT).light, DEFAULT_THEME.light.primary));
+  assert.ok(sameColor(accentPreview(MONOCHORD_ACCENT).dark, DEFAULT_THEME.dark.primary));
+  assert.equal(accentOfPrimary(DEFAULT_THEME.light.primary), MONOCHORD_ACCENT);
+  assert.deepEqual(contrastIssues(DEFAULT_THEME), []);
+  for (const c of ACCENT_SWATCHES) {
+    const p = accentPreview(c);
+    assert.notEqual(p.light, p.dark, c);
+    assert.deepEqual(contrastIssues(deriveTheme({ accent: c, neutral: "neutral" }, DEFAULT_THEME)), [], c);
+  }
+});

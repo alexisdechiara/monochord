@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { LOCALES } from "@/lib/i18n/config";
+import { PASSWORD_MIN, checkNewPassword } from "@/lib/password-rules";
 import {
   checkSetupTokenAction,
   completeSetupAction,
@@ -15,7 +16,7 @@ import {
   type SetupErrorCode,
 } from "@/app/(auth)/setup/actions";
 
-type StepId = "account" | "token" | "preferences" | "done";
+type StepId = "account" | "password" | "token" | "preferences" | "done";
 
 type EnvLocked = {
   timezone: boolean;
@@ -53,39 +54,48 @@ function timeZones(): string[] {
  * First-visit setup, in the spirit of shadcn's login blocks: one centred
  * card, one question per step, a step indicator above.
  *
- * - "token" mode (no MetaBrainz app in the environment): the first step
- *   asks for the ListenBrainz token, whose account becomes the owner.
- * - "metabrainz" mode: the first step is the MetaBrainz redirect, which
- *   only lets OWNER_USERNAME in; the owner then lands on the optional
- *   token step (the token is what allows loves and deletions).
+ * 1. Account: prove which ListenBrainz / MetaBrainz account is yours,
+ *    by pasting your ListenBrainz token or (when this instance has a
+ *    MetaBrainz app) by signing in with MetaBrainz. Nobody can claim a
+ *    name that isn't theirs.
+ * 2. Password: what you sign in with afterwards (skipped when
+ *    ADMIN_PASSWORD is set).
+ * 3. Token (only after MetaBrainz): optional, enables loves and deletions.
+ * 4. Preferences, then done.
  *
  * Every value is checked again on the server when the setup finishes.
  */
 export function SetupWizard({
-  mode,
+  metaBrainz,
+  passwordFromEnv,
   claimedBy,
   fixedOwner,
   locale,
   envLocked,
   initialError,
 }: {
-  mode: "token" | "metabrainz";
-  /** The owner, when already signed in (back to finish the setup). */
+  /** A MetaBrainz app is configured: offer it next to the token. */
+  metaBrainz: boolean;
+  /** ADMIN_PASSWORD is set: no password step. */
+  passwordFromEnv: boolean;
+  /** The account already proven by a MetaBrainz sign-in (or the signed-in owner). */
   claimedBy: string | null;
-  /** OWNER_USERNAME from the environment: only that account's token is accepted. */
+  /** OWNER_USERNAME from the environment: only that account is accepted. */
   fixedOwner: string | null;
   locale: string;
   envLocked: EnvLocked;
   initialError: SetupErrorCode | null;
 }) {
   const t = useTranslations("Setup");
-  const steps: StepId[] =
-    mode === "metabrainz"
-      ? ["account", "token", "preferences", "done"]
-      : ["account", "preferences", "done"];
-  const [step, setStep] = useState<StepId>(
-    claimedBy ? (mode === "metabrainz" ? "token" : "preferences") : "account",
-  );
+  const steps: StepId[] = [
+    "account",
+    ...(passwordFromEnv ? [] : (["password"] as StepId[])),
+    ...(claimedBy ? (["token"] as StepId[]) : []),
+    "preferences",
+    "done",
+  ];
+  const afterAccount: StepId = passwordFromEnv ? (claimedBy ? "token" : "preferences") : "password";
+  const [step, setStep] = useState<StepId>(claimedBy ? afterAccount : "account");
   const index = steps.indexOf(step);
 
   const [token, setToken] = useState("");
@@ -99,6 +109,8 @@ export function SetupWizard({
   const timezone = timezoneChoice || browserTz;
   const [defaultLocale, setDefaultLocale] = useState(locale);
   const [fanartKey, setFanartKey] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordConfirm, setPasswordConfirm] = useState("");
   const [error, setError] = useState<SetupErrorCode | null>(initialError);
   const [pending, startTransition] = useTransition();
 
@@ -116,7 +128,7 @@ export function SetupWizard({
         return;
       }
       if (!claimedBy) setOwner(res.userName);
-      goTo("preferences");
+      goTo(claimedBy ? "preferences" : afterAccount);
     });
   }
 
@@ -125,6 +137,8 @@ export function SetupWizard({
     startTransition(async () => {
       const res = await completeSetupAction({
         token,
+        password: passwordFromEnv ? undefined : password,
+        passwordConfirm: passwordFromEnv ? undefined : passwordConfirm,
         timezone: envLocked.timezone ? undefined : timezone,
         defaultLocale: envLocked.defaultLocale ? undefined : defaultLocale,
         fanartKey: envLocked.fanartKey ? undefined : fanartKey,
@@ -151,7 +165,8 @@ export function SetupWizard({
     <div className="flex flex-col gap-4">
       <ol
         aria-label={t("stepsLabel")}
-        className={cn("grid gap-2", steps.length === 4 ? "grid-cols-4" : "grid-cols-3")}
+        className="grid gap-2"
+        style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
       >
         {steps.map((id, i) => (
           <li
@@ -181,19 +196,6 @@ export function SetupWizard({
         <p className="text-muted-foreground text-xs">
           {t("stepOf", { current: index + 1, total: steps.length })}
         </p>
-
-        {step === "account" && mode === "metabrainz" && (
-          <form action={signInWithMetaBrainzAction} className="mt-2 flex flex-col gap-5">
-            <div className="flex flex-col gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">{t("account.title")}</h1>
-              <p className="text-muted-foreground text-sm leading-6">{t("accountMb.intro")}</p>
-            </div>
-            {errorBox}
-            <Button type="submit" size="lg" className="w-full pointer-coarse:h-11">
-              {t("accountMb.button")}
-            </Button>
-          </form>
-        )}
 
         {step === "token" && (
           <form
@@ -257,7 +259,8 @@ export function SetupWizard({
           </form>
         )}
 
-        {step === "account" && mode === "token" && (
+        {step === "account" && (
+          <div className="mt-2 flex flex-col gap-5">
           <form
             className="mt-2 flex flex-col gap-5"
             onSubmit={(e) => {
@@ -298,6 +301,97 @@ export function SetupWizard({
               {pending && <Loader2 className="animate-spin" aria-hidden />}
               {pending ? t("account.verifying") : t("account.verify")}
             </Button>
+          </form>
+          {metaBrainz && (
+            <form action={signInWithMetaBrainzAction} className="flex flex-col gap-3">
+              <div className="text-muted-foreground flex items-center gap-3 text-xs" aria-hidden>
+                <span className="bg-border h-px flex-1" />
+                {t("account.or")}
+                <span className="bg-border h-px flex-1" />
+              </div>
+              <Button type="submit" variant="outline" size="lg" className="w-full pointer-coarse:h-11">
+                {t("accountMb.button")}
+              </Button>
+              <p className="text-muted-foreground text-xs leading-5">{t("accountMb.intro")}</p>
+            </form>
+          )}
+          </div>
+        )}
+
+        {step === "password" && (
+          <form
+            className="mt-2 flex flex-col gap-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const problem = checkNewPassword(password, passwordConfirm);
+              if (problem) setError(problem);
+              else goTo(claimedBy ? "token" : "preferences");
+            }}
+          >
+            <div className="flex flex-col gap-2">
+              <h1 className="text-2xl font-semibold tracking-tight">{t("password.title")}</h1>
+              {owner && (
+                <p className="text-sm font-medium">
+                  <Check className="mr-1 inline size-4 text-emerald-600" aria-hidden />
+                  {t("account.verified", { name: owner })}
+                </p>
+              )}
+              <p className="text-muted-foreground text-sm leading-6">
+                {t("password.intro", { name: owner ?? "" })}
+              </p>
+            </div>
+            {/* Lets password managers file the new password under the right name. */}
+            <input type="text" name="username" autoComplete="username" value={owner ?? ""} readOnly hidden />
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="setup-password">{t("password.label")}</Label>
+              <Input
+                id="setup-password"
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={PASSWORD_MIN}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={error === "passwordShort" || error === "passwordLong" || undefined}
+                aria-describedby="setup-password-help"
+                className="pointer-coarse:h-11"
+              />
+              <p id="setup-password-help" className="text-muted-foreground text-xs leading-5">
+                {t("password.help", { min: PASSWORD_MIN })}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="setup-password-confirm">{t("password.confirm")}</Label>
+              <Input
+                id="setup-password-confirm"
+                type="password"
+                autoComplete="new-password"
+                required
+                value={passwordConfirm}
+                onChange={(e) => setPasswordConfirm(e.target.value)}
+                aria-invalid={error === "passwordMismatch" || undefined}
+                className="pointer-coarse:h-11"
+              />
+            </div>
+            {errorBox}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+              {!claimedBy ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="lg"
+                  className="pointer-coarse:h-11"
+                  onClick={() => goTo("account")}
+                >
+                  {t("back")}
+                </Button>
+              ) : (
+                <span />
+              )}
+              <Button type="submit" size="lg" className="pointer-coarse:h-11">
+                {t("next")}
+              </Button>
+            </div>
           </form>
         )}
 
@@ -394,7 +488,7 @@ export function SetupWizard({
                 variant="ghost"
                 size="lg"
                 className="pointer-coarse:h-11"
-                onClick={() => goTo(mode === "metabrainz" ? "token" : "account")}
+                onClick={() => goTo(claimedBy ? "token" : passwordFromEnv ? "account" : "password")}
                 disabled={pending}
               >
                 {t("back")}
@@ -419,7 +513,7 @@ export function SetupWizard({
             <Button
               size="lg"
               className="w-full pointer-coarse:h-11"
-              onClick={() => window.location.assign("/")}
+              onClick={() => window.location.assign("/welcome")}
             >
               {t("done.cta")}
             </Button>
