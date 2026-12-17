@@ -32,8 +32,10 @@
       "overview": "Overview",
       "listens": "Listens",
       "stats": "Stats",
-      "loves": "Loves"
-    }
+      "loves": "Loves",
+      "relations": "Links"
+    },
+    "relations": "Relations"
   },
   "Profile": {
     "eyebrow": "ListenBrainz profile",
@@ -179,6 +181,59 @@
     "topArtistsOf": "Out of {count, plural, one {# loved track} other {# loved tracks}}",
     "artistShare": "{count, plural, one {# track} other {# tracks}} · {pct}",
     "topArtistsOfLatest": "From your {count, plural, one {latest love} other {# latest loves}}"
+  },
+  "Relations": {
+    "title": "Relations",
+    "intro": "Each point is an artist you listen to, sized by your listens. Links come from MusicBrainz genres, collaborations, bands and ListenBrainz similar artists; artists close to each other form galaxies.",
+    "loading": "Loading the graph",
+    "error": "The graph couldn't be loaded. Try again in a moment.",
+    "noWebgl": "Your browser doesn't support WebGL 2, which the graph needs.",
+    "settling": "Arranging the galaxies…",
+    "canvasLabel": "{count, plural, one {Graph of one artist} other {Graph of # artists}} and their relations",
+    "reset": "Recenter",
+    "search": "Find an artist",
+    "empty": {
+      "title": "No graph yet",
+      "body": "The graph is built in the background from your listening history. It will show up here in a few minutes."
+    },
+    "building": {
+      "title": "Building the graph",
+      "progress": "{done, number} of {total, number} artists analysed"
+    },
+    "period": {
+      "label": "Period",
+      "all": "All time",
+      "1y": "12 months",
+      "30d": "30 days"
+    },
+    "color": {
+      "label": "Colours",
+      "galaxy": "Galaxies",
+      "artist": "Artist colour"
+    },
+    "links": {
+      "label": "Links shown",
+      "genre": "Genres",
+      "collab": "Collaborations",
+      "member": "Bands",
+      "similar": "Similar"
+    },
+    "themes": {
+      "label": "Themes"
+    },
+    "galaxies": {
+      "title": "Galaxies",
+      "help": "Artists more linked to each other than to the rest. Tap a galaxy to highlight it.",
+      "unnamed": "No shared genre"
+    },
+    "unlinked": "Unlinked",
+    "listens": "{count, plural, one {# listen} other {# listens}}",
+    "artists": "{count, plural, one {# artist} other {# artists}}",
+    "related": "{count, plural, =0 {No linked artist} one {# linked artist} other {# linked artists}}",
+    "noRelated": "No link of the kinds shown.",
+    "openArtist": "Open the artist page",
+    "close": "Close",
+    "summary": "{artists, plural, one {# artist} other {# artists}}, {links, plural, one {# link} other {# links}}"
   },
   "Entity": {
     "track": "Track",
@@ -1051,7 +1106,8 @@
         "tabNames": {
           "listens": "Listens",
           "stats": "Stats",
-          "loves": "Loves"
+          "loves": "Loves",
+          "relations": "Relations"
         },
         "tabsHelp": "A hidden tab only leaves the menu: its page stays reachable by its address."
       },
