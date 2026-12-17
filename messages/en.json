@@ -551,6 +551,11 @@
     "missingOwner": {
       "title": "OWNER_USERNAME is missing",
       "body": "MetaBrainz sign-in is configured (<code>AUTH_MUSICBRAINZ_ID</code> and <code>AUTH_MUSICBRAINZ_SECRET</code>), but MusicBrainz can't tell who created the application. Add your username to the <code>OWNER_USERNAME</code> environment variable, restart the container, and only that account will be able to finish the setup."
+    },
+    "configBroken": {
+      "title": "Monochord can’t read its configuration",
+      "body": "Nothing was erased. Check that <code>instance.json</code> in the data folder is readable by the container and is valid JSON, then restart it.",
+      "retry": "Try again"
     }
   },
   "NowPlaying": {

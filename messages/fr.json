@@ -551,6 +551,11 @@
     "missingOwner": {
       "title": "Il manque OWNER_USERNAME",
       "body": "La connexion MetaBrainz est configurée (<code>AUTH_MUSICBRAINZ_ID</code> et <code>AUTH_MUSICBRAINZ_SECRET</code>), mais MusicBrainz ne peut pas dire qui a créé l’application. Ajoute ton nom d’utilisateur dans la variable d’environnement <code>OWNER_USERNAME</code>, redémarre le conteneur, et seul ce compte pourra terminer l’installation."
+    },
+    "configBroken": {
+      "title": "Monochord ne peut pas lire sa configuration",
+      "body": "Rien n’a été effacé. Vérifie que <code>instance.json</code>, dans le dossier de données, est lisible par le conteneur et contient du JSON valide, puis redémarre-le.",
+      "retry": "Réessayer"
     }
   },
   "NowPlaying": {
