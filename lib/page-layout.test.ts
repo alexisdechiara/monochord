@@ -63,8 +63,11 @@ test("rows pack like the browser's grid", () => {
     ["kpis"],
     ["recent", "loves"],
     ["calendar"],
+    ["records"],
     ["months", "hours", "genres"],
     ["top-artists", "top-albums"],
+    ["world-map"],
+    ["releases"],
     ["memories", "rediscover"],
     ["concerts"],
   ]);

@@ -5,6 +5,7 @@ import { resolveArtistImage } from "@/lib/artist-image";
 import { artistsToWarm } from "@/lib/cache-warmup-core";
 import { loadArtistColors, refreshArtistColors } from "@/lib/artist-color-server";
 import { getListenHistory } from "@/lib/listen-history";
+import { refreshRecentReleases } from "@/lib/recent-releases";
 import { refreshArtistGraph } from "@/lib/artist-graph";
 import { getConcertSettings, refreshConcerts } from "@/lib/concerts-server";
 
@@ -14,7 +15,8 @@ import { getConcertSettings, refreshConcerts } from "@/lib/concerts-server";
  * for MusicBrainz's one-request-per-second queue. Every MusicBrainz call
  * it makes goes in the queue's background lane, behind visitors' calls.
  * Already cached photos cost a disk read and no request. Then computes
- * the artists' own colours (lib/artist-color-server.ts), then the
+ * the artists' own colours (lib/artist-color-server.ts), then, once a
+ * day, their recent releases (lib/recent-releases.ts), then the
  * Relations page's graph (lib/artist-graph.ts).
  */
 /** How many artists get a colour of their own. */
@@ -44,6 +46,8 @@ export async function warmCaches(): Promise<void> {
       refreshArtistColors(artistsToWarm(listens, Math.floor(Date.now() / 1000), COLOUR_ARTISTS), listens),
     );
     if (coloured) console.info(`[warmup] artist colours computed: ${coloured}`);
+    const releases = await refreshRecentReleases(listens);
+    if (releases !== null) console.info(`[warmup] recent releases: ${releases}`);
     if (getConcertSettings()) await refreshConcerts();
     // Last: the first collection takes about a second per artist.
     await refreshArtistGraph();

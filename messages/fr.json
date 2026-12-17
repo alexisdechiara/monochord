@@ -638,6 +638,43 @@
       "listens": "{count, plural, one {# écoute} other {# écoutes}}",
       "lastPlayed": "dernière écoute en {date}",
       "empty": "Aucun artiste délaissé : tout ce que tu as beaucoup écouté est revenu ces 6 derniers mois."
+    },
+    "records": {
+      "title": "Séries et records",
+      "activeDays": "{count, plural, one {# jour} other {# jours}} avec musique",
+      "biggestMonth": "meilleur mois : {month} ({count, plural, one {# écoute} other {# écoutes}})",
+      "current": "Série en cours",
+      "days": "{count, plural, one {# jour} other {# jours}}",
+      "currentNone": "Écoute un morceau aujourd’hui pour en lancer une",
+      "currentSince": "Depuis le {date}",
+      "currentKeep": "Écoute un morceau aujourd’hui pour la prolonger",
+      "longest": "Plus longue série",
+      "range": "{from} – {to}",
+      "biggestDay": "Plus grosse journée",
+      "listens": "{count, plural, one {# écoute} other {# écoutes}}",
+      "longestDay": "Plus de temps en un jour",
+      "duration": "{hours, plural, =0 {{minutes} min} other {# h {minutes, number, ::00}}}",
+      "estimated": "{date} · en partie estimé",
+      "artistLoop": "Artiste en boucle",
+      "trackLoop": "Morceau en boucle",
+      "inARow": "{count} d’affilée"
+    },
+    "map": {
+      "title": "D’où viennent tes artistes",
+      "subtitle": "Depuis le début · pays de chaque artiste, selon ListenBrainz",
+      "artists": "{count, plural, one {# artiste} other {# artistes}}",
+      "noArtist": "aucun artiste pour l’instant",
+      "hint": "Survole ou touche un pays",
+      "total": "{count, plural, one {# artiste} other {# artistes}} de {countries, plural, one {# pays} other {# pays}}"
+    },
+    "releases": {
+      "title": "Nouveautés de tes artistes",
+      "subtitle": "Albums, EP et singles des 4 derniers mois, et ce qui arrive",
+      "pending": "Recherche des dernières sorties de tes artistes : cette carte se remplira dans l’heure.",
+      "none": "Aucun de tes artistes les plus écoutés n’a rien sorti ces 4 derniers mois.",
+      "upcoming": "À venir",
+      "heard": "écouté",
+      "footer": "Vérifié sur MusicBrainz pour {count} de tes artistes"
     }
   },
   "Setup": {
@@ -832,7 +869,8 @@
       "saveFailed": "Impossible d’enregistrer. Vérifie que le volume de données est accessible en écriture.",
       "noDatabase": "La base de données n’est pas disponible sur ce serveur.",
       "badTheme": "Ce thème est inutilisable : une de ses valeurs n’est pas une couleur.",
-      "badLayout": "Cette disposition est inutilisable."
+      "badLayout": "Cette disposition est inutilisable.",
+      "badSetting": "Cette valeur est hors des limites."
     },
     "instance": {
       "title": "Instance",
@@ -908,6 +946,37 @@
           "button": "Vider",
           "done": "Caches vidés"
         }
+      },
+      "export": {
+        "title": "Export",
+        "intro": "Télécharge {count, plural, one {l’écoute gardée} other {les # écoutes gardées}} sur ce serveur.",
+        "empty": "Rien à exporter pour l’instant : l’historique est encore vide.",
+        "csv": {
+          "title": "Tableur CSV",
+          "body": "Une ligne par écoute, de la plus ancienne à la plus récente. S’ouvre dans Excel, Numbers ou LibreOffice.",
+          "button": "Télécharger le CSV"
+        },
+        "json": {
+          "title": "JSON",
+          "body": "Les mêmes écoutes au format de ListenBrainz, prêtes à importer ailleurs ou à exploiter dans un script.",
+          "button": "Télécharger le JSON"
+        }
+      },
+      "releases": {
+        "title": "Nouveautés",
+        "intro": "Les artistes suivis par la carte « Nouveautés de tes artistes ».",
+        "modeLabel": "Suivre",
+        "modes": {
+          "top": "Mes artistes les plus écoutés",
+          "min": "Tous les artistes au-delà d’un nombre d’écoutes"
+        },
+        "countLabel": "Combien d’artistes",
+        "listensLabel": "Écoutes minimum (depuis le début)",
+        "help": "{max} artistes au plus : chacun coûte une ou deux recherches MusicBrainz par jour, en arrière-plan.",
+        "matched": "Actuellement : {count, plural, =0 {aucun artiste} one {# artiste} other {# artistes}}.",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "saved": "Enregistré : les sorties sont recherchées à nouveau"
       }
     },
     "appearance": {
@@ -1086,7 +1155,10 @@
           "top-albums": "Top albums",
           "concerts": "Concerts près de chez toi",
           "memories": "Souvenirs",
-          "rediscover": "À réécouter"
+          "rediscover": "À réécouter",
+          "records": "Séries et records",
+          "world-map": "Carte du monde des artistes",
+          "releases": "Nouveautés"
         }
       },
       "preview": {
