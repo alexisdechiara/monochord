@@ -106,4 +106,10 @@ Conventions for contributors and coding agents are in [`AGENTS.md`](./AGENTS.md)
 
 ## License
 
-MIT. See [`LICENSE`](./LICENSE).
+Monochord is free software, licensed under the **GNU Affero General Public License v3.0 or later** (AGPL-3.0-or-later). See [`LICENSE`](./LICENSE).
+
+Copyright © 2026 Alexis De Chiara.
+
+In plain words: you can use, run, modify and share Monochord, including commercially, but if you distribute a modified version **or run one as a service that other people use over a network**, you must publish your full source code under the same license. The footer's "Source code" link is how an instance offers its source to visitors: if you run a modified version, point it at your own repository.
+
+The code inherited from [Achordion](https://github.com/jherskowitz/achordion) remains available under its original MIT license, Copyright © 2026 Jason Herskowitz. Its notice is kept in [`LICENSE-ACHORDION`](./LICENSE-ACHORDION), as the MIT license requires.
