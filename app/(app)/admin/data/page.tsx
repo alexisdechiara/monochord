@@ -1,6 +1,8 @@
+import { Download } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { DataActions } from "@/components/admin/data-actions";
+import { buttonVariants } from "@/components/ui/button";
 import { RelativeTime } from "@/components/achordion/relative-time";
 import { adminData } from "@/lib/admin-data";
 import { displayTimeZone } from "@/lib/display-timezone";
@@ -50,6 +52,38 @@ export default async function AdminDataPage() {
             {h.oldestTs && h.newestTs ? `${day(h.oldestTs)} – ${day(h.newestTs)}` : "—"}
           </Stat>
         </dl>
+      </section>
+
+      <section aria-labelledby="admin-export" className="flex flex-col gap-4">
+        <div>
+          <h2 id="admin-export" className="text-lg font-semibold">
+            {t("export.title")}
+          </h2>
+          <p className="text-muted-foreground mt-1 text-sm leading-6">
+            {h.count > 0 ? t("export.intro", { count: h.count }) : t("export.empty")}
+          </p>
+        </div>
+        {h.count > 0 && (
+          <div className="bg-card divide-border divide-y rounded-xl border">
+            {(["csv", "json"] as const).map((f) => (
+              <div key={f} className="flex flex-col items-start gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-6">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">{t(`export.${f}.title`)}</p>
+                  <p className="text-muted-foreground mt-0.5 text-sm leading-6">{t(`export.${f}.body`)}</p>
+                </div>
+                <a
+                  href={`/admin/export/${f}`}
+                  download
+                  data-testid={`export-${f}`}
+                  className={buttonVariants({ variant: "outline", className: "w-full shrink-0 sm:w-auto pointer-coarse:h-11" })}
+                >
+                  <Download className="size-4" aria-hidden />
+                  {t(`export.${f}.button`)}
+                </a>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="admin-storage" className="flex flex-col gap-4">

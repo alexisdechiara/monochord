@@ -773,6 +773,21 @@
           "button": "Vider",
           "done": "Caches vidés"
         }
+      },
+      "export": {
+        "title": "Export",
+        "intro": "Télécharge {count, plural, one {l’écoute gardée} other {les # écoutes gardées}} sur ce serveur.",
+        "empty": "Rien à exporter pour l’instant : l’historique est encore vide.",
+        "csv": {
+          "title": "Tableur CSV",
+          "body": "Une ligne par écoute, de la plus ancienne à la plus récente. S’ouvre dans Excel, Numbers ou LibreOffice.",
+          "button": "Télécharger le CSV"
+        },
+        "json": {
+          "title": "JSON",
+          "body": "Les mêmes écoutes au format de ListenBrainz, prêtes à importer ailleurs ou à exploiter dans un script.",
+          "button": "Télécharger le JSON"
+        }
       }
     },
     "appearance": {

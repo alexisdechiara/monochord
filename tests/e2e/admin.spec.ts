@@ -20,6 +20,13 @@ test.describe("admin, as a visitor", () => {
     expect(res.status()).toBe(404);
   });
 
+  test("the history can't be exported", async ({ request }) => {
+    for (const f of ["csv", "json"]) {
+      const res = await request.get(`/admin/export/${f}`, { maxRedirects: 0 });
+      expect(res.status()).toBe(404);
+    }
+  });
+
   test("the header has no admin button", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("button", { name: "Customize" })).toHaveCount(0);
@@ -44,6 +51,18 @@ test.describe("admin, as the owner", () => {
     await expect(page.getByLabel("Time zone")).toBeVisible();
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Settings saved")).toBeVisible();
+  });
+
+  test("the history exports as CSV and JSON", async ({ page }) => {
+    const csv = await page.request.get("/admin/export/csv");
+    expect(csv.status()).toBe(200);
+    expect(csv.headers()["content-type"]).toContain("text/csv");
+    expect(csv.headers()["content-disposition"]).toMatch(/attachment; filename="monochord-.+-listens-\d{4}-\d{2}-\d{2}\.csv"/);
+    expect((await csv.text()).replace(/^\uFEFF/, "")).toMatch(/^listened_at,listened_at_unix,artist,track/);
+    const json = await page.request.get("/admin/export/json");
+    expect(json.status()).toBe(200);
+    expect(Array.isArray(JSON.parse(await json.text()))).toBe(true);
+    expect((await page.request.get("/admin/export/xml")).status()).toBe(404);
   });
 
   test("a backup can be made and downloaded", async ({ page }) => {

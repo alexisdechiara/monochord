@@ -773,6 +773,21 @@
           "button": "Clear",
           "done": "Caches cleared"
         }
+      },
+      "export": {
+        "title": "Export",
+        "intro": "Download all {count, plural, one {# listen} other {# listens}} kept on this server.",
+        "empty": "Nothing to export yet: the history is still empty.",
+        "csv": {
+          "title": "CSV spreadsheet",
+          "body": "One line per listen, oldest first. Opens in Excel, Numbers or LibreOffice.",
+          "button": "Download CSV"
+        },
+        "json": {
+          "title": "JSON",
+          "body": "The same listens in ListenBrainz’s own format, ready to import elsewhere or to script.",
+          "button": "Download JSON"
+        }
       }
     },
     "appearance": {
