@@ -172,6 +172,6 @@ export const config = {
   // lookups (a grid page fires dozens of those; each route carries its
   // own per-IP limiter in lib/rate-limit.ts).
   matcher: [
-    "/((?!_next/static|_next/image|_next/data|icon.svg|robots.txt|sitemap.xml|api/album-cover|api/artist-image).*)",
+    "/((?!_next/static|_next/image|_next/data|icon.svg|apple-icon.png|favicon.ico|robots.txt|sitemap.xml|api/album-cover|api/artist-image).*)",
   ],
 };
