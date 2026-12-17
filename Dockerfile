@@ -10,6 +10,10 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 # 1. Dependencies
 FROM base AS deps
+# better-sqlite3 has no prebuilt binary for every Node / musl pair and then
+# compiles from source: give it a toolchain here (this stage is thrown away,
+# the runtime image stays small).
+RUN apk add --no-cache python3 make g++
 COPY package.json package-lock.json ./
 RUN npm ci
 

@@ -12,7 +12,8 @@
     "signedInAs": "Connecté · {name}",
     "signOut": "Se déconnecter",
     "toggleTheme": "Changer de thème",
-    "elsewhere": "Ce profil ailleurs"
+    "elsewhere": "Ce profil ailleurs",
+    "admin": "Personnaliser"
   },
   "Footer": {
     "builtOn": "Construit sur <lb>ListenBrainz</lb> et <mb>MusicBrainz</mb>.",
@@ -676,6 +677,327 @@
     "empty": "Rien à afficher pour cette période.",
     "building": "L’historique d’écoutes est encore en cours de chargement.",
     "listens": "{count, plural, one {# écoute} other {# écoutes}}"
+  },
+  "Admin": {
+    "metaTitle": "Administration",
+    "eyebrow": "Administration",
+    "title": "Personnalise ton Monochord",
+    "sectionsLabel": "Sections de l’administration",
+    "sections": {
+      "appearance": "Apparence",
+      "layout": "Disposition",
+      "instance": "Instance",
+      "data": "Données"
+    },
+    "errors": {
+      "notOwner": "Seul le propriétaire peut modifier ceci. Reconnecte-toi.",
+      "badTimezone": "Ce fuseau horaire est inconnu.",
+      "badLocale": "Cette langue n’est pas disponible.",
+      "badFanartKey": "Cette clé fanart.tv n’a pas la bonne forme : lettres et chiffres seulement.",
+      "saveFailed": "Impossible d’enregistrer. Vérifie que le volume de données est accessible en écriture.",
+      "noDatabase": "La base de données n’est pas disponible sur ce serveur.",
+      "badTheme": "Ce thème est inutilisable : une de ses valeurs n’est pas une couleur.",
+      "badLayout": "Cette disposition est inutilisable."
+    },
+    "instance": {
+      "title": "Instance",
+      "intro": "Réglages du tableau de bord de {owner}. Ils s’appliquent à tous les visiteurs.",
+      "timezoneLabel": "Fuseau horaire",
+      "timezoneHelp": "Sert à ranger tes écoutes par jour, mois et heure.",
+      "localeLabel": "Langue par défaut",
+      "localeHelp": "Utilisée quand la langue du navigateur d’un visiteur n’est pas disponible.",
+      "fanartLabel": "Clé fanart.tv (facultatif)",
+      "fanartHelp": "Trouve plus de photos d’artistes et de pochettes. Clé gratuite sur fanart.tv. Laisse vide pour garder la clé actuelle.",
+      "fanartSet": "Une clé est enregistrée",
+      "fanartRemove": "Supprimer la clé",
+      "fromEnv": "Défini par la variable d’environnement {name}",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Réglages enregistrés"
+    },
+    "data": {
+      "history": {
+        "title": "Historique d’écoutes",
+        "intro": "Tout ton historique, gardé sur ce serveur et complété depuis ListenBrainz.",
+        "listens": "Écoutes",
+        "state": "État",
+        "syncing": "Synchro en cours…",
+        "states": {
+          "empty": "Vide",
+          "building": "Téléchargement",
+          "ready": "Complet"
+        },
+        "lastSync": "Dernière synchro",
+        "never": "Jamais",
+        "range": "Du – au"
+      },
+      "storage": {
+        "title": "Stockage",
+        "intro": "Tout tient dans un seul fichier SQLite sur le volume de données.",
+        "noDatabase": "La base n’a pas pu être ouverte : les caches ne vivent qu’en mémoire jusqu’au prochain redémarrage.",
+        "database": "Base de données",
+        "cache": "Cache {name}",
+        "entries": "{count, plural, one {# entrée} other {# entrées}}",
+        "images": "Images converties",
+        "imagesValue": "{count, plural, one {# image} other {# images}} · {size} sur {budget}"
+      },
+      "backups": {
+        "title": "Sauvegardes",
+        "intro": "Une copie de la base est faite chaque jour ; les 7 plus récentes sont gardées sur le volume de données.",
+        "none": "Aucune sauvegarde pour l’instant.",
+        "download": "Télécharger"
+      },
+      "actions": {
+        "title": "Actions",
+        "sync": {
+          "title": "Synchroniser maintenant",
+          "body": "Récupère tes dernières écoutes sur ListenBrainz sans attendre le prochain passage.",
+          "button": "Synchroniser",
+          "done": "Synchro lancée"
+        },
+        "resync": {
+          "title": "Synchro complète",
+          "body": "Reparcourt tout ton historique, une page par seconde. Rattrape les écoutes importées plus tard avec d’anciennes dates.",
+          "button": "Lancer",
+          "done": "Synchro complète lancée"
+        },
+        "backup": {
+          "title": "Sauvegarder maintenant",
+          "body": "Fait une copie de la base tout de suite, à télécharger ensuite dans la liste ci-dessus.",
+          "button": "Sauvegarder",
+          "done": "Sauvegarde faite"
+        },
+        "clear": {
+          "title": "Vider les caches d’images",
+          "body": "Oublie les photos d’artistes et pochettes trouvées jusqu’ici, et leurs copies AVIF. Elles seront recherchées et converties à nouveau aux prochaines visites.",
+          "button": "Vider",
+          "done": "Caches vidés"
+        }
+      }
+    },
+    "appearance": {
+      "title": "Apparence",
+      "intro": "Couleurs, arrondis et police de tout le site. Pars d’un preset, d’une seule couleur, ou règle chaque teinte. Rien ne change pour les visiteurs tant que tu n’appliques pas.",
+      "tabsLabel": "Façons de modifier le thème",
+      "tabs": {
+        "presets": "Presets",
+        "simple": "Simple",
+        "advanced": "Avancé",
+        "share": "Import / export"
+      },
+      "presets": {
+        "monochord": "Monochord",
+        "violet": "Violet",
+        "ocean": "Océan",
+        "forest": "Forêt",
+        "vinyl": "Vinyle",
+        "rose": "Rose",
+        "slate": "Ardoise"
+      },
+      "simple": {
+        "intro": "Choisis une couleur : le reste de la palette, en clair et en sombre, en découle et reste lisible.",
+        "accent": "Couleur principale",
+        "accentText": "Couleur principale, en valeur CSS",
+        "neutral": "Gris",
+        "neutrals": {
+          "neutral": "Neutres",
+          "warm": "Chauds",
+          "cool": "Froids"
+        },
+        "note": "Passer à l’éditeur avancé garde ces couleurs comme point de départ."
+      },
+      "advanced": {
+        "intro": "Chaque couleur du mode clair ou sombre. Toute couleur CSS marche : hex, rgb(), hsl() ou oklch().",
+        "groups": {
+          "surfaces": "Surfaces",
+          "actions": "Boutons et surbrillances",
+          "quiet": "Détails discrets",
+          "charts": "Graphiques"
+        }
+      },
+      "general": {
+        "title": "Nom, police et arrondis",
+        "name": "Nom du thème",
+        "font": "Police",
+        "radius": "Arrondi des coins"
+      },
+      "modes": {
+        "label": "Mode affiché",
+        "light": "Clair",
+        "dark": "Sombre"
+      },
+      "preview": {
+        "title": "Aperçu",
+        "label": "Aperçu du thème sur une page de profil",
+        "button": "Partager",
+        "tabOverview": "Vue d’ensemble",
+        "tabListens": "Écoutes",
+        "tabStats": "Stats",
+        "kpiLabel": "Écoutes",
+        "mutedLabel": "Artistes",
+        "secondary": "Secondaire",
+        "accent": "Surbrillance",
+        "input": "Champ",
+        "destructive": "Supprimer",
+        "body": "Le texte secondaire, comme les dates et les aides, doit lui aussi rester lisible."
+      },
+      "contrast": {
+        "allGood": "Tout le texte reste lisible (WCAG AA) dans les deux modes.",
+        "title": "{count, plural, one {# paire est difficile à lire} other {# paires sont difficiles à lire}}",
+        "item": "{fg} sur {bg} ({mode}) : {ratio}:1, il faut {min}:1",
+        "accept": "Appliquer quand même, je sais que certains textes seront peu lisibles"
+      },
+      "apply": "Appliquer à tout le site",
+      "applying": "Application…",
+      "applied": "Thème appliqué",
+      "discard": "Annuler mes changements",
+      "reset": "Revenir au thème Monochord",
+      "resetDone": "Thème Monochord rétabli",
+      "safety": "Si un thème rend un jour le site illisible, ajoute <code>?default-theme=1</code> à l’adresse pour voir le thème par défaut dans ton navigateur (<code>?default-theme=0</code> pour arrêter).",
+      "share": {
+        "exportTitle": "Exporter",
+        "exportBody": "Garde ce thème dans un fichier, ou copie-le en CSS pour un autre projet shadcn.",
+        "downloadJson": "Télécharger (JSON)",
+        "copyCss": "Copier le CSS",
+        "copied": "CSS copié",
+        "copyFailed": "Copie impossible : ton navigateur a bloqué le presse-papiers.",
+        "importTitle": "Importer",
+        "importBody": "Colle un thème Monochord (JSON) ou un bloc CSS de shadcn ou tweakcn (:root et .dark). Il s’ouvre dans l’éditeur ; rien n’est appliqué avant que tu cliques sur Appliquer.",
+        "importLabel": "Thème à importer",
+        "importButton": "Ouvrir dans l’éditeur",
+        "importFile": "Choisir un fichier",
+        "imported": "Thème ouvert dans l’éditeur",
+        "errors": {
+          "empty": "Colle d’abord un thème.",
+          "invalid": "Ce n’est pas un thème que Monochord sait lire.",
+          "noTokens": "Aucune variable de couleur trouvée (comme --background ou --primary).",
+          "tooBig": "Ce fichier est trop gros pour être un thème."
+        }
+      },
+      "tokens": {
+        "background": "Fond",
+        "foreground": "Texte",
+        "card": "Carte",
+        "card-foreground": "Texte des cartes",
+        "popover": "Menu",
+        "popover-foreground": "Texte des menus",
+        "primary": "Principale",
+        "primary-foreground": "Texte sur la principale",
+        "secondary": "Secondaire",
+        "secondary-foreground": "Texte sur la secondaire",
+        "muted": "Fond atténué",
+        "muted-foreground": "Texte secondaire",
+        "accent": "Surbrillance",
+        "accent-foreground": "Texte sur la surbrillance",
+        "destructive": "Danger",
+        "border": "Bordure",
+        "input": "Bordure des champs",
+        "ring": "Contour de focus",
+        "chart-1": "Graphique 1",
+        "chart-2": "Graphique 2",
+        "chart-3": "Graphique 3",
+        "chart-4": "Graphique 4",
+        "chart-5": "Graphique 5"
+      }
+    },
+    "layout": {
+      "title": "Disposition",
+      "intro": "La mise en page du site : largeur, espacement, onglets affichés, et l’ordre et la taille des blocs de la vue d’ensemble. Sur téléphone, les blocs s’empilent toujours un par ligne.",
+      "global": {
+        "title": "Tout le site",
+        "width": "Largeur des pages",
+        "widths": {
+          "narrow": "Étroite",
+          "normal": "Normale",
+          "wide": "Large"
+        },
+        "density": "Espacement",
+        "densities": {
+          "comfortable": "Aéré",
+          "compact": "Compact"
+        },
+        "tabs": "Onglets affichés",
+        "tabNames": {
+          "listens": "Écoutes",
+          "stats": "Stats",
+          "loves": "Coups de cœur"
+        },
+        "tabsHelp": "Un onglet masqué quitte seulement le menu : sa page reste accessible par son adresse."
+      },
+      "blocks": {
+        "title": "Blocs de la vue d’ensemble",
+        "intro": "Fais glisser un bloc, ou utilise les flèches, pour changer l’ordre. Sur grand écran, une ligne contient au plus une pleine largeur.",
+        "visible": "Affiché",
+        "mobile": "Sur téléphone",
+        "widthOf": "Largeur de {name}",
+        "up": "Monter {name}",
+        "down": "Descendre {name}",
+        "widths": {
+          "full": "Pleine largeur",
+          "two-thirds": "Deux tiers",
+          "half": "Moitié",
+          "third": "Un tiers"
+        },
+        "names": {
+          "kpis": "Chiffres clés",
+          "recent": "Écoutes récentes",
+          "loves": "Derniers coups de cœur",
+          "calendar": "Calendrier d’écoute",
+          "months": "Écoutes par mois",
+          "hours": "Heures de la journée",
+          "genres": "Genres",
+          "top-artists": "Top artistes",
+          "top-albums": "Top albums"
+        }
+      },
+      "preview": {
+        "title": "Aperçu",
+        "large": "Grand écran",
+        "phone": "Téléphone"
+      },
+      "save": "Enregistrer la disposition",
+      "saving": "Enregistrement…",
+      "saved": "Disposition enregistrée",
+      "discard": "Annuler mes changements",
+      "reset": "Revenir à la disposition par défaut",
+      "resetDone": "Disposition par défaut rétablie",
+      "custom": {
+        "addText": "Ajouter une note",
+        "addImage": "Ajouter une image",
+        "limit": "Jusqu’à {max} notes et images.",
+        "textName": "Note",
+        "imageName": "Image",
+        "untitled": "Sans titre",
+        "edit": "Modifier {name}",
+        "close": "Terminé",
+        "remove": "Supprimer {name}",
+        "title": "Titre",
+        "body": "Texte",
+        "bodyHelp": "Texte simple. Laisse une ligne vide entre deux paragraphes.",
+        "file": "Image",
+        "choose": "Choisir une image",
+        "replace": "Remplacer l’image",
+        "uploading": "Conversion en AVIF…",
+        "alt": "Description pour les lecteurs d’écran",
+        "altHelp": "Dis ce que montre l’image. Laisse vide seulement si elle est décorative.",
+        "caption": "Légende",
+        "noPicture": "Pas encore d’image",
+        "uploadErrors": {
+          "tooBig": "Ce fichier dépasse 8 Mo.",
+          "notImage": "Ce fichier n’est pas une image lisible par Monochord (JPEG, PNG, WebP, AVIF, GIF).",
+          "notOwner": "Seul le propriétaire peut envoyer une image. Reconnecte-toi.",
+          "failed": "L’envoi a échoué. Réessaie."
+        }
+      },
+      "versions": {
+        "title": "Versions précédentes",
+        "intro": "Chaque enregistrement garde la disposition qu’il remplace (les {max} dernières). En charger une la met dans l’éditeur ; enregistre pour l’appliquer.",
+        "empty": "Pas encore de version précédente.",
+        "load": "Charger",
+        "loaded": "Version chargée dans l’éditeur. Enregistre pour l’appliquer.",
+        "blocks": "{count, plural, one {# bloc} other {# blocs}}"
+      }
+    }
   },
   "DataWarning": {
     "title": "Le dossier de données n’est pas inscriptible.",

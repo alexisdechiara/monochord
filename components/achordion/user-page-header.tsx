@@ -17,6 +17,7 @@ import { displayTimeZone } from "@/lib/display-timezone";
 import { artistHref } from "@/lib/entity-links";
 import { IconTooltip } from "@/components/ui/icon-tooltip";
 import { SectionTabs, type SectionTab } from "./section-tabs";
+import { getGlobalLayout } from "@/lib/page-layout-server";
 import { PageShareButton } from "./share-button";
 
 // The header blocks on one upstream call (playing-now). Bound it well
@@ -73,7 +74,8 @@ export async function UserPageHeader({ name }: { name: string }) {
       })
     : t("Profile.eyebrow");
   const discovery = facts.discovery;
-  const tabs: SectionTab[] = PROFILE_TABS.map((tab) => ({
+  const hiddenTabs = new Set<string>(getGlobalLayout().hiddenTabs);
+  const tabs: SectionTab[] = PROFILE_TABS.filter((tab) => !hiddenTabs.has(tab.key)).map((tab) => ({
     href: tab.href,
     label: t(`Tabs.${tab.key}`),
     short: t(`Tabs.short.${tab.key}`),
@@ -85,7 +87,7 @@ export async function UserPageHeader({ name }: { name: string }) {
 
   return (
     <header className="border-border/60 border-b">
-      <div className="mx-auto max-w-7xl px-4 pt-6 pb-0 sm:px-6 sm:pt-10">
+      <div className="mx-auto max-w-(--page-max) px-4 pt-6 pb-0 sm:px-6 sm:pt-10">
         <div className="relative flex flex-col items-start gap-4 pb-6 sm:flex-row sm:flex-wrap sm:items-start sm:gap-6">
           <UserAvatar
             username={name}
@@ -167,7 +169,7 @@ export async function UserPageHeader({ name }: { name: string }) {
 export function UserPageHeaderSkeleton() {
   return (
     <header className="border-border/60 border-b" aria-hidden>
-      <div className="mx-auto max-w-7xl px-4 pt-10 pb-0 sm:px-6">
+      <div className="mx-auto max-w-(--page-max) px-4 pt-10 pb-0 sm:px-6">
         <div className="flex flex-col items-start gap-4 pb-6 sm:flex-row sm:items-start sm:gap-6">
           <Skeleton className="size-16 shrink-0 rounded-full sm:mt-5 sm:size-20" />
           <div className="min-w-0 flex-1 space-y-2">

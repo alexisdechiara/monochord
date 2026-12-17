@@ -1,7 +1,8 @@
 /**
- * Runs once when the Next.js server starts. Starts the background sync
- * of the owner's full listening history (`lib/listen-history.ts`) and
- * the warm-up of artist photos (`lib/cache-warmup.ts`).
+ * Runs once when the Next.js server starts. Opens the database, starts
+ * its daily backup, the background sync of the owner's full listening
+ * history (`lib/listen-history.ts`) and the warm-up of artist photos
+ * (`lib/cache-warmup.ts`).
  * Skipped during `next build` and on the edge runtime.
  */
 export async function register() {
@@ -11,6 +12,12 @@ export async function register() {
   // process.env before anything reads them.
   const { ensureInstanceEnv } = await import("./lib/instance-config");
   ensureInstanceEnv();
+  // Open the SQLite database (migrations run here) before the sync
+  // reads it, then start the daily backup.
+  const { getDb } = await import("./lib/db");
+  getDb();
+  const { startDailyBackup } = await import("./lib/db/backup");
+  startDailyBackup();
   const { startHistorySync } = await import("./lib/listen-history");
   startHistorySync();
   const { startCacheWarmup } = await import("./lib/cache-warmup");

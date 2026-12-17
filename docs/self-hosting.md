@@ -27,7 +27,7 @@ SITE_URL=https://music.example.com
 # first person to finish the setup wizard becomes the owner.
 OWNER_USERNAME=
 
-# JSON cache location inside the container (keep /data and mount a volume)
+# Data location inside the container: SQLite database, backups, settings (keep /data and mount a volume)
 DATA_DIR=/data
 ```
 
@@ -41,7 +41,7 @@ DATA_DIR=/data
 | `AUTH_URL` | Public URL Auth.js uses for OAuth redirects (usually `SITE_URL`). |
 | `TRUST_PROXY_HEADER` | Header that carries the visitor's IP for rate limiting: `x-forwarded-for` (default, rightmost entry), `x-real-ip` (only behind a proxy that overwrites it, like Traefik) or `none`. |
 | `FANART_API_KEY` | fanart.tv key: artist photo and album cover fallback. |
-| `DATA_DIR` | Cache directory, default `/data`. |
+| `DATA_DIR` | Data directory, default `/data`: `monochord.db` (SQLite), `backups/` (one copy a day, 7 kept), `instance.json`. |
 
 ### Optional: MetaBrainz sign-in
 

@@ -1,33 +1,26 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { readFileSync, renameSync } from "node:fs";
 import path from "node:path";
 
+import { dataDir, getDb } from "@/lib/db";
+import { createKvStore, type KvStore } from "@/lib/db/kv-store";
+
+export { dataDir };
+
 /**
- * Tiny key/value store persisted as one JSON file under `DATA_DIR`
- * (`/data` in the Docker image, `.data/` locally).
+ * Small key/value caches, kept in the SQLite database (`kv` table, one
+ * store per cache name). Replaces the JSON files the caches used to be
+ * (`DATA_DIR/<fileName>`): a legacy file is imported once, then renamed
+ * `<fileName>.imported`.
  *
- * Replaces the Upstash Redis caches Achordion used. Monochord is a
- * single container, so the store lives in memory and is flushed to
- * disk (debounced, atomic temp-file + rename) after writes. Entries
- * carry an optional expiry; expired entries read as missing and are
- * dropped (from memory and disk) on the next flush, and a file keeps at
- * most `MAX_ENTRIES`, oldest writes evicted first.
+ * Entries carry an optional expiry; expired entries read as missing and
+ * are pruned regularly, and a store keeps at most `MAX_KV_ENTRIES`,
+ * oldest writes evicted first.
  *
- * Never throws to callers: a broken or missing file means an empty
- * cache, not a crashed render.
+ * Never throws to callers: without a database the cache lives in memory
+ * for the life of the process.
  */
-
-type Entry = { v: string; exp?: number };
-
-export function dataDir(): string {
-  return process.env.DATA_DIR || path.join(process.cwd(), ".data");
-}
-
-const FLUSH_DELAY_MS = 2_000;
-/** Most entries one file keeps; the oldest writes are dropped beyond it. */
-export const MAX_ENTRIES = 20_000;
 
 export interface JsonKv {
   mget(keys: string[]): Promise<(string | null)[]>;
@@ -35,71 +28,47 @@ export interface JsonKv {
   set(key: string, value: string, opts?: { ex?: number }): Promise<void>;
 }
 
-export function createJsonKv(fileName: string): JsonKv {
-  const file = () => path.join(dataDir(), fileName);
-  let data: Map<string, Entry> | null = null;
-  let loading: Promise<Map<string, Entry>> | null = null;
-  let flushTimer: ReturnType<typeof setTimeout> | null = null;
+const PRUNE_EVERY_WRITES = 500;
 
-  async function load(): Promise<Map<string, Entry>> {
-    if (data) return data;
-    if (!loading) {
-      loading = (async () => {
-        try {
-          const raw = await readFile(file(), "utf8");
-          const parsed = JSON.parse(raw) as Record<string, Entry>;
-          data = new Map(Object.entries(parsed));
-        } catch {
-          data = new Map();
-        }
-        return data;
-      })();
-    }
-    return loading;
+type Entry = { v: string; exp?: number };
+
+/** Import `DATA_DIR/<fileName>` (the old JSON cache) once. */
+function importLegacy(store: KvStore, fileName: string): void {
+  const file = path.join(dataDir(), fileName);
+  let raw: string;
+  try {
+    raw = readFileSync(file, "utf8");
+  } catch {
+    return; // No legacy file: nothing to do.
   }
-
-  function isLive(e: Entry | undefined, now: number): e is Entry {
-    return !!e && (e.exp === undefined || e.exp > now);
+  try {
+    const parsed = JSON.parse(raw) as Record<string, Entry>;
+    store.importEntries(
+      Object.entries(parsed)
+        .filter(([, e]) => e && typeof e.v === "string")
+        .map(([key, e]) => ({ key, value: e.v, exp: typeof e.exp === "number" ? e.exp : null })),
+    );
+    console.info(`[json-kv] imported ${fileName} into the database`);
+  } catch (err) {
+    console.warn(`[json-kv] couldn't import ${fileName}, starting empty:`, err);
   }
-
-  async function flush() {
-    flushTimer = null;
-    if (!data) return;
-    const now = Date.now();
-    // Expired entries leave memory too, not just the file.
-    for (const [k, e] of data) if (!isLive(e, now)) data.delete(k);
-    // A Map iterates in insertion order and set() re-inserts, so the
-    // first keys are the least recently written ones.
-    for (const k of data.keys()) {
-      if (data.size <= MAX_ENTRIES) break;
-      data.delete(k);
-    }
-    const out: Record<string, Entry> = Object.fromEntries(data);
-    // One temp file per write: two overlapping writes must never
-    // interleave in the same file before the atomic rename.
-    const tmp = `${file()}.${process.pid}.${randomUUID()}.tmp`;
-    try {
-      await mkdir(dataDir(), { recursive: true });
-      await writeFile(tmp, JSON.stringify(out));
-      await rename(tmp, file());
-    } catch (err) {
-      console.warn(`[json-kv] couldn't write ${fileName}:`, err);
-      await unlink(tmp).catch(() => {});
-    }
+  try {
+    renameSync(file, `${file}.imported`);
+  } catch {
+    /* read-only volume: the import simply runs again next start */
   }
+}
 
-  function scheduleFlush() {
-    if (flushTimer) return;
-    flushTimer = setTimeout(() => void flush(), FLUSH_DELAY_MS);
-  }
-
+function memoryKv(): JsonKv {
+  const data = new Map<string, Entry>();
+  const live = (e: Entry | undefined, now: number): e is Entry =>
+    !!e && (e.exp === undefined || e.exp > now);
   return {
     async mget(keys) {
-      const map = await load();
       const now = Date.now();
       return keys.map((k) => {
-        const e = map.get(k);
-        return isLive(e, now) ? e.v : null;
+        const e = data.get(k);
+        return live(e, now) ? e.v : null;
       });
     },
     async get(key) {
@@ -107,13 +76,51 @@ export function createJsonKv(fileName: string): JsonKv {
       return v ?? null;
     },
     async set(key, value, opts) {
-      const map = await load();
-      map.delete(key);
-      map.set(key, {
-        v: value,
-        exp: opts?.ex ? Date.now() + opts.ex * 1000 : undefined,
-      });
-      scheduleFlush();
+      data.delete(key);
+      data.set(key, { v: value, exp: opts?.ex ? Date.now() + opts.ex * 1000 : undefined });
+      for (const k of data.keys()) {
+        if (data.size <= 5_000) break;
+        data.delete(k);
+      }
+    },
+  };
+}
+
+export function createJsonKv(fileName: string): JsonKv {
+  const db = getDb();
+  if (!db) return memoryKv();
+  const storeName = fileName.replace(/\.json$/, "");
+  let store: KvStore;
+  try {
+    store = createKvStore(db.sqlite, storeName);
+    importLegacy(store, fileName);
+    store.prune();
+  } catch (err) {
+    console.warn(`[json-kv] ${storeName}: database unavailable, using memory:`, err);
+    return memoryKv();
+  }
+  const fallback = memoryKv();
+  let writes = 0;
+  return {
+    async mget(keys) {
+      try {
+        return store.mget(keys);
+      } catch {
+        return fallback.mget(keys);
+      }
+    },
+    async get(key) {
+      const [v] = await this.mget([key]);
+      return v ?? null;
+    },
+    async set(key, value, opts) {
+      try {
+        store.set(key, value, opts?.ex);
+        if (++writes % PRUNE_EVERY_WRITES === 0) store.prune();
+      } catch (err) {
+        console.warn(`[json-kv] couldn't write ${storeName}:`, err);
+        await fallback.set(key, value, opts);
+      }
     },
   };
 }
