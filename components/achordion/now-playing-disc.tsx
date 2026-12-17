@@ -102,7 +102,7 @@ export function NowPlayingDisc({
       <div className="min-w-0 flex-1">
         {showUnavailable ? (
           <>
-            <p className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
+            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
               {t("playback")}
             </p>
             <p className="text-muted-foreground mt-0.5 truncate text-sm font-medium">
@@ -111,7 +111,7 @@ export function NowPlayingDisc({
           </>
         ) : shown ? (
           <>
-            <p className="text-muted-foreground flex items-center gap-1.5 text-[11px] font-medium tracking-wide uppercase">
+            <p className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium tracking-wide uppercase">
               {live && (
                 <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-emerald-500" aria-hidden />
               )}

@@ -142,7 +142,7 @@ export default async function EmbedAlbumPage({
                   href={canonicalHref}
                   target="_top"
                   rel="noopener"
-                  className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 text-[11px] underline-offset-4 hover:underline"
+                  className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 text-xs underline-offset-4 hover:underline"
                 >
                   {t("openInMonochord")}
                 </Link>

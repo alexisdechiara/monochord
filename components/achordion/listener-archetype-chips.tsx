@@ -51,15 +51,15 @@ export async function ListenerArchetypeChips({
             label={
               <span className="block max-w-[260px] whitespace-normal text-left text-xs leading-snug normal-case tracking-normal">
                 <span className="block font-semibold">{label}</span>
-                <span className="text-background/70 mt-0.5 block text-[11px] leading-4">
+                <span className="text-background/70 mt-0.5 block text-xs leading-4">
                   {why}
                 </span>
               </span>
             }
             className={
               a.tone === "primary"
-                ? "bg-primary/15 text-primary h-6 items-center rounded-full px-2.5 text-[11px] font-medium"
-                : "bg-muted text-muted-foreground h-6 items-center rounded-full px-2.5 text-[11px] font-medium"
+                ? "bg-primary/15 text-primary h-6 items-center rounded-full px-2.5 text-xs font-medium"
+                : "bg-muted text-muted-foreground h-6 items-center rounded-full px-2.5 text-xs font-medium"
             }
           >
             {label}

@@ -216,7 +216,7 @@ export function ArtistSearch() {
           {!q && (
             <kbd
               aria-hidden
-              className="border-border text-muted-foreground pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border px-1.5 font-mono text-[11px] leading-4 md:block pointer-coarse:hidden"
+              className="border-border text-muted-foreground pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border px-1.5 font-mono text-xs leading-4 md:block pointer-coarse:hidden"
             >
               /
             </kbd>
@@ -247,7 +247,7 @@ export function ArtistSearch() {
               if (items.length === 0) return null;
               return (
                 <li key={g.key} role="presentation">
-                  <p className="text-muted-foreground px-2 pt-2 pb-1 text-[11px] font-medium tracking-wide uppercase" aria-hidden>
+                  <p className="text-muted-foreground px-2 pt-2 pb-1 text-xs font-medium tracking-wide uppercase" aria-hidden>
                     {g.label}
                   </p>
                   <ul role="group" aria-label={g.label}>

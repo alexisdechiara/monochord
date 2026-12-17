@@ -5,7 +5,7 @@ import { getArtistMapStat } from "@/lib/lb-stats";
 import type { FadingArtist } from "@/lib/stats-history";
 import type { HistoryRace, Newcomer } from "@/lib/stats-period";
 import { LazyArtistAvatar } from "@/components/achordion/lazy-artist-avatar";
-import { artistColor } from "@/lib/artist-color";
+import { distinctArtistColors } from "@/lib/artist-color";
 import { artistHref } from "@/lib/entity-links";
 import { countryName } from "@/lib/country-codes";
 import { StatState } from "@/components/achordion/stat-state";
@@ -15,9 +15,10 @@ import { RaceChart } from "./race-chart";
 export async function RaceSection({ race, units }: { race: HistoryRace; units: string[] }) {
   const t = await getTranslations("Stats.race");
   if (!race.leader || race.buckets.length < 2) return <CardNotice>{t("tooShort")}</CardNotice>;
-  const series = race.series.map((s) => ({
+  const colors = distinctArtistColors(race.series);
+  const series = race.series.map((s, i) => ({
     name: s.name,
-    color: artistColor({ mbid: s.mbid, name: s.name }).bg,
+    color: colors[i].bg,
     values: s.values,
   }));
   return (

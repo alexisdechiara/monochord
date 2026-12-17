@@ -114,11 +114,11 @@ export async function UserPageHeader({ name }: { name: string }) {
                     side="top"
                     align="center"
                     label={
-                      <span className="block max-w-[260px] text-left text-[11px] leading-4 whitespace-normal normal-case tracking-normal">
+                      <span className="block max-w-[260px] text-left text-xs leading-4 whitespace-normal normal-case tracking-normal">
                         {t("Profile.discoveryWhy", { count: discovery.count })}
                       </span>
                     }
-                    className="bg-primary/15 text-primary h-6 max-w-[260px] items-center rounded-full px-2.5 text-[11px] font-medium"
+                    className="bg-primary/15 text-primary h-6 max-w-[260px] items-center rounded-full px-2.5 text-xs font-medium"
                   >
                     <span className="truncate">
                       {t.rich("Profile.discovery", {

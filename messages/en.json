@@ -256,7 +256,8 @@
       "Soundtrack": "Soundtracks",
       "Remix": "Remixes",
       "Studio": "Albums + EPs"
-    }
+    },
+    "readOn": "Read on {source}"
   },
   "Actions": {
     "menu": "Track actions",
@@ -458,13 +459,7 @@
   "Overview": {
     "kpiListens": "Listens · 12 months",
     "kpiPerDay": "≈ {count, number} a day",
-    "kpiArtists": "Different artists",
-    "kpiArtistsThisMonth": "{count, plural, =0 {none in {month}} one {including # in {month}} other {including # in {month}}}",
     "kpiTop10": "Top 10 share",
-    "kpiTop10Rest": "{others, plural, =0 {no other artist} one {and {share} for the # other} other {and {share} for the # others}}",
-    "kpiRecord": "Record month",
-    "kpiRecordValue": "{month} · {count, number}",
-    "kpiRecordChange": "{change} vs {month}",
     "kpiNone": "—",
     "recentTitle": "Recent listens",
     "recentSubtitle": "Live from ListenBrainz",
@@ -481,7 +476,7 @@
     "calendarLevelRange": "{from, number} to {to, number} listens",
     "calendarLevelTop": "{from, number} listens or more",
     "calendarHover": "{date}: {count, plural, =0 {no listens} one {# listen} other {# listens}}",
-    "calendarHint": "Hover a day to see its listens.",
+    "calendarHint": "Hover or focus a day to see its listens (arrow keys move).",
     "calendarSummary": "Listens per day over the last year: {active, plural, one {# day} other {# days}} with listens, longest streak of {streak, plural, one {# day} other {# days}}.",
     "monthsTitle": "Your listens, month by month",
     "monthsSubtitle": "{from} → {to}",
@@ -505,7 +500,17 @@
     "historyEmptyCard": "The listening history is still being fetched: this card will fill in once the first listens are saved.",
     "listensCount": "{count, plural, one {# listen} other {# listens}}",
     "listensLabel": "Listens",
-    "recentAll": "Full history"
+    "recentAll": "Full history",
+    "kpiWeek": "This week",
+    "kpiWeekValue": "{count, plural, one {# listen} other {# listens}}",
+    "kpiWeekChange": "{change} on the week before",
+    "kpiWeekNoPrevious": "Nothing to compare with the week before",
+    "kpiWeekInfo": "Since Monday, compared with the week before from Monday to the same day and hour.",
+    "kpiArtistsMonth": "Artists in {month}",
+    "kpiArtistsOf": "out of {total, number} in 12 months",
+    "kpiTop10Hint": "of listens go to 10 artists",
+    "kpiTop10Info": "Share of the last 12 months’ listens that went to your 10 most played artists. The higher, the more concentrated.",
+    "calendarHintTouch": "Tap a day to see its listens."
   },
   "Setup": {
     "metaTitle": "Setup",

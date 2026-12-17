@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import type {
   ArtistDetail,
   ArtistExternalLink,
@@ -29,12 +29,12 @@ function Fact({ label, children }: FactProps) {
 }
 
 /**
- * Format one membership span as a string ("1995–1998" / "since 2010"
- * / "1995–"). Returns null when there's no begin date to anchor it.
+ * Format one membership span as a string ("1995–1998" / "1995–"),
+ * with no words so it reads the same in every language. Returns null when there's no begin date to anchor it.
  */
 function formatSpan(entry: ArtistMember): string | null {
   if (entry.begin && entry.end) return `${entry.begin}–${entry.end}`;
-  if (entry.begin) return entry.ended ? `${entry.begin}–` : `since ${entry.begin}`;
+  if (entry.begin) return `${entry.begin}–`;
   return null;
 }
 
@@ -138,7 +138,19 @@ export async function ArtistInfoSidebar({
   artist: ArtistDetail;
   linksOverride?: ArtistExternalLink[];
 }) {
-  const t = await getTranslations("Entity");
+  const [t, format] = await Promise.all([getTranslations("Entity"), getFormatter()]);
+  // MusicBrainz dates are "YYYY", "YYYY-MM" or "YYYY-MM-DD".
+  const mbDate = (value: string) => {
+    const [y, m, d] = value.split("-").map(Number);
+    if (!y) return value;
+    const date = new Date(Date.UTC(y, (m || 1) - 1, d || 1, 12));
+    return format.dateTime(
+      date,
+      d ? { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }
+        : m ? { month: "long", year: "numeric", timeZone: "UTC" }
+        : { year: "numeric", timeZone: "UTC" },
+    );
+  };
   const partitioned = partitionArtistRelations(artist);
   // Collapse repeated entries for the same person — MB models each
   // (artist, role, span) as its own relation, so multi-instrumentalists
@@ -167,9 +179,9 @@ export async function ArtistInfoSidebar({
   return (
     <aside className="space-y-8">
       <dl className="space-y-4">
-        {lifeBegin && <Fact label={formedLabel}>{lifeBegin}</Fact>}
+        {lifeBegin && <Fact label={formedLabel}>{mbDate(lifeBegin)}</Fact>}
         {(lifeEnd || ended) && (
-          <Fact label={dissolvedLabel}>{lifeEnd ?? t("yes")}</Fact>
+          <Fact label={dissolvedLabel}>{lifeEnd ? mbDate(lifeEnd) : t("yes")}</Fact>
         )}
         {(beginArea || area) && (
           <Fact label={isGroup ? t("from") : t("bornIn")}>
