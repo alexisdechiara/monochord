@@ -70,6 +70,7 @@ Environment variables are optional and always win over what the wizard saved; [`
 | `IMAGE_CACHE_MB` | Disk budget for the AVIF / WebP copies of covers and artist photos in `DATA_DIR/images` (default 1000); least recently viewed go first |
 | `FANART_API_KEY` | fanart.tv key, artist photo and album cover fallback (Wikidata, then fanart.tv, then Deezer for photos; Cover Art Archive, then fanart.tv, iTunes, Deezer for covers) |
 | `THEAUDIODB_API_KEY` | TheAudioDB key (optional, the public test key is used otherwise): artist banner, logo, and the biography when Wikipedia has none |
+| `TICKETMASTER_API_KEY` | Ticketmaster Discovery key (free): upcoming concerts of your artists near the approximate place set in Admin › Instance; without it only MusicBrainz events are used |
 | `TRUST_PROXY_HEADER` | Header carrying the visitor's IP for rate limiting: `x-forwarded-for` (default), `x-real-ip` or `none` |
 
 ## Deploy

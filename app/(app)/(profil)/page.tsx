@@ -26,6 +26,8 @@ import { TopAlbumsBars } from "@/components/achordion/overview/top-albums-bars";
 import { LatestLoves } from "@/components/achordion/overview/latest-loves";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BlockGrid } from "@/components/achordion/block-grid";
+import { ConcertsCard } from "@/components/achordion/overview/concerts-card";
+import { getConcertSettings } from "@/lib/concerts-server";
 import { getPageLayout } from "@/lib/page-layout-server";
 import { profileMetadata } from "@/lib/profile-metadata";
 import { CardShareButton } from "@/components/achordion/share-button";
@@ -156,6 +158,9 @@ async function HistoryCards() {
     : null;
 
   const blocks: Record<string, ReactNode> = {
+    // Only once the owner set a place (Admin › Instance); the island then
+    // asks /api/concerts, which hides it from visitors unless made public.
+    concerts: getConcertSettings() ? <ConcertsCard /> : null,
     kpis: empty ? null : <KpiRow stats={stats} currentMonth={{ year: local.y, month: local.m }} />,
     recent: (
       <OverviewCard

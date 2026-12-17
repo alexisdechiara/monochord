@@ -1067,3 +1067,20 @@ export async function searchRecordings(query: string, limit = 8) {
   return result.recordings;
 }
 
+
+const EventBrowseSchema = z
+  .object({ events: z.array(z.unknown()).optional() })
+  .passthrough();
+
+/**
+ * An artist's events with their place (coordinates included), for the
+ * concerts block. Raw: lib/concerts.ts reads and filters them. Kept a
+ * day; called from the background lane only.
+ */
+export async function getArtistEvents(mbid: string): Promise<unknown> {
+  return mbFetch(
+    `/event?artist=${encodeURIComponent(mbid)}&inc=place-rels&limit=100`,
+    EventBrowseSchema,
+    { revalidate: 60 * 60 * 24 },
+  );
+}
