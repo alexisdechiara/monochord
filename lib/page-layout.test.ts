@@ -68,6 +68,7 @@ test("rows pack like the browser's grid", () => {
     ["top-artists", "top-albums"],
     ["world-map"],
     ["releases"],
+    ["memories", "rediscover"],
     ["concerts"],
   ]);
 });
