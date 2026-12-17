@@ -47,12 +47,22 @@ export async function UserPageHeader({ name }: { name: string }) {
     getListenHistory().catch(() => null),
   ]);
   const listens = history?.listens ?? [];
-  const facts = profileFacts(listens, nowSeconds(), displayTimeZone(), history?.status.complete ?? false);
+  const facts = profileFacts(
+    listens,
+    nowSeconds(),
+    displayTimeZone(),
+    history?.status.complete ?? false,
+  );
   // Portrait from the history when there is one (artists keyed by name,
   // so one artist never shows twice); ListenBrainz statistics before
   // the first sync.
   const portrait = listens.length
-    ? listenerPortrait(listens, nowSeconds(), displayTimeZone(), history?.status.complete ?? false)
+    ? listenerPortrait(
+        listens,
+        nowSeconds(),
+        displayTimeZone(),
+        history?.status.complete ?? false,
+      )
     : null;
   const newest = listens[0];
   const lastListen: LastListen | null = newest
@@ -66,16 +76,21 @@ export async function UserPageHeader({ name }: { name: string }) {
     : null;
   const eyebrow = facts.since
     ? t("Profile.eyebrowSince", {
-        date: format.dateTime(new Date(Date.UTC(facts.since.year, facts.since.month - 1, 15)), {
-          month: "long",
-          year: "numeric",
-          timeZone: "UTC",
-        }),
+        date: format.dateTime(
+          new Date(Date.UTC(facts.since.year, facts.since.month - 1, 15)),
+          {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          },
+        ),
       })
     : t("Profile.eyebrow");
   const discovery = facts.discovery;
   const hiddenTabs = new Set<string>(getGlobalLayout().hiddenTabs);
-  const tabs: SectionTab[] = PROFILE_TABS.filter((tab) => !hiddenTabs.has(tab.key)).map((tab) => ({
+  const tabs: SectionTab[] = PROFILE_TABS.filter(
+    (tab) => !hiddenTabs.has(tab.key),
+  ).map((tab) => ({
     href: tab.href,
     label: t(`Tabs.${tab.key}`),
     short: t(`Tabs.short.${tab.key}`),
@@ -86,75 +101,108 @@ export async function UserPageHeader({ name }: { name: string }) {
   ).catch(() => null);
 
   return (
-    <header className="border-border/60 border-b">
-      <div className="mx-auto max-w-(--page-max) px-4 pt-6 pb-0 sm:px-6 sm:pt-10">
-        <div className="relative flex flex-col items-start gap-4 pb-6 sm:flex-row sm:flex-wrap sm:items-start sm:gap-6">
-          <UserAvatar
-            username={name}
-            className="hidden size-20 sm:mt-5 sm:block"
-            fallbackClassName="text-xl"
-          />
-          <div className="w-full min-w-0 sm:w-auto sm:flex-[1_1_420px]">
-            <p className="text-muted-foreground text-xs tracking-wide uppercase">{eyebrow}</p>
-            {/* Below 640 px the avatar shrinks onto the name line. */}
-            <div className="flex min-w-0 items-center gap-3">
-              <UserAvatar username={name} className="size-12 shrink-0 sm:hidden" fallbackClassName="text-base" />
-              <h1 className="min-w-0 truncate text-3xl font-semibold tracking-tight sm:text-4xl">{name}</h1>
-            </div>
-            <Suspense fallback={null}>
-              <ListenerBioRow name={name} artists={portrait?.spinning} />
-            </Suspense>
-            {/* Archetype, discovery and milestone chips wrap together as
+    <>
+      <header>
+        <div className="mx-auto max-w-(--page-max) px-4 pt-6 pb-0 sm:px-6 sm:pt-10">
+          <div className="relative flex flex-col items-start gap-4 pb-6 sm:flex-row sm:flex-wrap sm:items-start sm:gap-6">
+            <UserAvatar
+              username={name}
+              className="hidden size-20 sm:mt-5 sm:block"
+              fallbackClassName="text-xl"
+            />
+            <div className="w-full min-w-0 sm:w-auto sm:flex-[1_1_420px]">
+              <p className="text-muted-foreground text-xs tracking-wide uppercase">
+                {eyebrow}
+              </p>
+              {/* Below 640 px the avatar shrinks onto the name line. */}
+              <div className="flex min-w-0 items-center gap-3">
+                <UserAvatar
+                  username={name}
+                  className="size-12 shrink-0 sm:hidden"
+                  fallbackClassName="text-base"
+                />
+                <h1 className="min-w-0 truncate text-3xl font-semibold tracking-tight sm:text-4xl">
+                  {name}
+                </h1>
+              </div>
+              <Suspense fallback={null}>
+                <ListenerBioRow name={name} artists={portrait?.spinning} />
+              </Suspense>
+              {/* Archetype, discovery and milestone chips wrap together as
                 one strip. Each child renders bare `<li>` elements. */}
-            <ul className="mt-2 flex flex-wrap gap-1.5">
-              <Suspense fallback={null}>
-                <ListenerArchetypeChips name={name} archetypes={portrait?.archetypes} />
-              </Suspense>
-              {discovery && (
-                <li className="inline-flex">
-                  <IconTooltip
-                    side="top"
-                    align="center"
-                    label={
-                      <span className="block max-w-[260px] text-left text-xs leading-4 whitespace-normal normal-case tracking-normal">
-                        {t("Profile.discoveryWhy", { count: discovery.count })}
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                <Suspense fallback={null}>
+                  <ListenerArchetypeChips
+                    name={name}
+                    archetypes={portrait?.archetypes}
+                  />
+                </Suspense>
+                {discovery && (
+                  <li className="inline-flex">
+                    <IconTooltip
+                      side="top"
+                      align="center"
+                      label={
+                        <span className="block max-w-[260px] text-left text-xs leading-4 whitespace-normal normal-case tracking-normal">
+                          {t("Profile.discoveryWhy", {
+                            count: discovery.count,
+                          })}
+                        </span>
+                      }
+                      className="bg-primary/15 text-primary h-6 max-w-[260px] items-center rounded-full px-2.5 text-xs font-medium"
+                    >
+                      <span className="truncate">
+                        {t.rich("Profile.discovery", {
+                          artist: () => (
+                            <Link
+                              href={artistHref({
+                                mbid: discovery.mbid,
+                                name: discovery.name,
+                              })}
+                              prefetch={false}
+                              className="underline-offset-2 hover:underline"
+                            >
+                              {discovery.name}
+                            </Link>
+                          ),
+                        })}
                       </span>
-                    }
-                    className="bg-primary/15 text-primary h-6 max-w-[260px] items-center rounded-full px-2.5 text-xs font-medium"
-                  >
-                    <span className="truncate">
-                      {t.rich("Profile.discovery", {
-                        artist: () => (
-                          <Link
-                            href={artistHref({ mbid: discovery.mbid, name: discovery.name })}
-                            prefetch={false}
-                            className="underline-offset-2 hover:underline"
-                          >
-                            {discovery.name}
-                          </Link>
-                        ),
-                      })}
-                    </span>
-                  </IconTooltip>
-                </li>
-              )}
-              <Suspense fallback={null}>
-                {/* "Listening since" is already in the eyebrow when the
+                    </IconTooltip>
+                  </li>
+                )}
+                <Suspense fallback={null}>
+                  {/* "Listening since" is already in the eyebrow when the
                     history knows the first month. */}
-                <ListenerMilestones name={name} omit={facts.since ? ["listeningSince"] : []} />
-              </Suspense>
-            </ul>
+                  <ListenerMilestones
+                    name={name}
+                    omit={facts.since ? ["listeningSince"] : []}
+                  />
+                </Suspense>
+              </ul>
+            </div>
+            <NowPlayingDisc
+              username={name}
+              initialListen={initialPlaying}
+              lastListen={lastListen}
+              className="sm:ml-auto sm:self-center"
+            />
           </div>
-          <NowPlayingDisc
-            username={name}
-            initialListen={initialPlaying}
-            lastListen={lastListen}
-            className="sm:ml-auto sm:self-center"
+        </div>
+      </header>
+      {/* Outside <header> so it can stay under the site header while the
+        page scrolls on phones (a sticky element only sticks inside its
+        parent). */}
+      <div className="border-border/60 bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-14 z-10 border-b backdrop-blur sm:static sm:bg-transparent sm:backdrop-blur-none">
+        <div className="mx-auto max-w-(--page-max) px-4 sm:px-6">
+          <SectionTabs
+            tabs={tabs}
+            ariaLabel={t("Tabs.label")}
+            trailing={<PageShareButton />}
+            className="border-b-0"
           />
         </div>
-        <SectionTabs tabs={tabs} ariaLabel={t("Tabs.label")} trailing={<PageShareButton />} />
       </div>
-    </header>
+    </>
   );
 }
 

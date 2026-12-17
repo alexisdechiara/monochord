@@ -7,6 +7,7 @@ import { CalendarRange, ChevronDown } from "lucide-react";
 import {
   MAIN_PERIODS,
   OTHER_PERIODS,
+  PERIOD_COOKIE,
   STATS_PERIODS,
   type StatsPeriod,
 } from "@/lib/stats-period";
@@ -35,8 +36,14 @@ export function PeriodPicker({ active }: { active: StatsPeriod }) {
     params.set("period", period);
     return `${pathname}?${params.toString()}`;
   }
+  // Remember the choice so the next visit to /stats opens on it.
+  const remember = (period: StatsPeriod) => {
+    document.cookie = `${PERIOD_COOKIE}=${period}; path=/; max-age=31536000; samesite=lax`;
+  };
   const go = (value: unknown) => {
-    if ((STATS_PERIODS as readonly unknown[]).includes(value)) router.push(href(value as StatsPeriod), { scroll: false });
+    if (!(STATS_PERIODS as readonly unknown[]).includes(value)) return;
+    remember(value as StatsPeriod);
+    router.push(href(value as StatsPeriod), { scroll: false });
   };
   const otherActive = (OTHER_PERIODS as readonly string[]).includes(active);
 
@@ -73,6 +80,7 @@ export function PeriodPicker({ active }: { active: StatsPeriod }) {
             href={href(p)}
             prefetch={false}
             scroll={false}
+            onClick={() => remember(p)}
             aria-current={active === p ? "page" : undefined}
             className={cn(
               "flex h-8 items-center rounded-md px-3 text-xs font-medium transition-colors pointer-coarse:h-10",

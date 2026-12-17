@@ -19,7 +19,7 @@ import { TopArtistsList } from "@/components/achordion/top-artists-list";
 import { CardNotice, OverviewCard } from "@/components/achordion/overview/overview-card";
 import { KpiRow } from "@/components/achordion/overview/kpi-row";
 import { YearCalendar } from "@/components/achordion/overview/year-calendar";
-import { MonthlyListensChart } from "@/components/achordion/overview/monthly-listens-chart";
+import { MonthlyListensChart } from "@/components/achordion/lazy-charts";
 import { HourClock } from "@/components/achordion/overview/hour-clock";
 import { GenreBar } from "@/components/achordion/overview/genre-bar";
 import { TopAlbumsBars } from "@/components/achordion/overview/top-albums-bars";

@@ -16,7 +16,7 @@ export function GenreBar({ entries }: { entries: GenreActivityEntry[] }) {
   });
   return (
     <figure className="flex min-w-0 flex-col gap-4">
-      <div className="flex h-4 w-full overflow-hidden rounded-full" aria-hidden>
+      <div className="animate-grow-x flex h-4 w-full overflow-hidden rounded-full" aria-hidden>
         {shares.map((s, i) => (
           <span
             key={s.other ? "__other" : s.genre}

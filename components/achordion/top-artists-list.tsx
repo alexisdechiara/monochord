@@ -58,10 +58,11 @@ export function TopArtistsList({ artists, bare = false }: { artists: ArtistEntry
               </p>
               <div className="bg-muted mt-1.5 h-1 w-full overflow-hidden rounded-full">
                 <div
-                  className="h-full"
+                  className="animate-grow-x h-full"
                   style={{
                     width: `${pct}%`,
                     backgroundColor: colors[i].bg,
+                    ["--grow-i" as string]: i,
                   }}
                 />
               </div>
