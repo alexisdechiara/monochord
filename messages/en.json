@@ -531,6 +531,14 @@
       "artistLoop": "Artist on repeat",
       "trackLoop": "Track on repeat",
       "inARow": "{count} in a row"
+    },
+    "map": {
+      "title": "Where your artists come from",
+      "subtitle": "All time · country of each artist, as ListenBrainz knows it",
+      "artists": "{count, plural, one {# artist} other {# artists}}",
+      "noArtist": "no artist yet",
+      "hint": "Point at or tap a country",
+      "total": "{count, plural, one {# artist} other {# artists}} from {countries, plural, one {# country} other {# countries}}"
     }
   },
   "Setup": {
@@ -983,7 +991,8 @@
           "genres": "Genres",
           "top-artists": "Top artists",
           "top-albums": "Top albums",
-          "records": "Streaks and records"
+          "records": "Streaks and records",
+          "world-map": "World map of artists"
         }
       },
       "preview": {

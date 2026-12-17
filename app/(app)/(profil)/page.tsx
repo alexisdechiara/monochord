@@ -26,6 +26,7 @@ import { GenreBar } from "@/components/achordion/overview/genre-bar";
 import { TopAlbumsBars } from "@/components/achordion/overview/top-albums-bars";
 import { LatestLoves } from "@/components/achordion/overview/latest-loves";
 import { RecordsGrid } from "@/components/achordion/overview/records-grid";
+import { WorldMapCard } from "@/components/achordion/overview/world-map-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BlockGrid } from "@/components/achordion/block-grid";
 import { getPageLayout } from "@/lib/page-layout-server";
@@ -254,6 +255,17 @@ async function HistoryCards() {
         }
       >
         <GenresCard name={ownerUsername()} />
+      </Suspense>
+    ),
+    "world-map": (
+      <Suspense
+        fallback={
+          <OverviewCard id="world-map" title={t("map.title")} subtitle={t("map.subtitle")}>
+            <Skeleton className="aspect-[960/422] w-full" />
+          </OverviewCard>
+        }
+      >
+        <WorldMapCard name={ownerUsername()} />
       </Suspense>
     ),
     "top-artists": (

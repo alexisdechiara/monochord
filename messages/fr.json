@@ -531,6 +531,14 @@
       "artistLoop": "Artiste en boucle",
       "trackLoop": "Morceau en boucle",
       "inARow": "{count} d’affilée"
+    },
+    "map": {
+      "title": "D’où viennent tes artistes",
+      "subtitle": "Depuis le début · pays de chaque artiste, selon ListenBrainz",
+      "artists": "{count, plural, one {# artiste} other {# artistes}}",
+      "noArtist": "aucun artiste pour l’instant",
+      "hint": "Survole ou touche un pays",
+      "total": "{count, plural, one {# artiste} other {# artistes}} de {countries, plural, one {# pays} other {# pays}}"
     }
   },
   "Setup": {
@@ -983,7 +991,8 @@
           "genres": "Genres",
           "top-artists": "Top artistes",
           "top-albums": "Top albums",
-          "records": "Séries et records"
+          "records": "Séries et records",
+          "world-map": "Carte du monde des artistes"
         }
       },
       "preview": {

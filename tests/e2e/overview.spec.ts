@@ -13,6 +13,7 @@ test("overview: every card renders for a visitor, with no write controls", async
     "Latest loves",
     "Your year, day by day",
     "Streaks and records",
+    "Where your artists come from",
     "Your listens, month by month",
     "When you listen",
     "Your genres",
