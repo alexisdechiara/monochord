@@ -35,3 +35,34 @@ test("a list gets distinct colours while the palette lasts", () => {
   // The first row keeps its own colour.
   assert.deepEqual(colors[0], artistColor(rows[0]));
 });
+
+test("an artist's own colour wins over the palette, and stays distinct in a list", async () => {
+  const { setArtistColorTable, artistColorScript } = await import("./artist-color.ts");
+  const red1 = "aaaaaaaa-0000-0000-0000-000000000001";
+  const red2 = "aaaaaaaa-0000-0000-0000-000000000002";
+  const blue = "aaaaaaaa-0000-0000-0000-000000000003";
+  setArtistColorTable([
+    [red1, "#E04040", "#0a0a0a"],
+    [red2, "#e04a3a", "#0a0a0a"],
+    [blue, "#4060e0", "#ffffff"],
+  ]);
+  try {
+    assert.deepEqual(artistColor({ mbid: red1.toUpperCase(), name: "x" }), { bg: "#e04040", ink: "#0a0a0a" });
+    const list = distinctArtistColors([
+      { mbid: red1, name: "r1" },
+      { mbid: red2, name: "r2" },
+      { mbid: blue, name: "b" },
+    ]);
+    assert.equal(list[0].bg, "#e04040");
+    assert.notEqual(list[1].bg, "#e04a3a"); // too close to red1: falls back to the palette
+    assert.ok(ARTIST_PALETTE.includes(list[1]));
+    assert.equal(list[2].bg, "#4060e0");
+    // The browser script only carries MBIDs and hex colours.
+    const script = artistColorScript([[red1, "#e04040", "#0a0a0a"], ["</script>", "#e04040", "#0a0a0a"], [blue, "red", "#fff"]]);
+    assert.ok(script.includes(red1));
+    assert.ok(!script.includes("</script>"));
+    assert.ok(!script.includes(blue));
+  } finally {
+    setArtistColorTable([]);
+  }
+});

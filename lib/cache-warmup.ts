@@ -3,6 +3,7 @@ import "server-only";
 import { inBackground } from "@/lib/background-work";
 import { resolveArtistImage } from "@/lib/artist-image";
 import { artistsToWarm } from "@/lib/cache-warmup-core";
+import { loadArtistColors, refreshArtistColors } from "@/lib/artist-color-server";
 import { getListenHistory } from "@/lib/listen-history";
 
 /**
@@ -10,8 +11,11 @@ import { getListenHistory } from "@/lib/listen-history";
  * background, so the overview and the stats show them without waiting
  * for MusicBrainz's one-request-per-second queue. Every MusicBrainz call
  * it makes goes in the queue's background lane, behind visitors' calls.
- * Already cached photos cost a disk read and no request.
+ * Already cached photos cost a disk read and no request. Then computes
+ * the artists' own colours (lib/artist-color-server.ts).
  */
+/** How many artists get a colour of their own. */
+const COLOUR_ARTISTS = 150;
 const FIRST_RUN_DELAY_MS = 60_000;
 const EVERY_MS = 6 * 60 * 60_000;
 
@@ -33,6 +37,10 @@ export async function warmCaches(): Promise<void> {
       if (url) found++;
     }
     if (artists.length) console.info(`[warmup] artist photos: ${found}/${artists.length}`);
+    const coloured = await inBackground(() =>
+      refreshArtistColors(artistsToWarm(listens, Math.floor(Date.now() / 1000), COLOUR_ARTISTS), listens),
+    );
+    if (coloured) console.info(`[warmup] artist colours computed: ${coloured}`);
   } catch (err) {
     console.warn("[warmup] stopped:", err instanceof Error ? err.message : err);
   } finally {
@@ -42,6 +50,7 @@ export async function warmCaches(): Promise<void> {
 
 /** From `instrumentation.ts`. Idempotent. */
 export function startCacheWarmup(): void {
+  void loadArtistColors().catch(() => {});
   if (rt.timer || process.env.CACHE_WARMUP === "off") return;
   setTimeout(() => void warmCaches(), FIRST_RUN_DELAY_MS).unref?.();
   rt.timer = setInterval(() => void warmCaches(), EVERY_MS);
