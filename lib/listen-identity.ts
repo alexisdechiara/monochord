@@ -27,6 +27,15 @@ export function foldName(s: string): string {
     .toLowerCase();
 }
 
+/**
+ * Grouping key of a listen's artist: its first MBID, else its folded
+ * name. Run over unified listens (`unifyIdentities`), so an artist
+ * heard with and without MBID lands on the same key.
+ */
+export function artistKey(l: Pick<StoredListen, "artist" | "artistMbids">): string {
+  return l.artistMbids[0] ?? `n:${foldName(l.artist)}`;
+}
+
 const AGREEMENT = 0.9;
 
 /** Counts which MBID each name carries; the newest metadata per MBID is kept. */

@@ -5,13 +5,13 @@
  * ListenBrainz keys its statistics by artist MBID, so an artist heard
  * both with and without an MBID showed up twice ("Pomme, Pomme") and
  * the month-vs-all-time comparison counted favourites as new. Here
- * every artist is keyed by its folded name, over listens that
+ * every artist is keyed by `artistKey`, over listens that
  * `unifyIdentities` has already reconciled.
  *
  * Pure and client-safe: "now" and the time zone are passed in.
  */
 import type { StoredListen } from "./listen-history-core.ts";
-import { foldName } from "./listen-identity.ts";
+import { artistKey, foldName } from "./listen-identity.ts";
 import { makeLocalizer } from "./overview-stats.ts";
 
 export const PORTRAIT_WINDOW_DAYS = 30;
@@ -46,6 +46,7 @@ export interface ListenerPortrait {
 }
 
 interface Tally {
+  key: string;
   name: string;
   mbid: string | null;
   count: number;
@@ -54,14 +55,14 @@ interface Tally {
 function tally(listens: Iterable<StoredListen>): Tally[] {
   const map = new Map<string, Tally>();
   for (const l of listens) {
-    const key = foldName(l.artist);
-    if (!key) continue;
+    const key = artistKey(l);
     const t = map.get(key);
     if (t) {
       t.count++;
       if (!t.mbid && l.artistMbids.length === 1) t.mbid = l.artistMbids[0];
     } else {
       map.set(key, {
+        key,
         name: l.artist,
         mbid: l.artistMbids.length === 1 ? l.artistMbids[0] : null,
         count: 1,
@@ -134,8 +135,8 @@ export function listenerPortrait(
   // artist would look new.
   const beforeTop = tally(before).slice(0, BEFORE_TOP);
   if (complete && windowTop.length >= 10 && beforeTop.length >= 25) {
-    const known = new Set(beforeTop.map((a) => foldName(a.name)));
-    const newCount = windowTop.filter((a) => !known.has(foldName(a.name))).length;
+    const known = new Set(beforeTop.map((a) => a.key));
+    const newCount = windowTop.filter((a) => !known.has(a.key)).length;
     const share = newCount / windowTop.length;
     if (share >= 0.4) {
       archetypes.push({

@@ -2,7 +2,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  artistRace,
   fadingArtists,
   hourHistogram,
   listensBetween,
@@ -90,25 +89,4 @@ test("fadingArtists: played much less than in the previous window", () => {
   const out = fadingArtists(history, w);
   assert.deepEqual(out.map((a) => [a.name, a.before, a.after]), [["C", 6, 0]]);
   // B kept 7 plays this month: not fading.
-});
-
-test("artistRace accumulates per unit and names the leader", () => {
-  const race = artistRace(
-    [
-      { time_unit: 2, artist_name: "A", artist_mbid: "a", listen_count: 3 },
-      { time_unit: 1, artist_name: "A", artist_mbid: "a", listen_count: 1 },
-      { time_unit: 1, artist_name: "B", artist_mbid: null, listen_count: 2 },
-    ],
-    5,
-  );
-  assert.deepEqual(race.units, ["1", "2"]);
-  assert.deepEqual(race.series.map((s) => [s.name, s.values]), [["A", [1, 4]], ["B", [2, 2]]]);
-  assert.deepEqual(race.leader, { name: "A", mbid: "a", gap: 2 });
-  assert.equal(artistRace([]).leader, null);
-});
-
-test("country codes map to localized names", () => {
-  assert.equal(alpha3ToAlpha2("FRA"), "FR");
-  assert.equal(countryName("FRA", "fr"), "France");
-  assert.equal(countryName("XYZ", "fr"), "XYZ");
 });

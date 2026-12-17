@@ -13,6 +13,8 @@ export function OverviewCard({
   share,
   children,
   className,
+  as: Heading = "h2",
+  footer,
 }: {
   id: string;
   title: ReactNode;
@@ -22,6 +24,10 @@ export function OverviewCard({
   share?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Heading level: h3 when the page groups its cards under h2 sections. */
+  as?: "h2" | "h3";
+  /** Small print under the body: the window and where the numbers come from. */
+  footer?: ReactNode;
 }) {
   return (
     <section
@@ -35,9 +41,9 @@ export function OverviewCard({
       <div className="mb-4 flex flex-col items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
         <div className="flex w-full min-w-0 items-start gap-2 sm:w-auto sm:flex-1">
           <div className="min-w-0 flex-1">
-            <h2 id={`${id}-title`} className="text-[15px] leading-5 font-semibold">
+            <Heading id={`${id}-title`} className="text-[15px] leading-5 font-semibold">
               {title}
-            </h2>
+            </Heading>
             {subtitle && (
               <p className="text-muted-foreground mt-0.5 text-xs leading-4">{subtitle}</p>
             )}
@@ -47,6 +53,7 @@ export function OverviewCard({
         {action}
       </div>
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+      {footer && <p className="text-muted-foreground mt-4 text-xs leading-4">{footer}</p>}
     </section>
   );
 }

@@ -39,11 +39,11 @@ export function DailyHeatmap({ data }: { data: DailyActivity }) {
   function intensity(count: number): string {
     if (count === 0) return "bg-muted/30";
     const ratio = count / max;
-    if (ratio < 0.15) return "bg-foreground/15";
-    if (ratio < 0.35) return "bg-foreground/30";
-    if (ratio < 0.6) return "bg-foreground/55";
-    if (ratio < 0.85) return "bg-foreground/75";
-    return "bg-foreground";
+    if (ratio < 0.15) return "bg-chart-1/15";
+    if (ratio < 0.35) return "bg-chart-1/30";
+    if (ratio < 0.6) return "bg-chart-1/55";
+    if (ratio < 0.85) return "bg-chart-1/75";
+    return "bg-chart-1";
   }
 
   const total = days.reduce(

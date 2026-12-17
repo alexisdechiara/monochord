@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { gini, listenerPortrait } from "./listener-portrait.ts";
 import type { StoredListen } from "./listen-history-core.ts";
+import { unifyIdentities } from "./listen-identity.ts";
 
 const NOW = Math.floor(Date.parse("2026-12-16T12:00:00Z") / 1000);
 const TZ = "Europe/Paris";
@@ -27,7 +28,8 @@ test("an artist with and without MBID counts once in the spinning line", () => {
     ...many(2, (i) => l(i + 1, "Ysé")),
     ...many(2, (i) => l(i + 1, "Yoa")),
   ];
-  const { spinning } = listenerPortrait(listens, NOW, TZ, true);
+  // The history hands over unified listens.
+  const { spinning } = listenerPortrait(unifyIdentities(listens), NOW, TZ, true);
   assert.equal(spinning.length, 1);
   assert.equal(spinning[0].mbid, "p-mbid");
 });

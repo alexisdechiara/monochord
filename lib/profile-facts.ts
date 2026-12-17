@@ -12,7 +12,7 @@
  */
 import type { StoredListen } from "./listen-history-core.ts";
 import { makeLocalizer, monthIndex } from "./overview-stats.ts";
-import { foldName } from "./listen-identity.ts";
+import { artistKey } from "./listen-identity.ts";
 
 /** Fewer plays than this and a "discovery" is just something heard once. */
 export const DISCOVERY_MIN_PLAYS = 3;
@@ -22,8 +22,6 @@ export interface ProfileFacts {
   discovery: { name: string; mbid: string | null; count: number } | null;
 }
 
-/** By folded name: the same artist with and without an MBID is one artist. */
-const artistKey = (l: StoredListen) => foldName(l.artist);
 
 export function profileFacts(
   listens: StoredListen[],
