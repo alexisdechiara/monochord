@@ -1,11 +1,12 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { getListensPage, getUserListenCount, ListenBrainzError } from "@/lib/clients/listenbrainz";
-import { dataDir } from "@/lib/json-kv";
+import { dataDir, getDb } from "@/lib/db";
+import { readHistory, writeHistory, type Persisted } from "@/lib/db/history-store";
 import { dedupeListens } from "@/lib/listen-dedupe";
 import { ownerUsername } from "@/lib/owner-name";
 import {
@@ -28,8 +29,13 @@ import {
 } from "@/lib/listen-history-core";
 
 /**
- * The owner's full listening history, cached as one JSON file on the
- * data volume (`DATA_DIR/listens-<owner>.json`) and held in memory.
+ * The owner's full listening history, kept in the SQLite database
+ * (`listens` and `history_meta` tables, see `lib/db/history-store.ts`)
+ * and held in memory. A history file from before the database
+ * (`DATA_DIR/listens-<owner>.json`) is imported once: a copy goes to
+ * `DATA_DIR/backups/`, then the file is renamed `.imported`. Without a
+ * database (read-only volume, corrupt file) the JSON file is used as
+ * before.
  *
  * - First run: walks the whole history backwards, 1,000 listens per
  *   ListenBrainz call, one call per second, saving as it goes. A
@@ -71,10 +77,18 @@ interface HistoryRuntime {
   loading: Promise<HistoryFile> | null;
   syncing: Promise<void> | null;
   timer: ReturnType<typeof setInterval> | null;
+  /** What the database holds for `file` (null = JSON file storage). */
+  persisted: Persisted | null;
 }
 const KEY = Symbol.for("monochord.listen-history");
 const g = globalThis as unknown as { [KEY]?: HistoryRuntime };
-const rt: HistoryRuntime = (g[KEY] ??= { file: null, loading: null, syncing: null, timer: null });
+const rt: HistoryRuntime = (g[KEY] ??= {
+  file: null,
+  loading: null,
+  syncing: null,
+  timer: null,
+  persisted: null,
+});
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -88,12 +102,61 @@ function historyPath(owner: string): string {
   return path.join(dataDir(), `listens-${encodeURIComponent(owner.toLowerCase())}.json`);
 }
 
+/** The pre-database JSON file, or null when there is none. */
+async function readLegacyFile(owner: string): Promise<HistoryFile | null> {
+  try {
+    return parseHistoryFile(await readFile(historyPath(owner), "utf8"), owner);
+  } catch {
+    return null;
+  }
+}
+
+/** Move the JSON history into the database, keeping a backup copy. */
+async function importLegacyFile(owner: string, file: HistoryFile): Promise<Persisted> {
+  const db = getDb();
+  if (!db) throw new Error("no database");
+  const source = historyPath(owner);
+  const backups = path.join(dataDir(), "backups");
+  await mkdir(backups, { recursive: true });
+  await copyFile(source, path.join(backups, `${path.basename(source)}.pre-sqlite`));
+  const persisted = writeHistory(db.sqlite, file, new Map());
+  await rename(source, `${source}.imported`).catch(() => {});
+  console.info(`[listen-history] imported ${file.listens.length} listens into the database`);
+  return persisted;
+}
+
+async function loadFromStorage(owner: string): Promise<HistoryFile> {
+  const db = getDb();
+  if (db) {
+    try {
+      const stored = readHistory(db.sqlite, owner);
+      if (stored) {
+        rt.persisted = stored.persisted;
+        return stored.file;
+      }
+      const legacy = await readLegacyFile(owner);
+      // An unreadable file or one of another owner parses as empty: leave
+      // it where it is rather than import nothing and rename it.
+      if (legacy && (legacy.listens.length > 0 || legacy.complete)) {
+        rt.persisted = await importLegacyFile(owner, legacy);
+        return legacy;
+      }
+      rt.persisted = new Map();
+      return emptyHistory(owner);
+    } catch (err) {
+      console.warn("[listen-history] database unavailable, using the JSON file:", err);
+    }
+  }
+  rt.persisted = null;
+  return (await readLegacyFile(owner)) ?? emptyHistory(owner);
+}
+
 async function load(): Promise<HistoryFile> {
   const owner = ownerUsername();
   if (rt.file && rt.file.user.toLowerCase() === owner.toLowerCase()) return rt.file;
   rt.loading ??= (async () => {
     try {
-      rt.file = parseHistoryFile(await readFile(historyPath(owner), "utf8"), owner);
+      rt.file = await loadFromStorage(owner);
     } catch {
       rt.file = emptyHistory(owner);
     }
@@ -110,6 +173,18 @@ async function save(input: HistoryFile): Promise<void> {
   const deleted = mergeTombstones(input.deleted, rt.file?.deleted, Date.now());
   const file: HistoryFile = { ...input, deleted, listens: withoutDeleted(input.listens, deleted) };
   rt.file = file;
+  const db = getDb();
+  if (db && rt.persisted) {
+    try {
+      rt.persisted = writeHistory(db.sqlite, file, rt.persisted);
+      return;
+    } catch (err) {
+      // The transaction rolled back: what is on disk is unchanged, and
+      // the next save writes the difference again.
+      console.warn("[listen-history] couldn't write the history:", err);
+      return;
+    }
+  }
   const target = historyPath(file.user);
   // One temp file per write: two overlapping saves must never
   // interleave in the same file before the atomic rename.
