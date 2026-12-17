@@ -925,7 +925,43 @@
       "saved": "Layout saved",
       "discard": "Undo my changes",
       "reset": "Go back to the default layout",
-      "resetDone": "Default layout restored"
+      "resetDone": "Default layout restored",
+      "custom": {
+        "addText": "Add a note",
+        "addImage": "Add a picture",
+        "limit": "Up to {max} notes and pictures.",
+        "textName": "Note",
+        "imageName": "Picture",
+        "untitled": "Untitled",
+        "edit": "Edit {name}",
+        "close": "Done",
+        "remove": "Remove {name}",
+        "title": "Title",
+        "body": "Text",
+        "bodyHelp": "Plain text. Leave a blank line between paragraphs.",
+        "file": "Picture",
+        "choose": "Choose a picture",
+        "replace": "Replace the picture",
+        "uploading": "Converting to AVIF…",
+        "alt": "Description for screen readers",
+        "altHelp": "Say what the picture shows. Leave empty only if it's decoration.",
+        "caption": "Caption",
+        "noPicture": "No picture yet",
+        "uploadErrors": {
+          "tooBig": "This file is over 8 MB.",
+          "notImage": "This file isn't a picture Monochord can read (JPEG, PNG, WebP, AVIF, GIF).",
+          "notOwner": "Only the owner can upload. Sign in again.",
+          "failed": "The upload failed. Try again."
+        }
+      },
+      "versions": {
+        "title": "Earlier versions",
+        "intro": "Each save keeps the arrangement it replaced (the last {max}). Loading one puts it in the editor; save to apply it.",
+        "empty": "No earlier version yet.",
+        "load": "Load",
+        "loaded": "Version loaded in the editor. Save to apply it.",
+        "blocks": "{count, plural, one {# block} other {# blocks}}"
+      }
     }
   }
 }

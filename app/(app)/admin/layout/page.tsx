@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
 import { LayoutEditor } from "@/components/admin/layout-editor";
-import { getGlobalLayout, getPageLayout } from "@/lib/page-layout-server";
+import { getGlobalLayout, getLayoutVersions, getPageLayout } from "@/lib/page-layout-server";
 
 export default async function AdminLayoutPage() {
   const t = await getTranslations("Admin.layout");
@@ -13,7 +13,11 @@ export default async function AdminLayoutPage() {
         </h2>
         <p className="text-muted-foreground mt-1 text-sm leading-6">{t("intro")}</p>
       </div>
-      <LayoutEditor initialPage={getPageLayout("overview")} initialGlobal={getGlobalLayout()} />
+      <LayoutEditor
+        initialPage={getPageLayout("overview")}
+        initialGlobal={getGlobalLayout()}
+        versions={getLayoutVersions("overview")}
+      />
     </section>
   );
 }

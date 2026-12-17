@@ -925,7 +925,43 @@
       "saved": "Disposition enregistrée",
       "discard": "Annuler mes changements",
       "reset": "Revenir à la disposition par défaut",
-      "resetDone": "Disposition par défaut rétablie"
+      "resetDone": "Disposition par défaut rétablie",
+      "custom": {
+        "addText": "Ajouter une note",
+        "addImage": "Ajouter une image",
+        "limit": "Jusqu’à {max} notes et images.",
+        "textName": "Note",
+        "imageName": "Image",
+        "untitled": "Sans titre",
+        "edit": "Modifier {name}",
+        "close": "Terminé",
+        "remove": "Supprimer {name}",
+        "title": "Titre",
+        "body": "Texte",
+        "bodyHelp": "Texte simple. Laisse une ligne vide entre deux paragraphes.",
+        "file": "Image",
+        "choose": "Choisir une image",
+        "replace": "Remplacer l’image",
+        "uploading": "Conversion en AVIF…",
+        "alt": "Description pour les lecteurs d’écran",
+        "altHelp": "Dis ce que montre l’image. Laisse vide seulement si elle est décorative.",
+        "caption": "Légende",
+        "noPicture": "Pas encore d’image",
+        "uploadErrors": {
+          "tooBig": "Ce fichier dépasse 8 Mo.",
+          "notImage": "Ce fichier n’est pas une image lisible par Monochord (JPEG, PNG, WebP, AVIF, GIF).",
+          "notOwner": "Seul le propriétaire peut envoyer une image. Reconnecte-toi.",
+          "failed": "L’envoi a échoué. Réessaie."
+        }
+      },
+      "versions": {
+        "title": "Versions précédentes",
+        "intro": "Chaque enregistrement garde la disposition qu’il remplace (les {max} dernières). En charger une la met dans l’éditeur ; enregistre pour l’appliquer.",
+        "empty": "Pas encore de version précédente.",
+        "load": "Charger",
+        "loaded": "Version chargée dans l’éditeur. Enregistre pour l’appliquer.",
+        "blocks": "{count, plural, one {# bloc} other {# blocs}}"
+      }
     }
   }
 }

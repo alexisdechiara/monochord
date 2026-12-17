@@ -1,10 +1,20 @@
-import { test } from "node:test";
+import { describe, it, test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  CUSTOM_BLOCK_RE,
   DEFAULT_LAYOUTS,
+  MAX_CUSTOM_BLOCKS,
+  MAX_VERSIONS,
+  addCustomBlock,
   globalLayoutCss,
+  isCustomBlock,
+  isEmptyCustomBlock,
   moveBlock,
+  pageLayoutSchema,
+  paragraphs,
+  pushVersion,
+  usedMedia,
   packRows,
   resolveLayout,
   visibleBlocks,
@@ -61,4 +71,66 @@ test("rows pack like the browser's grid", () => {
 test("default site settings add no CSS", () => {
   assert.equal(globalLayoutCss({ width: "normal", density: "comfortable", hiddenTabs: [] }), "");
   assert.match(globalLayoutCss({ width: "wide", density: "compact", hiddenTabs: [] }), /--page-max:96rem/);
+});
+
+describe("custom blocks", () => {
+  const seq = () => 0.5;
+  it("adds a note and keeps it through resolveLayout", () => {
+    const withNote = addCustomBlock(DEFAULT_LAYOUTS.overview, "text", seq);
+    const note = withNote.blocks.at(-1)!;
+    assert.match(note.id, CUSTOM_BLOCK_RE);
+    assert.equal(note.content?.kind, "text");
+    const resolved = resolveLayout("overview", withNote);
+    assert.deepEqual(resolved.blocks.at(-1), note);
+  });
+
+  it("drops custom blocks whose content doesn't match their id, or past the limit", () => {
+    const bad = {
+      blocks: [
+        { id: "text-abcd1234", content: { kind: "image", media: null } },
+        { id: "image-abcd1234" },
+        { id: "video-abcd1234", content: { kind: "text", body: "x" } },
+      ],
+    };
+    const r = resolveLayout("overview", bad);
+    assert.ok(r.blocks.every((b) => !isCustomBlock(b)));
+    let many = DEFAULT_LAYOUTS.overview;
+    let n = 0;
+    for (let i = 0; i < MAX_CUSTOM_BLOCKS + 3; i++) many = addCustomBlock(many, "text", () => (++n) / 1000);
+    assert.equal(resolveLayout("overview", many).blocks.filter(isCustomBlock).length, MAX_CUSTOM_BLOCKS);
+  });
+
+  it("strips content from built-in blocks and rejects HTML-looking media ids", () => {
+    const r = resolveLayout("overview", {
+      blocks: [{ id: "kpis", content: { kind: "text", body: "<script>" } }],
+    });
+    assert.equal(r.blocks[0].content, undefined);
+    assert.equal(
+      pageLayoutSchema.safeParse({ blocks: [{ id: "image-abcd1234", content: { kind: "image", media: "../x" } }] }).success,
+      false,
+    );
+  });
+
+  it("knows empty blocks, paragraphs and used media", () => {
+    const empty = { id: "text-aaaa", visible: true, width: "full", mobile: true, content: { kind: "text", title: "", body: " \n\n " } } as const;
+    assert.equal(isEmptyCustomBlock(empty), true);
+    assert.deepEqual(paragraphs("a\nb\n\n\nc"), ["a\nb", "c"]);
+    const pic = { id: "image-bbbb", visible: true, width: "half", mobile: true, content: { kind: "image", media: "abcdef0123456789", alt: "", caption: "" } } as const;
+    assert.equal(isEmptyCustomBlock(pic), false);
+    assert.deepEqual(usedMedia({ version: 1, blocks: [empty, pic] }), ["abcdef0123456789"]);
+  });
+});
+
+describe("pushVersion", () => {
+  it("keeps the newest first, skips repeats and caps the list", () => {
+    const a = DEFAULT_LAYOUTS.overview;
+    const b = moveBlock(a, 0, 3);
+    let v = pushVersion([], a, 1);
+    v = pushVersion(v, a, 2);
+    assert.equal(v.length, 1);
+    v = pushVersion(v, b, 3);
+    assert.deepEqual(v.map((x) => x.savedAt), [3, 1]);
+    for (let i = 0; i < 20; i++) v = pushVersion(v, moveBlock(a, 0, i % 9), 10 + i);
+    assert.ok(v.length <= MAX_VERSIONS);
+  });
 });

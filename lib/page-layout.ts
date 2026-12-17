@@ -43,12 +43,37 @@ export const WIDTH_COLUMNS: Record<BlockWidth, number> = {
   third: 2,
 };
 
+/** Blocks the owner writes: a note, or an uploaded picture. */
+export const CUSTOM_BLOCK_RE = /^(text|image)-[a-z0-9]{4,12}$/;
+export const MAX_CUSTOM_BLOCKS = 12;
+/** Uploaded pictures are served by /media/<id>.avif (lib/media.ts). */
+export const MEDIA_ID_RE = /^[a-z0-9]{8,24}$/;
+/** Largest picture the owner can upload. */
+export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+
+export const textContentSchema = z.object({
+  kind: z.literal("text"),
+  title: z.string().trim().max(80).default(""),
+  /** Plain text; blank lines separate paragraphs. Never HTML. */
+  body: z.string().max(4000).default(""),
+});
+export const imageContentSchema = z.object({
+  kind: z.literal("image"),
+  media: z.string().regex(MEDIA_ID_RE).nullable().default(null),
+  alt: z.string().trim().max(200).default(""),
+  caption: z.string().trim().max(200).default(""),
+});
+export const blockContentSchema = z.discriminatedUnion("kind", [textContentSchema, imageContentSchema]);
+export type BlockContent = z.output<typeof blockContentSchema>;
+
 export const blockSchema = z.object({
   id: z.string().max(40),
   visible: z.boolean().default(true),
   width: z.enum(BLOCK_WIDTHS).default("full"),
   /** false: hidden below the large breakpoint. */
   mobile: z.boolean().default(true),
+  /** Only on the owner's own blocks (`text-…`, `image-…`). */
+  content: blockContentSchema.optional(),
 });
 export type Block = z.output<typeof blockSchema>;
 
@@ -89,9 +114,18 @@ export function resolveLayout(page: LayoutPage, saved: unknown): PageLayout {
   const known = new Set<string>(PAGE_BLOCKS[page]);
   const seen = new Set<string>();
   const blocks: Block[] = [];
+  let custom = 0;
   for (const b of parsed.data.blocks) {
-    if (!known.has(b.id) || seen.has(b.id)) continue;
+    if (seen.has(b.id)) continue;
+    if (known.has(b.id)) {
+      seen.add(b.id);
+      blocks.push({ id: b.id, visible: b.visible, width: b.width, mobile: b.mobile });
+      continue;
+    }
+    const m = CUSTOM_BLOCK_RE.exec(b.id);
+    if (!m || !b.content || b.content.kind !== m[1] || custom >= MAX_CUSTOM_BLOCKS) continue;
     seen.add(b.id);
+    custom++;
     blocks.push(b);
   }
   for (const b of fallback.blocks) if (!seen.has(b.id)) blocks.push(b);
@@ -167,4 +201,56 @@ const GAP: Record<GlobalLayout["density"], string> = {
 export function globalLayoutCss(g: GlobalLayout): string {
   if (g.width === "normal" && g.density === "comfortable") return "";
   return `html:root{--page-max:${MAX_WIDTH[g.width]};--page-gap:${GAP[g.density]};}`;
+}
+
+/** A new note or picture block, appended at the end. */
+export function addCustomBlock(layout: PageLayout, kind: "text" | "image", random: () => number = Math.random): PageLayout {
+  const id = `${kind}-${Math.floor(random() * 36 ** 8).toString(36).padStart(8, "0")}`;
+  const content: BlockContent =
+    kind === "text"
+      ? { kind, title: "", body: "" }
+      : { kind, media: null, alt: "", caption: "" };
+  return { ...layout, blocks: [...layout.blocks, { id, visible: true, width: "full", mobile: true, content }] };
+}
+
+export function isCustomBlock(b: Block): boolean {
+  return CUSTOM_BLOCK_RE.test(b.id);
+}
+
+/** Paragraphs of a note: blank lines split, single line breaks kept. */
+export function paragraphs(body: string): string[] {
+  return body
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+// ---------------------------------------------------------------------------
+// Versions: every save keeps the previous arrangement.
+
+export const MAX_VERSIONS = 10;
+
+export const layoutVersionSchema = z.object({
+  savedAt: z.number(),
+  layout: pageLayoutSchema,
+});
+export const layoutVersionsSchema = z.array(layoutVersionSchema).max(MAX_VERSIONS);
+export type LayoutVersion = z.output<typeof layoutVersionSchema>;
+
+/** Versions after replacing `previous` (newest first, capped, no back-to-back duplicates). */
+export function pushVersion(versions: LayoutVersion[], previous: PageLayout, now: number): LayoutVersion[] {
+  if (versions[0] && JSON.stringify(versions[0].layout) === JSON.stringify(previous)) return versions;
+  return [{ savedAt: now, layout: previous }, ...versions].slice(0, MAX_VERSIONS);
+}
+
+/** Media ids a layout's picture blocks point at. */
+export function usedMedia(layout: PageLayout): string[] {
+  return layout.blocks.flatMap((b) => (b.content?.kind === "image" && b.content.media ? [b.content.media] : []));
+}
+
+/** A note with no title and no text, or a picture not uploaded yet: shown nowhere. */
+export function isEmptyCustomBlock(b: Block): boolean {
+  const c = b.content;
+  if (!c) return true;
+  return c.kind === "text" ? !c.title && paragraphs(c.body).length === 0 : !c.media;
 }

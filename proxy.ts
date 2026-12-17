@@ -186,8 +186,9 @@ function rateLimitedResponse(locale: Locale): NextResponse {
 export const config = {
   // Skip Next internals, static assets and the cover / artist-image
   // lookups (a grid page fires dozens of those; each route carries its
-  // own per-IP limiter in lib/rate-limit.ts).
+  // own per-IP limiter in lib/rate-limit.ts), and the owner's uploaded
+  // pictures (/media/<id>: static files, cached a year).
   matcher: [
-    "/((?!_next/static|_next/image|_next/data|icon.svg|robots.txt|sitemap.xml|api/album-cover|api/artist-image).*)",
+    "/((?!_next/static|_next/image|_next/data|icon.svg|robots.txt|sitemap.xml|api/album-cover|api/artist-image|media/).*)",
   ],
 };
