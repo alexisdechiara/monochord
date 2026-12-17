@@ -5,6 +5,7 @@ import { resolveArtistImage } from "@/lib/artist-image";
 import { artistsToWarm } from "@/lib/cache-warmup-core";
 import { loadArtistColors, refreshArtistColors } from "@/lib/artist-color-server";
 import { getListenHistory } from "@/lib/listen-history";
+import { refreshArtistGraph } from "@/lib/artist-graph";
 
 /**
  * Resolves the photos of the owner's most played artists in the
@@ -12,7 +13,8 @@ import { getListenHistory } from "@/lib/listen-history";
  * for MusicBrainz's one-request-per-second queue. Every MusicBrainz call
  * it makes goes in the queue's background lane, behind visitors' calls.
  * Already cached photos cost a disk read and no request. Then computes
- * the artists' own colours (lib/artist-color-server.ts).
+ * the artists' own colours (lib/artist-color-server.ts), then the
+ * Relations page's graph (lib/artist-graph.ts).
  */
 /** How many artists get a colour of their own. */
 const COLOUR_ARTISTS = 150;
@@ -41,6 +43,7 @@ export async function warmCaches(): Promise<void> {
       refreshArtistColors(artistsToWarm(listens, Math.floor(Date.now() / 1000), COLOUR_ARTISTS), listens),
     );
     if (coloured) console.info(`[warmup] artist colours computed: ${coloured}`);
+    await refreshArtistGraph();
   } catch (err) {
     console.warn("[warmup] stopped:", err instanceof Error ? err.message : err);
   } finally {

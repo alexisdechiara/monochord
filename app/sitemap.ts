@@ -23,6 +23,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/listens", changeFrequency: "daily", priority: 0.8 },
     { path: "/stats", changeFrequency: "daily", priority: 0.8 },
     { path: "/loves", changeFrequency: "weekly", priority: 0.7 },
+    { path: "/relations", changeFrequency: "weekly", priority: 0.5 },
   ];
 
   return pages.map(({ path, changeFrequency, priority }) => ({
