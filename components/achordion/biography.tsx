@@ -23,7 +23,7 @@ export function Biography({
   const safeBioUrl = safeHttpUrl(bio.url);
   return (
     <section lang={bio.lang} className="border-border/60 bg-card/30 mb-6 rounded-xl border p-5">
-      <p className="text-foreground max-w-3xl text-sm leading-7">
+      <p className="text-foreground max-w-3xl text-sm leading-7 whitespace-pre-line">
         {bio.extract}
       </p>
       {safeBioUrl && (

@@ -1,7 +1,8 @@
 import "server-only";
 
 import { inBackground } from "@/lib/background-work";
-import { getArtist, partitionArtistRelations } from "@/lib/clients/musicbrainz";
+import { getArtist } from "@/lib/clients/musicbrainz";
+import { normalizeArtistRelations } from "@/lib/artist-relations";
 import { getSimilarArtists } from "@/lib/clients/listenbrainz";
 import { createJsonKv } from "@/lib/json-kv";
 import { getListenHistory } from "@/lib/listen-history";
@@ -84,11 +85,11 @@ export async function getArtistGraph(): Promise<{
 
 async function fetchSource(mbid: string): Promise<ArtistSource> {
   const detail = await inBackground(() => getArtist(mbid));
-  const { members, memberOf, collaborators } = partitionArtistRelations(detail);
+  const { members, memberOf, collaborations } = normalizeArtistRelations(detail.relations);
   const rels: ArtistSource["rels"] = [
-    ...members.map((m) => [m.artist.id, "member"] as [string, "member"]),
-    ...memberOf.map((m) => [m.artist.id, "member"] as [string, "member"]),
-    ...collaborators.map((m) => [m.artist.id, "collab"] as [string, "collab"]),
+    ...members.map((m) => [m.mbid, "member"] as [string, "member"]),
+    ...memberOf.map((m) => [m.mbid, "member"] as [string, "member"]),
+    ...collaborations.map((m) => [m.mbid, "collab"] as [string, "collab"]),
   ];
   // ListenBrainz failing only costs the "similar" links of this artist.
   const similar = await getSimilarArtists(mbid, SIMILAR_LIMIT).catch(() => []);

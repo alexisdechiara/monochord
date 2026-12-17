@@ -313,7 +313,44 @@
       "Remix": "Remixes",
       "Studio": "Albums + EP"
     },
-    "readOn": "Lire sur {source}"
+    "readOn": "Lire sur {source}",
+    "bannerAlt": "Bannière de {name}",
+    "logoAlt": "Logo de {name}",
+    "imagesByAudioDb": "Images : TheAudioDB",
+    "relatedArtists": "Artistes liés",
+    "labels": "Labels",
+    "relations": {
+      "memberOfBand": "membre",
+      "collaboration": "collaboration",
+      "supportingMusician": "musicien d'accompagnement",
+      "subgroup": "sous-groupe",
+      "founder": "fondation",
+      "isPerson": "même personne",
+      "family": "famille",
+      "partner": "couple",
+      "tribute": "hommage",
+      "teacher": "professeur ou élève",
+      "conductor": "chef d'orchestre",
+      "voiceActor": "doublage",
+      "rename": "ancien ou nouveau nom",
+      "other": "lien"
+    },
+    "credits": {
+      "title": "Crédits",
+      "composer": "Composition",
+      "lyricist": "Paroles",
+      "writer": "Écriture",
+      "producer": "Production",
+      "vocal": "Voix",
+      "instrument": "Instruments",
+      "performer": "Interprétation",
+      "arranger": "Arrangements",
+      "conductor": "Direction",
+      "mix": "Mixage",
+      "recording": "Enregistrement",
+      "mastering": "Mastering",
+      "other": "Autre"
+    }
   },
   "Actions": {
     "menu": "Actions sur le titre",
@@ -572,7 +609,18 @@
     "kpiArtistsOf": "sur {total, number} en 12 mois",
     "kpiTop10Hint": "des écoutes vont à 10 artistes",
     "kpiTop10Info": "Part des écoutes des 12 derniers mois qui vont à tes 10 artistes les plus écoutés. Plus c’est haut, plus l’écoute est concentrée.",
-    "calendarHintTouch": "Touche un jour pour voir ses écoutes."
+    "calendarHintTouch": "Touche un jour pour voir ses écoutes.",
+    "concerts": {
+      "title": "Concerts à venir",
+      "titleNear": "Concerts près de {place}",
+      "subtitle": "Artistes écoutés, à moins de {radius} km",
+      "sources": "Sources : Ticketmaster et MusicBrainz",
+      "loading": "Recherche des concerts en cours…",
+      "empty": "Aucun concert prévu à moins de {radius} km pour les artistes écoutés.",
+      "distance": "{km} km",
+      "tickets": "Billets pour {artist}",
+      "details": "Détails du concert de {artist}"
+    }
   },
   "Setup": {
     "metaTitle": "Installation",
@@ -1017,7 +1065,8 @@
           "hours": "Heures de la journée",
           "genres": "Genres",
           "top-artists": "Top artistes",
-          "top-albums": "Top albums"
+          "top-albums": "Top albums",
+          "concerts": "Concerts près de chez toi"
         }
       },
       "preview": {
@@ -1066,6 +1115,34 @@
         "load": "Charger",
         "loaded": "Version chargée dans l’éditeur. Enregistre pour l’appliquer.",
         "blocks": "{count, plural, one {# bloc} other {# blocs}}"
+      }
+    },
+    "concerts": {
+      "title": "Concerts près de chez toi",
+      "intro": "Indique un emplacement approximatif (facultatif) pour afficher les concerts à venir de tes artistes sur la vue d'ensemble.",
+      "noKey": "Sans clé TICKETMASTER_API_KEY (gratuite sur developer.ticketmaster.com), seules les rares dates saisies sur MusicBrainz apparaissent.",
+      "noPlace": "Aucun emplacement : le bloc est masqué.",
+      "approximatePosition": "Position approximative",
+      "townLabel": "Ville",
+      "townPlaceholder": "Lyon, Bruxelles, Montréal…",
+      "search": "Chercher",
+      "locate": "Me localiser",
+      "noResults": "Aucune ville trouvée.",
+      "privacy": "La position est arrondie à environ 10 km avant d'être enregistrée.",
+      "radiusLabel": "Rayon",
+      "radiusOption": "{km} km",
+      "publicLabel": "Montrer le bloc aux visiteurs",
+      "publicHelp": "Il révèle ta ville approximative. Décoché, toi seul le vois.",
+      "save": "Enregistrer l’emplacement",
+      "remove": "Retirer l'emplacement",
+      "saved": "Emplacement enregistré, recherche des concerts lancée.",
+      "removed": "Emplacement retiré.",
+      "errors": {
+        "notOwner": "Réservé au propriétaire.",
+        "badPlace": "Emplacement invalide.",
+        "saveFailed": "Enregistrement impossible.",
+        "geocodeFailed": "La recherche de ville a échoué, réessaie plus tard.",
+        "noGeolocation": "Position indisponible dans ce navigateur."
       }
     },
     "swatches": {

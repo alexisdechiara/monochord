@@ -291,6 +291,32 @@ const UrlRelationSchema = z
   })
   .passthrough();
 
+// Label relations ("recording contract") on artists, and work relations
+// (with the work's own writer credits) on recordings. Kept loose: the
+// pure readers in lib/artist-relations.ts and lib/mb-credits.ts check
+// every field they use.
+const LabelRelationSchema = z
+  .object({
+    type: z.string(),
+    begin: z.string().nullish(),
+    end: z.string().nullish(),
+    label: z.object({ id: z.string(), name: z.string() }).passthrough(),
+  })
+  .passthrough();
+
+const WorkRelationSchema = z
+  .object({
+    type: z.string(),
+    work: z
+      .object({
+        id: z.string(),
+        title: z.string().optional(),
+        relations: z.array(z.unknown()).optional(),
+      })
+      .passthrough(),
+  })
+  .passthrough();
+
 const ArtistSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -338,7 +364,9 @@ const ArtistSchema = z.object({
 export type Artist = z.infer<typeof ArtistSchema>;
 
 const ArtistDetailSchema = ArtistSchema.extend({
-  relations: z.array(z.union([ArtistRelationSchema, UrlRelationSchema])).optional(),
+  relations: z
+    .array(z.union([ArtistRelationSchema, UrlRelationSchema, LabelRelationSchema]))
+    .optional(),
 });
 
 export type ArtistDetail = z.infer<typeof ArtistDetailSchema>;
@@ -364,11 +392,11 @@ export type ArtistExternalLink = {
  * cast the matched URL relation to its concrete shape (the runtime
  * `"url" in rel` check makes this safe).
  */
-type MbRelation = NonNullable<ArtistDetail["relations"]>[number];
+type MbArtistRelation = z.infer<typeof ArtistRelationSchema>;
 type MbUrlRelation = z.infer<typeof UrlRelationSchema>;
 
 export function partitionArtistRelations(detail: {
-  relations?: MbRelation[];
+  relations?: readonly object[];
 }): {
   members: ArtistMember[];
   memberOf: ArtistMember[];
@@ -380,13 +408,15 @@ export function partitionArtistRelations(detail: {
   const collaborators: ArtistMember[] = [];
   const urls: ArtistExternalLink[] = [];
 
-  for (const rel of detail.relations ?? []) {
-    if ("url" in rel) {
-      const urlRel = rel as MbUrlRelation;
+  for (const raw of detail.relations ?? []) {
+    if ("url" in raw) {
+      const urlRel = raw as MbUrlRelation;
       urls.push({ type: urlRel.type, url: urlRel.url.resource });
       continue;
     }
-    if (!("artist" in rel) || !rel.artist?.id || !rel.artist?.name) continue;
+    if (!("artist" in raw)) continue;
+    const rel = raw as MbArtistRelation;
+    if (!rel.artist?.id || !rel.artist?.name) continue;
     const entry: ArtistMember = {
       artist: { id: rel.artist.id, name: rel.artist.name },
       attributes: rel.attributes,
@@ -417,7 +447,7 @@ export function partitionArtistRelations(detail: {
 export const getArtist = cache(
   async (mbid: string): Promise<ArtistDetail> => {
     return mbFetch(
-      `/artist/${encodeURIComponent(mbid)}?inc=tags+genres+aliases+ratings+artist-rels+url-rels`,
+      `/artist/${encodeURIComponent(mbid)}?inc=tags+genres+aliases+ratings+artist-rels+url-rels+label-rels`,
       ArtistDetailSchema,
       { tags: [cacheTagsMB.artist(mbid)] },
     );
@@ -568,6 +598,16 @@ const ReleaseDetailSchema = z
     relations: z
       .array(z.union([ArtistRelationSchema, UrlRelationSchema]))
       .optional(),
+    "label-info": z
+      .array(
+        z
+          .object({
+            "catalog-number": z.string().nullish(),
+            label: z.object({ id: z.string(), name: z.string() }).passthrough().nullish(),
+          })
+          .passthrough(),
+      )
+      .optional(),
   })
   .passthrough();
 
@@ -576,7 +616,7 @@ export type Track = z.infer<typeof TrackSchema>;
 
 export async function getRelease(mbid: string): Promise<ReleaseDetail> {
   return mbFetch(
-    `/release/${encodeURIComponent(mbid)}?inc=recordings+artist-credits+release-groups+url-rels`,
+    `/release/${encodeURIComponent(mbid)}?inc=recordings+artist-credits+release-groups+url-rels+artist-rels+labels`,
     ReleaseDetailSchema,
     { tags: [cacheTagsMB.release(mbid)] },
   );
@@ -635,7 +675,7 @@ const RecordingDetailSchema = z
     "artist-credit": ArtistCreditSchema.optional(),
     releases: z.array(RecordingReleaseSchema).optional(),
     relations: z
-      .array(z.union([ArtistRelationSchema, UrlRelationSchema]))
+      .array(z.union([ArtistRelationSchema, UrlRelationSchema, WorkRelationSchema]))
       .optional(),
     tags: z
       .array(z.object({ name: z.string(), count: z.number() }))
@@ -660,7 +700,7 @@ export type RecordingRelease = z.infer<typeof RecordingReleaseSchema>;
 export const getRecording = cache(
   async (mbid: string): Promise<RecordingDetail> => {
     return mbFetch(
-      `/recording/${encodeURIComponent(mbid)}?inc=artist-credits+releases+release-groups+tags+genres+url-rels+isrcs+ratings`,
+      `/recording/${encodeURIComponent(mbid)}?inc=artist-credits+releases+release-groups+tags+genres+url-rels+isrcs+ratings+artist-rels+work-rels+work-level-rels`,
       RecordingDetailSchema,
       { tags: [cacheTagsMB.recording(mbid)] },
     );
@@ -1027,3 +1067,20 @@ export async function searchRecordings(query: string, limit = 8) {
   return result.recordings;
 }
 
+
+const EventBrowseSchema = z
+  .object({ events: z.array(z.unknown()).optional() })
+  .passthrough();
+
+/**
+ * An artist's events with their place (coordinates included), for the
+ * concerts block. Raw: lib/concerts.ts reads and filters them. Kept a
+ * day; called from the background lane only.
+ */
+export async function getArtistEvents(mbid: string): Promise<unknown> {
+  return mbFetch(
+    `/event?artist=${encodeURIComponent(mbid)}&inc=place-rels&limit=100`,
+    EventBrowseSchema,
+    { revalidate: 60 * 60 * 24 },
+  );
+}

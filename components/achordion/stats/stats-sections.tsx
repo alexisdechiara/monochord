@@ -10,7 +10,7 @@ import { artistHref } from "@/lib/entity-links";
 import { countryName } from "@/lib/country-codes";
 import { StatState } from "@/components/achordion/stat-state";
 import { CardNotice } from "@/components/achordion/overview/overview-card";
-import { RaceChart } from "./race-chart";
+import { RaceChart } from "../lazy-charts";
 
 export async function RaceSection({ race, units }: { race: HistoryRace; units: string[] }) {
   const t = await getTranslations("Stats.race");
@@ -150,7 +150,7 @@ export async function OriginsSection({ name, range }: { name: string; range: Sta
                   <span className="truncate">{countryName(r.country, locale)}</span>
                   <span className="bg-muted h-2 overflow-hidden rounded-full" aria-hidden>
                     <span
-                      className="bg-chart-1 block h-full rounded-full"
+                      className="animate-grow-x bg-chart-1 block h-full rounded-full"
                       style={{ width: `${(r.artist_count / max) * 100}%` }}
                     />
                   </span>

@@ -66,7 +66,7 @@ export function TopAlbumsGrid({ albums }: { albums: AlbumEntry[] }) {
                   src={coverFor(rg)}
                   alt={rg.release_group_name}
                   size={240}
-                  className="aspect-square h-auto w-full transition-opacity group-hover:opacity-90"
+                  className="aspect-square h-auto w-full transition-transform duration-300 ease-(--ease-out-quart) group-hover:scale-[1.03]"
                   rounded="md"
                   fallbackArtist={rg.artist_name}
                   fallbackAlbum={rg.release_group_name}
