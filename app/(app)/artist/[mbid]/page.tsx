@@ -13,6 +13,7 @@ import {
   getTopRecordingsForArtist,
 } from "@/lib/clients/listenbrainz";
 import { findBioSource, getBiography } from "@/lib/clients/wikipedia";
+import { translatedBio } from "@/lib/ai/usages/artist-bio";
 import { PageShell } from "@/components/achordion/page-shell";
 import { PageHeader } from "@/components/achordion/page-header";
 import {
@@ -68,9 +69,11 @@ interface PageParams {
 }
 
 async function BiographySection({
+  mbid,
   source,
   socialLinks,
 }: {
+  mbid: string;
   source: ReturnType<typeof findBioSource> & object;
   socialLinks: ArtistExternalLink[];
 }) {
@@ -88,7 +91,16 @@ async function BiographySection({
   const footer =
     socialLinks.length > 0 ? <ExternalLinks links={socialLinks} /> : null;
   if (!bio) return footer;
-  return <Biography bio={bio} footer={footer} />;
+  // No article in the visitor's language: an AI translation made in the
+  // background (usage `artistBio`), when there is one.
+  const translated = await translatedBio(mbid, lang, bio).catch(() => null);
+  return (
+    <Biography
+      bio={bio}
+      footer={footer}
+      translation={translated ? { text: translated, lang } : undefined}
+    />
+  );
 }
 
 async function ArtistBody({
@@ -264,7 +276,7 @@ async function ArtistBody({
             <Suspense
               fallback={<Skeleton className="h-32 w-full rounded-xl" />}
             >
-              <BiographySection source={bioSource} socialLinks={socialWithMb} />
+              <BiographySection mbid={mbid} source={bioSource} socialLinks={socialWithMb} />
             </Suspense>
           ) : (
             <div className="border-border/60 bg-card/30 mb-6 rounded-xl border p-5">

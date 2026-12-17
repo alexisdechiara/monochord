@@ -7,8 +7,11 @@ import { safeHttpUrl } from "./external-links";
 export function Biography({
   bio,
   footer,
+  translation,
 }: {
   bio: WikipediaBio;
+  /** AI translation of the extract into the visitor's language (usage `artistBio`). */
+  translation?: { text: string; lang: string };
   /**
    * Optional content rendered below the Wikipedia attribution — used
    * by the artist page to slot in the social-links favicon row inside
@@ -22,10 +25,13 @@ export function Biography({
   const t = useTranslations("Entity");
   const safeBioUrl = safeHttpUrl(bio.url);
   return (
-    <section lang={bio.lang} className="border-border/60 bg-card/30 mb-6 rounded-xl border p-5">
+    <section lang={translation?.lang ?? bio.lang} className="border-border/60 bg-card/30 mb-6 rounded-xl border p-5">
       <p className="text-foreground max-w-3xl text-sm leading-7">
-        {bio.extract}
+        {translation?.text ?? bio.extract}
       </p>
+      {translation && (
+        <p className="text-muted-foreground mt-2 text-xs">{t("bioTranslated")}</p>
+      )}
       {safeBioUrl && (
         <a
           href={safeBioUrl}

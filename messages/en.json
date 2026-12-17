@@ -41,7 +41,8 @@
     "currentlySpinning": "Currently spinning <artists></artists>.",
     "eyebrowSince": "ListenBrainz profile · listening since {date}",
     "discovery": "Discovery of the month · <artist></artist>",
-    "discoveryWhy": "First heard this month, {count, plural, one {# listen} other {# listens}} since."
+    "discoveryWhy": "First heard this month, {count, plural, one {# listen} other {# listens}} since.",
+    "aiPortraitNote": "(written by AI)"
   },
   "Listens": {
     "title": "Listens",
@@ -87,6 +88,30 @@
       "topLabel": "Main artist",
       "topShare": "{count, plural, one {# track} other {# tracks}} of {total}",
       "weekLabel": "sessions in the last 7 days"
+    },
+    "ask": {
+      "label": "Ask your history",
+      "placeholder": "E.g. what I played by Daft Punk this month",
+      "submit": "Ask",
+      "asking": "Searching…",
+      "hint": "AI turns your question into filters (period, artist, words). Only you see this.",
+      "errors": {
+        "budget": "This month's AI budget is spent.",
+        "empty": "Type a question.",
+        "notOwner": "Owner only.",
+        "signedOut": "Sign in first.",
+        "disabled": "Plain-words search is turned off.",
+        "noKey": "No AI key is set.",
+        "noModel": "No model is chosen.",
+        "noBaseUrl": "The AI server address is missing.",
+        "unknownUsage": "Unknown AI usage.",
+        "noDatabase": "The database is unavailable.",
+        "auth": "The AI key was refused.",
+        "rateLimit": "The AI provider is limiting calls, try again shortly.",
+        "badOutput": "The AI's answer couldn't be used, try rephrasing.",
+        "timeout": "The AI took too long to answer.",
+        "upstream": "The AI didn't answer, try again."
+      }
     }
   },
   "Stats": {
@@ -258,7 +283,9 @@
       "Remix": "Remixes",
       "Studio": "Albums + EPs"
     },
-    "readOn": "Read on {source}"
+    "readOn": "Read on {source}",
+    "bioTranslated": "Machine-translated by AI.",
+    "mood": "Mood (AI)"
   },
   "Actions": {
     "menu": "Track actions",
@@ -625,7 +652,10 @@
     "worldRank": "You are its #{rank, number} listener on ListenBrainz.",
     "worldShare": "Your listens are {share} of its listens on ListenBrainz.",
     "favouriteRank": "Your favourite track, “{track}”, is its #{rank, number} most played track worldwide.",
-    "favouriteOutside": "Your favourite track, “{track}”, isn’t among its {size, number} most played tracks worldwide."
+    "favouriteOutside": "Your favourite track, “{track}”, isn’t among its {size, number} most played tracks worldwide.",
+    "discoveryTitle": "Why this discovery",
+    "discoveryRelated": "Close to <artists></artists>",
+    "aiNote": "Written by AI from the listening history."
   },
   "Search": {
     "label": "Search for an artist",
@@ -1141,24 +1171,24 @@
           "description": "Gives a short name to each group of artists on the Relations graph."
         },
         "artistBio": {
-          "name": "Artist bio in the visitor's language",
-          "description": "Summarises and translates the Wikipedia bio when it only exists in another language."
+          "name": "Translated artist bio",
+          "description": "Translates the Wikipedia bio of the most played artists when none exists in the visitor's language. Shown on the artist page, marked as translated by AI."
         },
         "historySearch": {
-          "name": "Natural-language search",
-          "description": "Turns a question (\"what I listened to at night in March 2023\") into filters on the history. Owner only."
+          "name": "Plain-words search",
+          "description": "On Listens, turns a question (\"what I played by Daft Punk this month\") into filters: period, artist, words. Owner only, one call per question."
         },
         "albumMood": {
           "name": "Album mood",
-          "description": "Sorts each album by mood (calm, energetic…) for a \"mood of the week\" stat."
+          "description": "Gives the most played albums 2 to 4 mood words (melancholic, sunny…), shown on the album page."
         },
         "discoveryWhy": {
           "name": "Why this discovery",
-          "description": "One line explaining each ListenBrainz recommendation (\"because you listen to…\")."
+          "description": "For artists discovered in the last 60 days, a sentence linking them to the long-time favourites, on the artist page. One call per run."
         },
         "listenerPortrait": {
           "name": "Listener portrait",
-          "description": "A short written portrait each month, next to the archetypes."
+          "description": "A short portrait written each month from the history, under the \"Currently spinning\" line of the profile."
         }
       }
     }
