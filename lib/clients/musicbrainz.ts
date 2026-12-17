@@ -6,6 +6,8 @@ import { USER_AGENT } from "@/lib/user-agent";
 import { currentLane } from "@/lib/background-work";
 import { createRateQueue, QueueFullError, type RateQueue } from "@/lib/rate-queue";
 import { createTtlCache, type TtlCache } from "@/lib/ttl-cache";
+import { createJsonKv } from "@/lib/json-kv";
+import { createPersistentTier, type PersistentTier } from "@/lib/persistent-tier";
 
 const MB_BASE = "https://musicbrainz.org/ws/2";
 
@@ -56,7 +58,11 @@ const MAX_BACKGROUND = 20;
 // One queue per process, even if several route bundles load this module.
 const QUEUE_KEY = Symbol.for("monochord.musicbrainz-queue");
 const g = globalThis as unknown as {
-  [QUEUE_KEY]?: { queue: RateQueue; responses: TtlCache<unknown> };
+  [QUEUE_KEY]?: {
+    queue: RateQueue;
+    responses: TtlCache<unknown>;
+    persisted?: PersistentTier;
+  };
 };
 const shared = (g[QUEUE_KEY] ??= {
   queue: createRateQueue({
@@ -131,13 +137,45 @@ interface FetchOptions {
   tags?: string[];
 }
 
+// Answers kept in the database (`kv` store "mb-responses"), so a deploy
+// or a restart doesn't send every page back through the 1-request-a-
+// second queue. Kept 30 days: past its freshness (the call's
+// `revalidate`), an entry is only used when MusicBrainz is busy or down.
+const PERSIST_STALE_MS = 30 * 24 * 60 * 60 * 1000;
+// An artist with every relation is ~100 kB; larger answers (big browse
+// pages) aren't worth a row.
+const PERSIST_MAX_CHARS = 512_000;
+
+function persistedTier(): PersistentTier {
+  // Created on first use, after instrumentation.ts has opened the database.
+  return (shared.persisted ??= createPersistentTier({
+    store: createJsonKv("mb-responses.json"),
+    staleMs: PERSIST_STALE_MS,
+    maxValueLength: PERSIST_MAX_CHARS,
+  }));
+}
+
+/** Upstream busy, rate-limited, timed out or unreachable: worth a stale answer. */
+function isTransientMusicBrainzError(err: unknown): boolean {
+  return err instanceof MusicBrainzError && (err.status === 429 || err.status >= 500);
+}
+
 async function mbFetch<T>(
   path: string,
   schema: z.ZodSchema<T>,
   opts: FetchOptions = {},
 ): Promise<T> {
   const ttlMs = (opts.revalidate ?? 60 * 60 * 24) * 1000;
-  return shared.responses.get(path, ttlMs, () => fetchQueued(path, schema, opts)) as Promise<T>;
+  // Memory first (no queue slot), then the database, then the queue.
+  return shared.responses.get(path, ttlMs, () =>
+    persistedTier().get(
+      path,
+      ttlMs,
+      () => fetchQueued(path, schema, opts),
+      (raw) => schema.parse(raw),
+      isTransientMusicBrainzError,
+    ),
+  ) as Promise<T>;
 }
 
 async function fetchQueued<T>(
