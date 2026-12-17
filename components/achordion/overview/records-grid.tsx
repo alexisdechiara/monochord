@@ -33,7 +33,7 @@ function Tile({
         <span className="truncate">{label}</span>
       </p>
       <p className="mt-1 truncate text-xl font-semibold tracking-tight tabular-nums">{value}</p>
-      {hint && <p className="text-muted-foreground mt-0.5 min-w-0 truncate text-xs">{hint}</p>}
+      {hint && <p className="text-muted-foreground mt-0.5 line-clamp-2 min-w-0 text-xs break-words @2xl:line-clamp-1">{hint}</p>}
     </li>
   );
 }
@@ -43,7 +43,8 @@ const linkClass =
 
 /**
  * Streaks and all-time records, from the whole history. Server-rendered
- * (no client JS): six tiles, two columns on a phone, three from `sm`.
+ * (no client JS): six tiles, two columns, three once the block is wide
+ * enough (container query, so it follows the width set in Admin › Layout).
  */
 export function RecordsGrid({ records }: { records: ListeningRecords }) {
   const t = useTranslations("Overview.records");
@@ -59,94 +60,96 @@ export function RecordsGrid({ records }: { records: ListeningRecords }) {
   };
 
   return (
-    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
-      <Tile
-        accent
-        icon={<Flame className="size-3.5" />}
-        label={t("current")}
-        value={t("days", { count: r.current.days })}
-        hint={
-          r.current.days === 0
-            ? t("currentNone")
-            : r.current.today
-              ? t("currentSince", { date: day(r.current.from) })
-              : t("currentKeep")
-        }
-      />
-      <Tile
-        icon={<Trophy className="size-3.5" />}
-        label={t("longest")}
-        value={r.longest ? t("days", { count: r.longest.days }) : "—"}
-        hint={r.longest ? t("range", { from: day(r.longest.from), to: day(r.longest.to) }) : undefined}
-      />
-      <Tile
-        icon={<CalendarDays className="size-3.5" />}
-        label={t("biggestDay")}
-        value={r.biggestDay ? t("listens", { count: r.biggestDay.count }) : "—"}
-        hint={r.biggestDay ? day(r.biggestDay.date) : undefined}
-      />
-      <Tile
-        icon={<Clock className="size-3.5" />}
-        label={t("longestDay")}
-        value={r.longestDay ? hours(r.longestDay.ms) : "—"}
-        hint={
-          r.longestDay
-            ? r.longestDay.estimated
-              ? t("estimated", { date: day(r.longestDay.date) })
-              : day(r.longestDay.date)
-            : undefined
-        }
-      />
-      <Tile
-        icon={<Repeat className="size-3.5" />}
-        label={t("artistLoop")}
-        value={r.artistLoop ? t("inARow", { count: r.artistLoop.count }) : "—"}
-        hint={
-          r.artistLoop ? (
-            <>
-              <Link
-                prefetch={false}
-                href={artistHref({ mbid: r.artistLoop.artistMbid, name: r.artistLoop.artist })}
-                className={linkClass}
-              >
-                {r.artistLoop.artist}
-              </Link>
-              {" · "}
-              {day(r.artistLoop.date)}
-            </>
-          ) : undefined
-        }
-      />
-      <Tile
-        icon={<Repeat1 className="size-3.5" />}
-        label={t("trackLoop")}
-        value={r.trackLoop ? t("inARow", { count: r.trackLoop.count }) : "—"}
-        hint={
-          r.trackLoop ? (
-            <>
-              <Link
-                prefetch={false}
-                href={recordingHref({
-                  mbid: r.trackLoop.recordingMbid,
-                  artist: r.trackLoop.artist,
-                  title: r.trackLoop.track ?? "",
-                })}
-                className={linkClass}
-              >
-                {r.trackLoop.track}
-              </Link>
-              {" · "}
-              <Link
-                prefetch={false}
-                href={artistHref({ mbid: r.trackLoop.artistMbid, name: r.trackLoop.artist })}
-                className={linkClass}
-              >
-                {r.trackLoop.artist}
-              </Link>
-            </>
-          ) : undefined
-        }
-      />
-    </ul>
+    <div className="@container">
+      <ul className="grid grid-cols-2 gap-2 @2xl:grid-cols-3 @2xl:gap-3">
+        <Tile
+          accent
+          icon={<Flame className="size-3.5" />}
+          label={t("current")}
+          value={t("days", { count: r.current.days })}
+          hint={
+            r.current.days === 0
+              ? t("currentNone")
+              : r.current.today
+                ? t("currentSince", { date: day(r.current.from) })
+                : t("currentKeep")
+          }
+        />
+        <Tile
+          icon={<Trophy className="size-3.5" />}
+          label={t("longest")}
+          value={r.longest ? t("days", { count: r.longest.days }) : "—"}
+          hint={r.longest ? t("range", { from: day(r.longest.from), to: day(r.longest.to) }) : undefined}
+        />
+        <Tile
+          icon={<CalendarDays className="size-3.5" />}
+          label={t("biggestDay")}
+          value={r.biggestDay ? t("listens", { count: r.biggestDay.count }) : "—"}
+          hint={r.biggestDay ? day(r.biggestDay.date) : undefined}
+        />
+        <Tile
+          icon={<Clock className="size-3.5" />}
+          label={t("longestDay")}
+          value={r.longestDay ? hours(r.longestDay.ms) : "—"}
+          hint={
+            r.longestDay
+              ? r.longestDay.estimated
+                ? t("estimated", { date: day(r.longestDay.date) })
+                : day(r.longestDay.date)
+              : undefined
+          }
+        />
+        <Tile
+          icon={<Repeat className="size-3.5" />}
+          label={t("artistLoop")}
+          value={r.artistLoop ? t("inARow", { count: r.artistLoop.count }) : "—"}
+          hint={
+            r.artistLoop ? (
+              <>
+                <Link
+                  prefetch={false}
+                  href={artistHref({ mbid: r.artistLoop.artistMbid, name: r.artistLoop.artist })}
+                  className={linkClass}
+                >
+                  {r.artistLoop.artist}
+                </Link>
+                {" · "}
+                {day(r.artistLoop.date)}
+              </>
+            ) : undefined
+          }
+        />
+        <Tile
+          icon={<Repeat1 className="size-3.5" />}
+          label={t("trackLoop")}
+          value={r.trackLoop ? t("inARow", { count: r.trackLoop.count }) : "—"}
+          hint={
+            r.trackLoop ? (
+              <>
+                <Link
+                  prefetch={false}
+                  href={recordingHref({
+                    mbid: r.trackLoop.recordingMbid,
+                    artist: r.trackLoop.artist,
+                    title: r.trackLoop.track ?? "",
+                  })}
+                  className={linkClass}
+                >
+                  {r.trackLoop.track}
+                </Link>
+                {" · "}
+                <Link
+                  prefetch={false}
+                  href={artistHref({ mbid: r.trackLoop.artistMbid, name: r.trackLoop.artist })}
+                  className={linkClass}
+                >
+                  {r.trackLoop.artist}
+                </Link>
+              </>
+            ) : undefined
+          }
+        />
+      </ul>
+    </div>
   );
 }

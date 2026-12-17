@@ -526,7 +526,7 @@
       "biggestDay": "Busiest day",
       "listens": "{count, plural, one {# listen} other {# listens}}",
       "longestDay": "Most time in a day",
-      "duration": "{hours} h {minutes, number, ::00}",
+      "duration": "{hours, plural, =0 {{minutes} min} other {# h {minutes, number, ::00}}}",
       "estimated": "{date} · partly estimated",
       "artistLoop": "Artist on repeat",
       "trackLoop": "Track on repeat",

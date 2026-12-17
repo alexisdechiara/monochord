@@ -54,11 +54,12 @@ export async function RecentReleasesCard({ heard }: { heard: ReadonlySet<string>
       ) : (
         <div className="@container">
           <ul className="grid grid-cols-2 gap-3 @md:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-6 sm:gap-4">
-            {releases.map((r) => {
+            {releases.map((r, i) => {
               const href = releaseGroupHref({ mbid: r.mbid, artist: r.artist, title: r.title });
               const listened = heard.has(r.mbid);
               return (
-                <li key={r.mbid} className="min-w-0">
+                // Six on a phone: twelve covers would be a very long scroll.
+                <li key={r.mbid} className={i >= 6 ? "hidden min-w-0 @md:block" : "min-w-0"}>
                   <div className="group relative overflow-hidden rounded-md">
                     <Link href={href} prefetch={false} className="block" tabIndex={-1} aria-hidden>
                       <CoverArt

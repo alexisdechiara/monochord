@@ -526,7 +526,7 @@
       "biggestDay": "Plus grosse journée",
       "listens": "{count, plural, one {# écoute} other {# écoutes}}",
       "longestDay": "Plus de temps en un jour",
-      "duration": "{hours} h {minutes, number, ::00}",
+      "duration": "{hours, plural, =0 {{minutes} min} other {# h {minutes, number, ::00}}}",
       "estimated": "{date} · en partie estimé",
       "artistLoop": "Artiste en boucle",
       "trackLoop": "Morceau en boucle",
