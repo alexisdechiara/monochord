@@ -22,6 +22,9 @@ export type StatsPeriod = (typeof STATS_PERIODS)[number];
 export const DEFAULT_PERIOD: StatsPeriod = "this_year";
 
 /** Accepts the old `?range=` values too, so shared links keep working. */
+/** Cookie keeping the last period the visitor picked on /stats (one year). */
+export const PERIOD_COOKIE = "monochord-stats-period";
+
 export function parsePeriod(value: string | undefined): StatsPeriod {
   return (STATS_PERIODS as readonly string[]).includes(value ?? "")
     ? (value as StatsPeriod)
