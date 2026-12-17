@@ -1,5 +1,6 @@
 import type { ArtistExternalLink } from "@/lib/clients/musicbrainz";
-import { faviconUrl as sharedFaviconUrl } from "@/lib/favicon";
+import { Globe } from "lucide-react";
+import { faviconUrl as sharedFaviconUrl, hasNoFavicon } from "@/lib/favicon";
 import { IconTooltip } from "@/components/ui/icon-tooltip";
 
 /**
@@ -348,7 +349,9 @@ export function tooltipLabel(link: ArtistExternalLink): string {
  */
 function faviconUrlForLink(url: string): string {
   try {
-    return sharedFaviconUrl(new URL(url).hostname);
+    const host = new URL(url).hostname;
+    if (hasNoFavicon(host)) return "";
+    return sharedFaviconUrl(host);
   } catch {
     return "";
   }
@@ -421,15 +424,19 @@ export function ExternalLinks({
                 suppressHydrationWarning
                 className="border-border/60 hover:border-foreground/40 hover:bg-muted/40 inline-flex size-9 items-center justify-center rounded-md border transition-colors pointer-coarse:size-11"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={src}
-                  alt=""
-                  width={16}
-                  height={16}
-                  loading="lazy"
-                  className="size-4 opacity-80 hover:opacity-100"
-                />
+                {src ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={src}
+                    alt=""
+                    width={16}
+                    height={16}
+                    loading="lazy"
+                    className="size-4 opacity-80 hover:opacity-100"
+                  />
+                ) : (
+                  <Globe className="text-muted-foreground size-4" aria-hidden />
+                )}
               </a>
             </IconTooltip>
           </li>

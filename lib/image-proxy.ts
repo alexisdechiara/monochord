@@ -14,6 +14,7 @@ const HOST_RULES: RegExp[] = [
   /^(?:[a-z0-9-]+\.)*archive\.org$/,
   /^upload\.wikimedia\.org$/,
   /^assets\.fanart\.tv$/,
+  /^(?:r2|www)\.theaudiodb\.com$/,
   /^[a-z0-9-]+\.mzstatic\.com$/,
   /^(?:[a-z0-9-]+\.)*dzcdn\.net$/,
 ];

@@ -43,6 +43,9 @@ import { SimilarArtists } from "@/components/achordion/similar-artists";
 import { ArtistOwnerStats } from "@/components/achordion/artist-owner-stats";
 import { TopTracksList } from "@/components/achordion/top-tracks-list";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArtistArtwork } from "@/components/achordion/artist-artwork";
+import { getAudioDbArtist } from "@/lib/clients/theaudiodb";
+import { audioDbArtistUrl, pickAudioDbBio, type AudioDbArtist } from "@/lib/audiodb";
 import { getLocale, getTranslations } from "next-intl/server";
 
 // Values only; labels come from the `Entity` messages at render time.
@@ -72,35 +75,67 @@ async function BiographySection({
   mbid,
   source,
   socialLinks,
+  audioDb,
 }: {
   mbid: string;
-  source: ReturnType<typeof findBioSource> & object;
+  source: ReturnType<typeof findBioSource>;
   socialLinks: ArtistExternalLink[];
+  /** TheAudioDB record, started by the page: biography fallback. */
+  audioDb: Promise<AudioDbArtist | null>;
 }) {
-  // Wikipedia / WikiData hiccups (429s, 5xx) shouldn't take down
-  // the artist page — bio is enrichment. Degrade to "no bio" on
-  // any failure.
-  // Deadline-bound: a hung Wikipedia/Wikidata call (no error, no
-  // resolve) would otherwise keep this Suspense boundary — and thus the
-  // whole function — alive until maxDuration, billing a timeout. The
-  // deadline throws into the catch so the section degrades fast.
+  // Wikipedia / Wikidata first, TheAudioDB when they have nothing (or
+  // fail). Every lookup is deadline-bound and fails soft: the bio is
+  // enrichment and must never hold the page.
   const lang = (await getLocale()).slice(0, 2);
-  const bio = await withLookupDeadline(getBiography(source, lang)).catch(
-    () => null,
-  );
+  const wiki = source
+    ? await withLookupDeadline(getBiography(source, lang)).catch(() => null)
+    : null;
   const footer =
     socialLinks.length > 0 ? <ExternalLinks links={socialLinks} /> : null;
-  if (!bio) return footer;
-  // No article in the visitor's language: an AI translation made in the
-  // background (usage `artistBio`), when there is one.
-  const translated = await translatedBio(mbid, lang, bio).catch(() => null);
-  return (
-    <Biography
-      bio={bio}
-      footer={footer}
-      translation={translated ? { text: translated, lang } : undefined}
-    />
-  );
+  if (wiki) {
+    // No article in the visitor's language: an AI translation made in
+    // the background (usage `artistBio`), when there is one.
+    const translated = await translatedBio(mbid, lang, wiki).catch(() => null);
+    return (
+      <Biography
+        bio={wiki}
+        footer={footer}
+        translation={translated ? { text: translated, lang } : undefined}
+      />
+    );
+  }
+  const adb = await withLookupDeadline(audioDb).catch(() => null);
+  const picked = adb ? pickAudioDbBio(adb, lang) : null;
+  if (adb && picked) {
+    return (
+      <Biography
+        bio={{
+          title: "",
+          extract: picked.text,
+          url: audioDbArtistUrl(adb.id),
+          source: "TheAudioDB",
+          lang: picked.lang,
+        }}
+        footer={footer}
+      />
+    );
+  }
+  return footer ? (
+    <div className="border-border/60 bg-card/30 mb-6 rounded-xl border p-5">
+      {footer}
+    </div>
+  ) : null;
+}
+
+async function ArtworkSection({
+  audioDb,
+  name,
+}: {
+  audioDb: Promise<AudioDbArtist | null>;
+  name: string;
+}) {
+  const adb = await withLookupDeadline(audioDb).catch(() => null);
+  return <ArtistArtwork artist={adb} name={name} />;
 }
 
 async function ArtistBody({
@@ -165,6 +200,8 @@ async function ArtistBody({
   // Union genres + tags so user-added tags don't disappear behind
   // the curated-genre list. See lib/merge-tags-genres.ts.
   const tags = mergeTagsAndGenres(artist.tags, artist.genres);
+  // Not awaited: the banner and the bio fallback stream in.
+  const audioDb = getAudioDbArtist(artist.id);
 
   return (
     <>
@@ -237,6 +274,9 @@ async function ArtistBody({
           />
         }
       />
+      <Suspense fallback={null}>
+        <ArtworkSection audioDb={audioDb} name={artist.name} />
+      </Suspense>
       <div className="-mt-2 flex flex-wrap gap-1.5 pb-4">
         <TagChips entity="artist" mbid={artist.id} initialTags={tags} />
       </div>
@@ -272,17 +312,16 @@ async function ArtistBody({
             sidebar. DOM order is also the mobile order: content, then the
             sidebar last. */}
         <div className="min-w-0 space-y-12 lg:col-start-1">
-          {bioSource ? (
-            <Suspense
-              fallback={<Skeleton className="h-32 w-full rounded-xl" />}
-            >
-              <BiographySection mbid={mbid} source={bioSource} socialLinks={socialWithMb} />
-            </Suspense>
-          ) : (
-            <div className="border-border/60 bg-card/30 mb-6 rounded-xl border p-5">
-              <ExternalLinks links={socialWithMb} />
-            </div>
-          )}
+          <Suspense
+            fallback={<Skeleton className="h-32 w-full rounded-xl" />}
+          >
+            <BiographySection
+              mbid={mbid}
+              source={bioSource}
+              socialLinks={socialWithMb}
+              audioDb={audioDb}
+            />
+          </Suspense>
 
           {/* No wrapping <section> here: TopTracksSection renders its own
               when it has tracks and returns null when it doesn't, so an

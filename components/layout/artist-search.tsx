@@ -118,12 +118,16 @@ export function ArtistSearch() {
     if (mobileOpen) inputRef.current?.focus();
   }, [mobileOpen]);
 
-  // "/" focuses the search from anywhere, unless the visitor is typing.
+  // "/" focuses the search from anywhere, unless the visitor is typing;
+  // Ctrl+K / Cmd+K works even from a field.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
-      const el = e.target as HTMLElement | null;
-      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      const commandK = e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+      if (!commandK) {
+        if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+        const el = e.target as HTMLElement | null;
+        if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      }
       e.preventDefault();
       if (window.matchMedia("(min-width: 768px)").matches) inputRef.current?.focus();
       else setMobileOpen(true);
@@ -195,7 +199,7 @@ export function ArtistSearch() {
             type="search"
             role="combobox"
             aria-label={t("label")}
-            aria-keyshortcuts="/"
+            aria-keyshortcuts="/ Control+K Meta+K"
             aria-autocomplete="list"
             aria-expanded={expanded}
             aria-controls={listId}

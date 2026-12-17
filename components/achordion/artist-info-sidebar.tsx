@@ -7,6 +7,11 @@ import type {
 } from "@/lib/clients/musicbrainz";
 import { partitionArtistRelations } from "@/lib/clients/musicbrainz";
 import { ExternalLinks } from "./external-links";
+import {
+  artistLabels,
+  normalizeArtistRelations,
+  relatedArtistRows,
+} from "@/lib/artist-relations";
 
 interface FactProps {
   label: string;
@@ -160,6 +165,13 @@ export async function ArtistInfoSidebar({
   const members = collapseMembers(partitioned.members);
   const memberOf = collapseMembers(partitioned.memberOf);
   const urls = linksOverride ?? partitioned.urls;
+  const related = relatedArtistRows(normalizeArtistRelations(artist.relations));
+  const labels = artistLabels(artist.relations);
+  const yearSpan = (begin: string | null, end: string | null) => {
+    const b = begin?.slice(0, 4);
+    const e = end?.slice(0, 4);
+    return b ? (e && e !== b ? `${b}–${e}` : e ? b : `${b}–`) : null;
+  };
   const lifeBegin = artist["life-span"]?.begin;
   const lifeEnd = artist["life-span"]?.end;
   const ended = artist["life-span"]?.ended;
@@ -217,6 +229,59 @@ export async function ArtistInfoSidebar({
             {memberOf.slice(0, 12).map((m) => (
               <MemberRow key={m.artist.id} entry={m} />
             ))}
+          </ul>
+        </div>
+      )}
+
+      {related.length > 0 && (
+        <div>
+          <h2 className="mb-2 text-xs tracking-wide uppercase text-muted-foreground">
+            {t("relatedArtists")}
+          </h2>
+          <ul className="space-y-1">
+            {related.map((r) => (
+              <li key={r.mbid} className="text-sm">
+                <Link
+                  href={`/artist/${r.mbid}`}
+                  prefetch={false}
+                  className="inline-block hover:underline pointer-coarse:py-1"
+                >
+                  {r.name}
+                </Link>
+                <span className="text-muted-foreground text-xs">
+                  {" · "}
+                  {t(`relations.${r.label}`)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {labels.length > 0 && (
+        <div>
+          <h2 className="mb-2 text-xs tracking-wide uppercase text-muted-foreground">
+            {t("labels")}
+          </h2>
+          <ul className="space-y-1">
+            {labels.map((l) => {
+              const span = yearSpan(l.begin, l.end);
+              return (
+                <li key={l.mbid} className="text-sm">
+                  <a
+                    href={`https://musicbrainz.org/label/${l.mbid}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block hover:underline pointer-coarse:py-1"
+                  >
+                    {l.name}
+                  </a>
+                  {span && (
+                    <span className="text-muted-foreground text-xs"> ({span})</span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

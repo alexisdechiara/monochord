@@ -284,6 +284,43 @@
       "Studio": "Albums + EPs"
     },
     "readOn": "Read on {source}",
+    "bannerAlt": "{name} banner",
+    "logoAlt": "{name} logo",
+    "imagesByAudioDb": "Images: TheAudioDB",
+    "relatedArtists": "Related artists",
+    "labels": "Labels",
+    "relations": {
+      "memberOfBand": "member",
+      "collaboration": "collaboration",
+      "supportingMusician": "supporting musician",
+      "subgroup": "subgroup",
+      "founder": "founder",
+      "isPerson": "same person",
+      "family": "family",
+      "partner": "partner",
+      "tribute": "tribute",
+      "teacher": "teacher or student",
+      "conductor": "conductor",
+      "voiceActor": "voice acting",
+      "rename": "former or later name",
+      "other": "related"
+    },
+    "credits": {
+      "title": "Credits",
+      "composer": "Composer",
+      "lyricist": "Lyrics",
+      "writer": "Writer",
+      "producer": "Producer",
+      "vocal": "Vocals",
+      "instrument": "Instruments",
+      "performer": "Performer",
+      "arranger": "Arrangement",
+      "conductor": "Conductor",
+      "mix": "Mix",
+      "recording": "Recording",
+      "mastering": "Mastering",
+      "other": "Other"
+    },
     "bioTranslated": "Machine-translated by AI.",
     "mood": "Mood (AI)"
   },
@@ -544,7 +581,18 @@
     "kpiArtistsOf": "out of {total, number} in 12 months",
     "kpiTop10Hint": "of listens go to 10 artists",
     "kpiTop10Info": "Share of the last 12 months’ listens that went to your 10 most played artists. The higher, the more concentrated.",
-    "calendarHintTouch": "Tap a day to see its listens."
+    "calendarHintTouch": "Tap a day to see its listens.",
+    "concerts": {
+      "title": "Upcoming concerts",
+      "titleNear": "Concerts near {place}",
+      "subtitle": "Listened-to artists within {radius} km",
+      "sources": "Sources: Ticketmaster and MusicBrainz",
+      "loading": "Looking for concerts…",
+      "empty": "No concert planned within {radius} km for the listened-to artists.",
+      "distance": "{km} km",
+      "tickets": "Tickets for {artist}",
+      "details": "{artist} concert details"
+    }
   },
   "Setup": {
     "metaTitle": "Setup",
@@ -994,7 +1042,8 @@
           "hours": "Time of day",
           "genres": "Genres",
           "top-artists": "Top artists",
-          "top-albums": "Top albums"
+          "top-albums": "Top albums",
+          "concerts": "Concerts near you"
         }
       },
       "preview": {
@@ -1043,6 +1092,34 @@
         "load": "Load",
         "loaded": "Version loaded in the editor. Save to apply it.",
         "blocks": "{count, plural, one {# block} other {# blocks}}"
+      }
+    },
+    "concerts": {
+      "title": "Concerts near you",
+      "intro": "Set an approximate place (optional) to show your artists' upcoming concerts on the overview.",
+      "noKey": "Without a TICKETMASTER_API_KEY (free at developer.ticketmaster.com), only the few dates entered on MusicBrainz show up.",
+      "noPlace": "No place: the block is hidden.",
+      "approximatePosition": "Approximate position",
+      "townLabel": "Town",
+      "townPlaceholder": "Lyon, Brussels, Montreal…",
+      "search": "Search",
+      "locate": "Use my location",
+      "noResults": "No town found.",
+      "privacy": "The position is rounded to about 10 km before it is saved.",
+      "radiusLabel": "Radius",
+      "radiusOption": "{km} km",
+      "publicLabel": "Show the block to visitors",
+      "publicHelp": "It reveals your approximate town. Unchecked, only you see it.",
+      "save": "Save the place",
+      "remove": "Remove the place",
+      "saved": "Place saved, looking for concerts.",
+      "removed": "Place removed.",
+      "errors": {
+        "notOwner": "Owner only.",
+        "badPlace": "Invalid place.",
+        "saveFailed": "Couldn't save.",
+        "geocodeFailed": "Town search failed, try again later.",
+        "noGeolocation": "Position unavailable in this browser."
       }
     },
     "swatches": {

@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { cookies } from "next/headers";
 import { getGenreActivityStat } from "@/lib/lb-stats";
 import { StatState } from "@/components/achordion/stat-state";
 import { PageShell } from "@/components/achordion/page-shell";
@@ -25,6 +26,7 @@ import {
   newcomers,
   parsePeriod,
   periodWindow,
+  PERIOD_COOKIE,
   weekHourGrid,
   type StatsPeriod,
 } from "@/lib/stats-period";
@@ -86,7 +88,11 @@ function Group({ id, title, children }: { id: string; title: string; children: R
 export default async function StatsPage({ searchParams }: PageParams) {
   const name = ownerUsername();
   const params = await searchParams;
-  const period: StatsPeriod = parsePeriod(params.period ?? params.range);
+  // No period in the URL: reuse the one this visitor picked last time.
+  const remembered = params.period ?? params.range
+    ? undefined
+    : await cookies().then((c) => c.get(PERIOD_COOKIE)?.value).catch(() => undefined);
+  const period: StatsPeriod = parsePeriod(params.period ?? params.range ?? remembered);
   const [t, format, { listens: history, status }] = await Promise.all([
     getTranslations("Stats"),
     getFormatter(),

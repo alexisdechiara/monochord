@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { CreditsList } from "@/components/achordion/credits-list";
+import { creditsFromRelations } from "@/lib/mb-credits";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -236,6 +238,7 @@ async function RecordingBody({ mbid }: { mbid: string }) {
           gets crowded inside the constrained main column. */}
       <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
         <div className="min-w-0 space-y-12">
+          <CreditsList groups={creditsFromRelations(recording.relations)} />
           {otherReleaseGroups.length > 0 && (
             <section>
               <h2 className="mb-4 text-sm font-semibold tracking-wide uppercase">

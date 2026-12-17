@@ -245,3 +245,52 @@
 .currently-into-line:has(~ .on-air-pill) {
   display: none;
 }
+/* Motion. One easing curve and two durations for the whole app, so
+   every movement shares the same calm, decelerating feel. Entrances
+   only: nothing loops, nothing bounces. */
+@theme {
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --duration-enter: 420ms;
+  --duration-grow: 700ms;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* A card or section fading in as it arrives (first paint or streamed). */
+@utility animate-rise {
+  animation: rise var(--duration-enter) var(--ease-out-quart) both;
+}
+
+/* A bar growing from its start to its value, once. */
+@utility animate-grow-x {
+  transform-origin: left center;
+  animation: grow-x var(--duration-grow) var(--ease-out-quart) both;
+  animation-delay: calc(var(--grow-i, 0) * 40ms);
+}
+
+/* Visitors who ask for less motion get none: entrances, transitions,
+   spinners and skeleton pulses all stop. Content still appears, just
+   without moving. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
