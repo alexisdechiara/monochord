@@ -10,6 +10,8 @@ import { clearImageCache } from "@/lib/image-cache";
 import { requestFullResync, syncHistory } from "@/lib/listen-history";
 import { requireOwner } from "@/lib/owner";
 import { completeTheme } from "@/lib/theme";
+import { appearanceSchema } from "@/lib/appearance";
+import { markOnboardingDone, saveAppearance } from "@/lib/appearance-server";
 import { saveTheme } from "@/lib/theme-server";
 import {
   LAYOUT_PAGES,
@@ -156,5 +158,28 @@ export async function saveGlobalLayoutAction(input: unknown): Promise<AdminResul
   }
   if (!saveGlobalLayout(layout)) return { ok: false, error: "noDatabase" };
   revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Adaptive colours on/off (see `lib/appearance.ts`). */
+export async function saveAppearanceAction(input: unknown): Promise<AdminResult> {
+  const owner = await requireOwner();
+  if (!owner.ok) return notOwner;
+  const parsed = appearanceSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "badTheme" };
+  if (!saveAppearance(parsed.data)) return { ok: false, error: "noDatabase" };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/**
+ * Ends the first-run personalisation (theme, then layout), so the
+ * welcome screen doesn't come back. The choices themselves are saved by
+ * the theme, appearance and layout actions as the owner makes them.
+ */
+export async function finishOnboardingAction(): Promise<AdminResult> {
+  const owner = await requireOwner();
+  if (!owner.ok) return notOwner;
+  if (!markOnboardingDone()) return { ok: false, error: "noDatabase" };
   return { ok: true };
 }

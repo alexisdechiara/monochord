@@ -317,7 +317,15 @@ The smoke suite at `tests/e2e/` catches the gross-regression case (own-origin fa
 
 ## Sign-in
 
-The MusicBrainz OAuth app asks for the `profile` scope only: Monochord makes no MusicBrainz write, so it keeps no MusicBrainz access token. Without `AUTH_MUSICBRAINZ_*`, the owner signs in by pasting their ListenBrainz token (`auth.ts`, credentials provider `listenbrainz`). The header's sign-in button goes to `/login`, which shows whichever of the two this instance has.
+Three Auth.js providers (`auth.ts`): `password` (owner name + `ADMIN_PASSWORD`, which holds a scrypt hash from the wizard or a value from the environment; `lib/password.ts`, rules in `lib/password-rules.ts`), `listenbrainz` (paste the token; validate-token names the account) and, when `AUTH_MUSICBRAINZ_*` is set, MetaBrainz OAuth (`profile` scope only, no MusicBrainz access token kept). `/login` shows the password form when a password exists, the other two under "Other ways to sign in".
+
+The setup wizard proves the owner's name with the token or with MetaBrainz (on a fresh instance with no owner, the `signIn` callback lets any MetaBrainz account in so the wizard can make it the owner; it is not the owner until `instance.json` names it), then asks for the password. `OWNER_USERNAME` (or `ADMIN_USERNAME`) + `ADMIN_PASSWORD` in the environment skip the wizard.
+
+After setup or sign-in, the owner lands once on `/welcome` (theme preset, main colour swatches, adaptive colours, then the overview layout) until `finishOnboardingAction()` sets the `onboarding.done` setting.
+
+### Main colour and adaptive colours
+
+The default primary is the logo violet `#9d7bff` (`MONOCHORD_ACCENT`), mirrored in `globals.css` and `DEFAULT_LIGHT` / `DEFAULT_DARK`. `<AccentSwatches>` shows `ACCENT_SWATCHES` as round dots split on the diagonal (light primary top-left, dark bottom-right, from `accentPreview()`). The `appearance` setting (`lib/appearance.ts`) holds `adaptive`: when on, the artist page's charts use the artist's own colour (`artistChartColor()`), else `var(--primary)`.
 
 ---
 
