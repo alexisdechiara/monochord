@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LazyArtistAvatar } from "./lazy-artist-avatar";
 import { artistHref } from "@/lib/entity-links";
-import { artistColor } from "@/lib/artist-color";
+import { distinctArtistColors } from "@/lib/artist-color";
 import { useFormatter, useTranslations } from "next-intl";
 
 interface ArtistEntry {
@@ -21,6 +21,9 @@ export function TopArtistsList({ artists, bare = false }: { artists: ArtistEntry
     );
   }
   const max = artists[0]?.listen_count ?? 1;
+  const colors = distinctArtistColors(
+    artists.map((a) => ({ mbid: a.artist_mbid, name: a.artist_name })),
+  );
   return (
     <ol className={bare ? "divide-border/60 divide-y" : "border-border/60 divide-border/60 divide-y rounded-xl border px-4"}>
       {artists.map((a, i) => {
@@ -39,6 +42,7 @@ export function TopArtistsList({ artists, bare = false }: { artists: ArtistEntry
               className="size-9 shrink-0"
               fallbackClassName="text-xs"
               width={128}
+              color={colors[i]}
             />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">
@@ -57,7 +61,7 @@ export function TopArtistsList({ artists, bare = false }: { artists: ArtistEntry
                   className="h-full"
                   style={{
                     width: `${pct}%`,
-                    backgroundColor: artistColor({ mbid: a.artist_mbid, name: a.artist_name }).bg,
+                    backgroundColor: colors[i].bg,
                   }}
                 />
               </div>

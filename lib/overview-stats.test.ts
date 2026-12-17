@@ -129,3 +129,14 @@ test("calendar legend ranges match the levels", async () => {
     { level: 4, from: 2, to: 2 },
   ]);
 });
+
+test("this week is compared with the same stretch of the week before", () => {
+  // NOW is Monday 14 Dec 2026, 13:00 in Paris.
+  const listens = [
+    l("2026-12-14T08:00:00Z", "A"),
+    l("2026-12-07T15:00:00Z", "A"), // later in the day than now: not counted
+    l("2026-12-07T10:00:00Z", "A"),
+    l("2026-12-06T10:00:00Z", "A"), // the Sunday before: outside both
+  ];
+  assert.deepEqual(overviewStats(listens, NOW, "Europe/Paris").week, { count: 1, previous: 1 });
+});

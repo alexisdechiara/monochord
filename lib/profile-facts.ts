@@ -12,6 +12,7 @@
  */
 import type { StoredListen } from "./listen-history-core.ts";
 import { makeLocalizer, monthIndex } from "./overview-stats.ts";
+import { artistKey } from "./listen-identity.ts";
 
 /** Fewer plays than this and a "discovery" is just something heard once. */
 export const DISCOVERY_MIN_PLAYS = 3;
@@ -21,8 +22,6 @@ export interface ProfileFacts {
   discovery: { name: string; mbid: string | null; count: number } | null;
 }
 
-const artistKey = (l: StoredListen) =>
-  l.artistMbids[0] ?? `n:${l.artist.trim().toLowerCase()}`;
 
 export function profileFacts(
   listens: StoredListen[],
@@ -54,6 +53,7 @@ export function profileFacts(
     if (entry) {
       entry.count++;
       if (l.ts < entry.first) entry.first = l.ts;
+      if (!entry.mbid && l.artistMbids.length === 1) entry.mbid = l.artistMbids[0];
     } else {
       plays.set(key, { name: l.artist, mbid: l.artistMbids[0] ?? null, count: 1, first: l.ts });
     }

@@ -10,6 +10,7 @@
  * so the existing row components render them unchanged.
  */
 import type { StoredListen } from "./listen-history-core.ts";
+import { artistKey } from "./listen-identity.ts";
 
 export interface ArtistTop {
   artist_name: string;
@@ -83,7 +84,7 @@ export function topsOf(inWindow: StoredListen[], limit = 5): WindowTops {
     listenCount: inWindow.length,
     artists: top(
       inWindow,
-      (l) => l.artistMbids[0] ?? `n:${norm(l.artist)}`,
+      artistKey,
       (l) => ({
         artist_name: l.artist,
         artist_mbid: l.artistMbids[0] ?? null,

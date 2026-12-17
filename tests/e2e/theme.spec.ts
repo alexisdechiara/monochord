@@ -89,7 +89,7 @@ test.describe("theme builder", () => {
     await page.getByRole("tab", { name: "Advanced" }).click();
     await page.getByRole("button", { name: "Light", exact: true }).first().click();
     await page.locator("#token-foreground").fill("#f5f5f5");
-    await expect(page.getByText(/pairs are hard to read/)).toBeVisible();
+    await expect(page.getByText(/(pair is|pairs are) hard to read/)).toBeVisible();
     const apply = page.getByRole("button", { name: "Apply to the whole site" });
     await expect(apply).toBeDisabled();
     await page.getByLabel(/Apply anyway/).check();

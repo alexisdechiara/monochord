@@ -11,7 +11,16 @@
  * caps how fast WE talk to MusicBrainz).
  */
 
-export type RateLimitKind = "cover" | "image" | "page" | "lookup" | "auth" | "search";
+export type RateLimitKind =
+  | "cover"
+  | "image"
+  | "page"
+  | "nav"
+  | "preview"
+  | "lookup"
+  | "auth"
+  | "search"
+  | "catalog";
 
 const LIMITS: Record<RateLimitKind, { limit: number; windowMs: number }> = {
   // Cover and photo lookups are cached on disk (lib/lookup-cache.ts), so
@@ -21,6 +30,11 @@ const LIMITS: Record<RateLimitKind, { limit: number; windowMs: number }> = {
   image: { limit: 240, windowMs: 60_000 },
   // A page load fires the page + RSC prefetches + lazy API calls.
   page: { limit: 600, windowMs: 60_000 },
+  // Prefetches and RSC navigations (headers anyone can send, so they
+  // are counted too): a dense page prefetches a few hundred links.
+  nav: { limit: 1500, windowMs: 60_000 },
+  // Link-preview crawlers: a shared link unfurls in a handful of hits.
+  preview: { limit: 120, windowMs: 60_000 },
   // Lookup routes run a MusicBrainz search on a cache miss.
   lookup: { limit: 30, windowMs: 60_000 },
   // Token sign-in and setup: each attempt asks ListenBrainz to check a
@@ -29,6 +43,10 @@ const LIMITS: Record<RateLimitKind, { limit: number; windowMs: number }> = {
   // Header search: typing fires a request per pause (debounced), and
   // each one may run a MusicBrainz search.
   search: { limit: 60, windowMs: 60_000 },
+  // The MusicBrainz part of the header search: each one takes a place in
+  // the instance-wide MusicBrainz queue (1 request/s), so a single
+  // visitor typing fast must not slow every artist and album page.
+  catalog: { limit: 12, windowMs: 60_000 },
 };
 
 const SWEEP_EVERY_MS = 5 * 60_000;

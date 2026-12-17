@@ -68,6 +68,37 @@ export function parseInstanceConfig(raw: string): InstanceConfig {
   return out;
 }
 
+/** Outcome of reading `instance.json`. */
+export type ConfigRead =
+  | { kind: "missing" }
+  | { kind: "ok"; config: InstanceConfig }
+  | { kind: "unreadable"; reason: string };
+
+/**
+ * Classify a read attempt. Only a missing file means "fresh instance":
+ * any other error, or content that isn't a JSON object, is
+ * `unreadable`, so the caller never mistakes a broken file for an
+ * empty one (and never overwrites it or reopens setup).
+ */
+export function classifyConfigRead(
+  result: { raw: string } | { error: { code?: string; message?: string } },
+): ConfigRead {
+  if ("error" in result) {
+    if (result.error.code === "ENOENT") return { kind: "missing" };
+    return { kind: "unreadable", reason: result.error.code || result.error.message || "read error" };
+  }
+  let data: unknown;
+  try {
+    data = JSON.parse(result.raw);
+  } catch {
+    return { kind: "unreadable", reason: "invalid JSON" };
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return { kind: "unreadable", reason: "not a JSON object" };
+  }
+  return { kind: "ok", config: parseInstanceConfig(result.raw) };
+}
+
 export type SettingsInput = {
   timezone?: string | null;
   defaultLocale?: string | null;

@@ -277,7 +277,7 @@ async function RecordingBody({ mbid }: { mbid: string }) {
                         </Link>
                       </p>
                       {r.date && (
-                        <p className="text-muted-foreground/70 text-[11px] tabular-nums">
+                        <p className="text-muted-foreground/70 text-xs tabular-nums">
                           {r.date.slice(0, 4)}
                         </p>
                       )}

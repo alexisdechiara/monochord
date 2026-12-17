@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { artistColor, artistInitial } from "@/lib/artist-color";
+import { artistColor, artistInitial, type ArtistColor } from "@/lib/artist-color";
 import { cachedImageSrc } from "@/lib/image-proxy";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +21,7 @@ export function LazyArtistAvatar({
   className,
   fallbackClassName,
   width = 128,
+  color: colorOverride,
 }: {
   /** Artist MBID when known. When null/absent (e.g. a ListenBrainz stats row
    *  that never mapped to one), we look up by `name` instead — the API
@@ -30,6 +31,9 @@ export function LazyArtistAvatar({
   className?: string;
   fallbackClassName?: string;
   width?: number;
+  /** Tile colour when the row sits in a list that de-duplicates colours
+   *  (`distinctArtistColors`), so the tile matches the row's bar. */
+  color?: ArtistColor;
 }) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -60,7 +64,7 @@ export function LazyArtistAvatar({
   // Until (or unless) a photo resolves, the fallback is a tile in the
   // artist's own colour with their initial: the same colour the artist
   // gets in every bar and chart.
-  const color = artistColor({ mbid, name });
+  const color = colorOverride ?? artistColor({ mbid, name });
   return (
     <Avatar className={cn("size-10 shrink-0", className)}>
       {imageUrl && (

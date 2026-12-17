@@ -23,7 +23,7 @@ export function Wordmark({ owner, className }: { owner: string; className?: stri
       <MonochordMark className="h-5 w-auto shrink-0" />
       {/* The mark is an aria-hidden SVG; keep the name in the page text. */}
       <span className="sr-only">Monochord</span>
-      <span className="text-muted-foreground max-w-[12rem] truncate text-xs font-normal">
+      <span className="text-muted-foreground hidden max-w-[12rem] truncate text-xs font-normal sm:inline">
         {owner}
       </span>
     </Link>

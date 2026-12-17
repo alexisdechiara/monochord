@@ -71,12 +71,14 @@ export async function ArtistOwnerStats({ mbid, name }: { mbid: string; name: str
   });
 
   return (
-    <section aria-labelledby="mine-title" className="border-border/60 rounded-xl border p-4 sm:p-5">
+    <section aria-labelledby="mine-title" className="border-border/60 mb-2 rounded-xl border p-4 sm:p-5">
       <h2 id="mine-title" className="text-sm font-semibold tracking-wide uppercase">
         {t("title", { artist: name })}
       </h2>
       <p className="text-muted-foreground mt-0.5 text-xs">{t("subtitle", { owner })}</p>
 
+      <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+      <div className="min-w-0">
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Kpi label={t("listens")} value={format.number(stats.count)} />
         <Kpi label={t("rank")} value={t("rankValue", { rank: stats.rank })} />
@@ -107,14 +109,16 @@ export async function ArtistOwnerStats({ mbid, name }: { mbid: string; name: str
             </div>
           ))}
         </div>
-        <div className="text-muted-foreground mt-1 flex justify-between text-[11px]">
+        <div className="text-muted-foreground mt-1 flex justify-between text-xs">
           <span>{monthLabel(stats.months[0].year, stats.months[0].month, "short")}</span>
           <span>{monthLabel(stats.months[11].year, stats.months[11].month, "short")}</span>
         </div>
       </div>
 
+      </div>
+      <div className="min-w-0">
       {stats.tracks.length > 0 && (
-        <div className="mt-5">
+        <div className="mt-5 lg:mt-4">
           <p className="text-muted-foreground mb-1 text-xs">{t("tracksTitle")}</p>
           <ol className="divide-border/60 divide-y">
             {stats.tracks.map((tr, i) => (
@@ -153,6 +157,9 @@ export async function ArtistOwnerStats({ mbid, name }: { mbid: string; name: str
         </div>
       )}
 
+      </div>
+      </div>
+
       {status.state !== "ready" && <HistoryStatusNote status={status} className="mt-4" />}
     </section>
   );
@@ -163,7 +170,7 @@ function Kpi({ label, value, hint }: { label: string; value: string; hint?: Reac
     <div className="bg-muted/40 min-w-0 rounded-lg p-3">
       <dt className="text-muted-foreground truncate text-xs">{label}</dt>
       <dd className="mt-0.5 truncate text-lg font-semibold tabular-nums">{value}</dd>
-      {hint && <dd className="text-muted-foreground truncate text-[11px]">{hint}</dd>}
+      {hint && <dd className="text-muted-foreground truncate text-xs">{hint}</dd>}
     </div>
   );
 }

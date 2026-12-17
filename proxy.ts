@@ -3,6 +3,7 @@ import { isInstanceConfigured } from "@/lib/instance-config";
 import type { NextRequest } from "next/server";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isMalformedEntityPath } from "@/lib/request-params";
+import { classifyRequest } from "@/lib/request-gate";
 import { LOCALE_COOKIE, resolveLocale, type Locale } from "@/lib/i18n/config";
 
 /**
@@ -15,72 +16,63 @@ import { LOCALE_COOKIE, resolveLocale, type Locale } from "@/lib/i18n/config";
  *  1. AI-training and SEO-scraper user agents get a 403. They would
  *     otherwise fan out MusicBrainz / ListenBrainz calls on every
  *     entity URL they discover.
- *  2. A per-IP rate limit on page renders (in-memory, see
- *     `lib/rate-limit.ts`). It fails open: a limiter error never takes
- *     the site down.
+ *  2. A per-IP rate limit on every request it sees (in-memory, see
+ *     `lib/rate-limit.ts`), with separate budgets for page renders,
+ *     prefetch / RSC navigations and link-preview crawlers. It fails
+ *     open: a limiter error never takes the site down.
  *
- * Link-preview crawlers (Slack, Discord, Mastodon…) short-circuit first
- * so shared links always unfurl.
+ * The rules themselves live in `lib/request-gate.ts` (unit-tested).
  */
 
-const BLOCKED_UA =
-  /(GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-Web|anthropic-ai|CCBot|PerplexityBot|Google-Extended|Applebot-Extended|Bytespider|Amazonbot|Meta-ExternalAgent|DuckAssistBot|Diffbot|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|DataForSeoBot|BLEXBot|SeekportBot|Barkrowler)/i;
-
-/** Mirrors the preview-crawler allow rule in `app/robots.ts`. */
-const ALLOWLIST_UA =
-  /(facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot-LinkExpanding|Slackbot|Slack-ImgProxy|Discordbot|Bluesky Cardyb|Mastodon|WhatsApp|TelegramBot|Pinterest|redditbot|Applebot|SkypeUriPreview)/i;
-
 export async function proxy(request: NextRequest) {
-  const ua = request.headers.get("user-agent") ?? "";
-
-  if (ALLOWLIST_UA.test(ua)) return NextResponse.next();
-
-  if (BLOCKED_UA.test(ua)) {
-    return new NextResponse("Forbidden", { status: 403 });
-  }
-
-  // `/artist/<not an MBID>` and friends: a 404 straight away (rendered
-  // by the app's not-found page) instead of a MusicBrainz 400 turned
-  // into an error page, and no place taken in the MusicBrainz queue.
-  if (isMalformedEntityPath(request.nextUrl.pathname)) {
-    return NextResponse.rewrite(new URL("/_monochord/not-found", request.url));
-  }
-
-  // A fresh instance has no owner yet: every page leads to the setup
-  // wizard until someone completes it (API routes answer on their own).
   const { pathname } = request.nextUrl;
-  if (
-    !pathname.startsWith("/setup") &&
-    !pathname.startsWith("/api/") &&
-    !isInstanceConfigured()
-  ) {
-    return NextResponse.redirect(new URL("/setup", request.url));
-  }
+  const decision = classifyRequest({
+    ua: request.headers.get("user-agent") ?? "",
+    pathname,
+    isPrefetch:
+      request.headers.get("next-router-prefetch") === "1" ||
+      request.headers.get("rsc") === "1" ||
+      request.headers.get("purpose") === "prefetch",
+    // Only asked when it matters (it reads DATA_DIR once per process).
+    configured: pathname.startsWith("/setup") || pathname.startsWith("/api/") || isInstanceConfigured(),
+    // `/artist/<not an MBID>` and friends: a 404 straight away (rendered
+    // by the app's not-found page) instead of a MusicBrainz 400 turned
+    // into an error page, and no place taken in the MusicBrainz queue.
+    malformed: isMalformedEntityPath(pathname),
+  });
 
-  // Prefetches and RSC payload fetches belong to a page the visitor
-  // already loaded; counting them would rate-limit normal navigation.
-  const isPrefetch =
-    request.headers.get("next-router-prefetch") === "1" ||
-    request.headers.get("rsc") === "1" ||
-    request.headers.get("purpose") === "prefetch";
-  if (!isPrefetch) {
-    try {
-      const rl = await checkRateLimit("page", request);
-      if (!rl.ok) {
-        const locale = resolveLocale(
-          request.cookies.get(LOCALE_COOKIE)?.value,
-          request.headers.get("accept-language"),
-        );
-        return rateLimitedResponse(locale);
+  switch (decision.kind) {
+    case "block":
+      return new NextResponse("Forbidden", { status: 403 });
+    case "notFound":
+      return NextResponse.rewrite(new URL("/_monochord/not-found", request.url));
+    case "setup":
+      // A fresh instance has no owner yet: every page leads to the setup
+      // wizard until someone completes it.
+      return NextResponse.redirect(new URL("/setup", request.url));
+    case "limit":
+      try {
+        const rl = await checkRateLimit(decision.bucket, request);
+        if (!rl.ok) {
+          const locale = resolveLocale(
+            request.cookies.get(LOCALE_COOKIE)?.value,
+            request.headers.get("accept-language"),
+          );
+          return rateLimitedResponse(locale);
+        }
+      } catch (err) {
+        console.error("[proxy] rate-limit check failed — allowing:", err);
       }
-    } catch (err) {
-      console.error("[proxy] rate-limit check failed — allowing:", err);
-    }
+      return passThrough(request);
   }
+}
 
-  // `?default-theme=1` / `=0`: show (or stop showing) Monochord's own
-  // theme to this browser. The header covers this very request, the
-  // cookie the next ones.
+/**
+ * `?default-theme=1` / `=0`: show (or stop showing) Monochord's own theme
+ * to this browser. The header covers this very request, the cookie the
+ * next ones.
+ */
+function passThrough(request: NextRequest): NextResponse {
   const defaultTheme = request.nextUrl.searchParams.get("default-theme");
   if (defaultTheme === "1" || defaultTheme === "0") {
     const headers = new Headers(request.headers);
@@ -93,7 +85,6 @@ export async function proxy(request: NextRequest) {
     });
     return res;
   }
-
   return NextResponse.next();
 }
 
@@ -190,6 +181,6 @@ export const config = {
   // pictures (/media/<id>: static files, cached a year), and the converted
   // covers and photos (/img: disk reads; misses are rate-limited there).
   matcher: [
-    "/((?!_next/static|_next/image|_next/data|icon.svg|robots.txt|sitemap.xml|api/album-cover|api/artist-image|media/|img).*)",
+    "/((?!_next/static|_next/image|_next/data|icon.svg|apple-icon.png|favicon.ico|robots.txt|sitemap.xml|api/album-cover|api/artist-image|media/|img).*)",
   ],
 };

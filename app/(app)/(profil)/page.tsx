@@ -144,9 +144,11 @@ async function HistoryCards() {
   const cal = stats.calendar;
   const biggest = cal.biggestDay
     ? t("calendarBiggest", {
+        // The rolling year crosses New Year: name the year when it isn't this one.
         date: format.dateTime(new Date(`${cal.biggestDay.date}T12:00:00Z`), {
           day: "numeric",
           month: "short",
+          year: Number(cal.biggestDay.date.slice(0, 4)) === local.y ? undefined : "numeric",
           timeZone: "UTC",
         }),
         count: cal.biggestDay.count,

@@ -276,7 +276,7 @@ function SharePanel({ page, card, name }: { page: SharePage; card: ShareCardId |
               value={code}
               rows={3}
               onFocus={(e) => e.currentTarget.select()}
-              className="bg-muted/50 border-border/60 w-full resize-none rounded-lg border p-2 font-mono text-[11px] leading-4 break-all"
+              className="bg-muted/50 border-border/60 w-full resize-none rounded-lg border p-2 font-mono text-xs leading-4 break-all"
             />
           </label>
           <Button onClick={onCopyCode} className="pointer-coarse:h-11">

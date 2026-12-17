@@ -11,6 +11,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { getListenHistory } from "@/lib/listen-history";
 import { profileFacts } from "@/lib/profile-facts";
+import { listenerPortrait } from "@/lib/listener-portrait";
 import { nowSeconds } from "@/lib/listen-aggregate";
 import { displayTimeZone } from "@/lib/display-timezone";
 import { artistHref } from "@/lib/entity-links";
@@ -47,6 +48,12 @@ export async function UserPageHeader({ name }: { name: string }) {
   ]);
   const listens = history?.listens ?? [];
   const facts = profileFacts(listens, nowSeconds(), displayTimeZone(), history?.status.complete ?? false);
+  // Portrait from the history when there is one (artists keyed by name,
+  // so one artist never shows twice); ListenBrainz statistics before
+  // the first sync.
+  const portrait = listens.length
+    ? listenerPortrait(listens, nowSeconds(), displayTimeZone(), history?.status.complete ?? false)
+    : null;
   const newest = listens[0];
   const lastListen: LastListen | null = newest
     ? {
@@ -71,6 +78,7 @@ export async function UserPageHeader({ name }: { name: string }) {
   const tabs: SectionTab[] = PROFILE_TABS.filter((tab) => !hiddenTabs.has(tab.key)).map((tab) => ({
     href: tab.href,
     label: t(`Tabs.${tab.key}`),
+    short: t(`Tabs.short.${tab.key}`),
   }));
   const initialPlaying = await withLookupDeadline(
     getPlayingNow(name),
@@ -79,26 +87,28 @@ export async function UserPageHeader({ name }: { name: string }) {
 
   return (
     <header className="border-border/60 border-b">
-      <div className="mx-auto max-w-(--page-max) px-4 pt-10 pb-0 sm:px-6">
+      <div className="mx-auto max-w-(--page-max) px-4 pt-6 pb-0 sm:px-6 sm:pt-10">
         <div className="relative flex flex-col items-start gap-4 pb-6 sm:flex-row sm:flex-wrap sm:items-start sm:gap-6">
           <UserAvatar
             username={name}
-            className="size-16 sm:mt-5 sm:size-20"
+            className="hidden size-20 sm:mt-5 sm:block"
             fallbackClassName="text-xl"
           />
           <div className="w-full min-w-0 sm:w-auto sm:flex-[1_1_420px]">
             <p className="text-muted-foreground text-xs tracking-wide uppercase">{eyebrow}</p>
-            <h1 className="truncate text-3xl font-semibold tracking-tight sm:text-4xl">
-              {name}
-            </h1>
+            {/* Below 640 px the avatar shrinks onto the name line. */}
+            <div className="flex min-w-0 items-center gap-3">
+              <UserAvatar username={name} className="size-12 shrink-0 sm:hidden" fallbackClassName="text-base" />
+              <h1 className="min-w-0 truncate text-3xl font-semibold tracking-tight sm:text-4xl">{name}</h1>
+            </div>
             <Suspense fallback={null}>
-              <ListenerBioRow name={name} />
+              <ListenerBioRow name={name} artists={portrait?.spinning} />
             </Suspense>
             {/* Archetype, discovery and milestone chips wrap together as
                 one strip. Each child renders bare `<li>` elements. */}
             <ul className="mt-2 flex flex-wrap gap-1.5">
               <Suspense fallback={null}>
-                <ListenerArchetypeChips name={name} />
+                <ListenerArchetypeChips name={name} archetypes={portrait?.archetypes} />
               </Suspense>
               {discovery && (
                 <li className="inline-flex">
@@ -106,11 +116,11 @@ export async function UserPageHeader({ name }: { name: string }) {
                     side="top"
                     align="center"
                     label={
-                      <span className="block max-w-[260px] text-left text-[11px] leading-4 whitespace-normal normal-case tracking-normal">
+                      <span className="block max-w-[260px] text-left text-xs leading-4 whitespace-normal normal-case tracking-normal">
                         {t("Profile.discoveryWhy", { count: discovery.count })}
                       </span>
                     }
-                    className="bg-primary/15 text-primary h-6 max-w-[260px] items-center rounded-full px-2.5 text-[11px] font-medium"
+                    className="bg-primary/15 text-primary h-6 max-w-[260px] items-center rounded-full px-2.5 text-xs font-medium"
                   >
                     <span className="truncate">
                       {t.rich("Profile.discovery", {
