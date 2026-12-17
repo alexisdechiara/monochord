@@ -33,12 +33,12 @@ test.describe("as the owner", () => {
     await page.goto("/admin/ai");
     const card = page.getByRole("article").filter({ hasText: "Lyric themes" });
     await card.getByText("Settings").click();
-    await card.getByLabel("Max calls per run").fill("12");
+    await card.getByLabel("Monthly cap (tokens)").fill("123456");
     await card.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Usage saved.")).toBeVisible();
     await page.reload();
     await card.getByText("Settings").click();
-    await expect(card.getByLabel("Max calls per run")).toHaveValue("12");
+    await expect(card.getByLabel("Monthly cap (tokens)")).toHaveValue("123456");
   });
 
   test("no sideways scroll on a phone", async ({ page }) => {
