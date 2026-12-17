@@ -6,7 +6,12 @@ import { Wordmark } from "@/components/layout/wordmark";
 import { SetupWizard } from "@/components/setup/setup-wizard";
 import { musicBrainzSignInEnabled } from "@/auth";
 import type { SetupErrorCode } from "./actions";
-import { instanceConfigProblem, isSetByEnv, isSetupFinished } from "@/lib/instance-config";
+import {
+  instanceConfigProblem,
+  isInstanceConfigured,
+  isSetByEnv,
+  isSetupFinished,
+} from "@/lib/instance-config";
 import { currentViewer } from "@/lib/owner";
 import { isOwnerName, ownerUsername } from "@/lib/owner-name";
 
@@ -32,11 +37,11 @@ export default async function SetupPage({
   const configProblem = instanceConfigProblem();
   if (!configProblem && isSetupFinished()) redirect("/");
   const viewer = await currentViewer();
-  const signedInOwner = viewer && isOwnerName(viewer, ownerUsername()) ? viewer : null;
+  // Signed in already: the owner back to finish, or (fresh instance) the
+  // account MetaBrainz just proved.
+  const claimedBy =
+    viewer && (!isInstanceConfigured() || isOwnerName(viewer, ownerUsername())) ? viewer : null;
   const metaBrainz = musicBrainzSignInEnabled();
-  // MusicBrainz can't say who created the OAuth app, so the MetaBrainz
-  // sign-in needs OWNER_USERNAME to know which account to let in.
-  const missingOwner = metaBrainz && !isSetByEnv("OWNER_USERNAME");
   const { error } = await searchParams;
   const locale = await getLocale();
   const t = await getTranslations("Setup");
@@ -62,19 +67,11 @@ export default async function SetupPage({
               {t("configBroken.retry")}
             </Link>
           </section>
-        ) : missingOwner ? (
-          <section className="bg-card rounded-2xl border p-6 shadow-sm sm:p-8">
-            <h1 className="text-2xl font-semibold tracking-tight">{t("missingOwner.title")}</h1>
-            <p className="text-muted-foreground mt-2 text-sm leading-6">
-              {t.rich("missingOwner.body", {
-                code: (c) => <code className="bg-muted rounded px-1 py-0.5 text-xs">{c}</code>,
-              })}
-            </p>
-          </section>
         ) : (
           <SetupWizard
-            mode={metaBrainz ? "metabrainz" : "token"}
-            claimedBy={signedInOwner}
+            metaBrainz={metaBrainz}
+            passwordFromEnv={isSetByEnv("ADMIN_PASSWORD")}
+            claimedBy={claimedBy}
             fixedOwner={isSetByEnv("OWNER_USERNAME") ? ownerUsername() : null}
             locale={locale}
             initialError={error === "saveFailed" ? ("saveFailed" satisfies SetupErrorCode) : null}

@@ -326,7 +326,13 @@
     "retry": "Réessayer avec MetaBrainz",
     "deniedTitle": "Connexion non autorisée",
     "deniedBody": "La connexion a été annulée, ou l’accès n’a pas été accordé sur MetaBrainz. Réessaie et accepte l’accès.",
-    "notOwnerBody": "Seul le compte propriétaire de ce tableau de bord peut se connecter. Tu peux continuer à le consulter sans compte."
+    "notOwnerBody": "Seul le compte propriétaire de ce tableau de bord peut se connecter. Tu peux continuer à le consulter sans compte.",
+    "usernameLabel": "Nom d’utilisateur",
+    "passwordLabel": "Mot de passe",
+    "passwordSubmit": "Se connecter",
+    "otherWays": "Autres façons de se connecter",
+    "passwordInvalidTitle": "Identifiants incorrects",
+    "passwordInvalidBody": "Le nom d’utilisateur ou le mot de passe ne correspond pas."
   },
   "Common": {
     "loading": "Chargement…",
@@ -556,6 +562,7 @@
     "stepsLabel": "Étapes de l’installation",
     "steps": {
       "account": "Compte",
+      "password": "Mot de passe",
       "token": "Token",
       "preferences": "Préférences",
       "done": "Terminé"
@@ -563,13 +570,14 @@
     "stepOf": "Étape {current} sur {total}",
     "account": {
       "title": "Bienvenue sur Monochord",
-      "intro": "Ce tableau de bord n’a pas encore de propriétaire. Le premier compte ListenBrainz qui termine l’installation le devient, et lui seul pourra ensuite se connecter.",
+      "intro": "Ce tableau de bord n’a pas encore de propriétaire. Prouve quel compte ListenBrainz est le tien : il deviendra l’administrateur, et lui seul pourra se connecter.",
       "tokenLabel": "Token ListenBrainz",
       "tokenHelp": "Il se trouve dans <link>tes réglages ListenBrainz</link>. Il permet aussi les coups de cœur et la suppression d’écoutes, et reste sur ce serveur.",
       "verify": "Vérifier",
       "verifying": "Vérification…",
       "verified": "Compte ListenBrainz : {name}",
-      "introOwner": "Ce tableau de bord est réservé au compte {name}. Colle son token ListenBrainz pour terminer l’installation."
+      "introOwner": "Ce tableau de bord est réservé au compte {name}. Colle son token ListenBrainz pour terminer l’installation.",
+      "or": "ou"
     },
     "preferences": {
       "title": "Tes préférences",
@@ -601,21 +609,27 @@
       "badLocale": "Cette langue n’est pas disponible.",
       "badFanartKey": "Cette clé fanart.tv n’a pas le bon format.",
       "saveFailed": "Impossible d’enregistrer la configuration sur le serveur. Vérifie que le dossier de données est accessible en écriture.",
-      "signInFailed": "L’installation est faite, mais la connexion a échoué. Connecte-toi avec ton token.",
-      "tokenNotOwner": "Ce token appartient à un autre compte ListenBrainz que le tien."
+      "signInFailed": "L’installation est faite, mais la connexion a échoué. Connecte-toi avec ton nom et ton mot de passe.",
+      "tokenNotOwner": "Ce token appartient à un autre compte ListenBrainz que le tien.",
+      "passwordShort": "Mot de passe trop court.",
+      "passwordLong": "Mot de passe trop long (256 caractères au plus).",
+      "passwordMismatch": "Les deux mots de passe ne correspondent pas."
     },
     "accountMb": {
-      "intro": "Ce tableau de bord n’a pas encore été installé. Connecte-toi avec le compte MetaBrainz du propriétaire pour commencer.",
+      "intro": "MetaBrainz confirme ton nom d’utilisateur : personne ne peut se déclarer à la place de quelqu’un d’autre.",
       "button": "Se connecter avec MetaBrainz"
+    },
+    "password": {
+      "title": "Ton mot de passe",
+      "intro": "C’est avec le nom {name} et ce mot de passe que tu te connecteras ensuite.",
+      "label": "Mot de passe",
+      "help": "Au moins {min} caractères. Il est stocké chiffré (scrypt) sur ce serveur.",
+      "confirm": "Confirme le mot de passe"
     },
     "token": {
       "title": "Token ListenBrainz (facultatif)",
       "intro": "Connecté en tant que {name}. Le token permet les coups de cœur et la suppression d’écoutes depuis Monochord. Tu peux l’ajouter maintenant ou plus tard.",
       "skip": "Passer"
-    },
-    "missingOwner": {
-      "title": "Il manque OWNER_USERNAME",
-      "body": "La connexion MetaBrainz est configurée (<code>AUTH_MUSICBRAINZ_ID</code> et <code>AUTH_MUSICBRAINZ_SECRET</code>), mais MusicBrainz ne peut pas dire qui a créé l’application. Ajoute ton nom d’utilisateur dans la variable d’environnement <code>OWNER_USERNAME</code>, redémarre le conteneur, et seul ce compte pourra terminer l’installation."
     },
     "configBroken": {
       "title": "Monochord ne peut pas lire sa configuration",
@@ -1052,10 +1066,41 @@
         "loaded": "Version chargée dans l’éditeur. Enregistre pour l’appliquer.",
         "blocks": "{count, plural, one {# bloc} other {# blocs}}"
       }
+    },
+    "swatches": {
+      "label": "Pastilles de couleur",
+      "swatch": "Couleur {hex}",
+      "monochord": "Violet Monochord ({hex}), par défaut",
+      "custom": "Autre couleur…",
+      "legend": "Chaque pastille montre la couleur en mode clair (en haut à gauche) et en mode sombre (en bas à droite)."
+    },
+    "adaptive": {
+      "label": "Couleurs adaptatives",
+      "help": "Sur la page d’un artiste, les graphiques prennent la couleur de l’artiste. Désactivé, ils gardent la couleur principale.",
+      "savedOn": "Couleurs adaptatives activées",
+      "savedOff": "Couleurs adaptatives désactivées",
+      "error": "Impossible d’enregistrer ce réglage"
     }
   },
   "DataWarning": {
     "title": "Le dossier de données n’est pas inscriptible.",
     "body": "Ton historique et ta connexion ne seront pas gardés au redémarrage. Vérifie le volume Docker monté sur DATA_DIR."
+  },
+  "Welcome": {
+    "metaTitle": "Personnalisation",
+    "stepOf": "Étape {current} sur {total}",
+    "title": "À ton image",
+    "intro": "Choisis l’allure de ton tableau de bord. Tout reste modifiable ensuite.",
+    "theme": "Thème",
+    "accent": "Couleur principale",
+    "preview": "Aperçu en clair et en sombre",
+    "next": "Continuer",
+    "skip": "Passer",
+    "back": "Retour au thème",
+    "finish": "Terminer",
+    "error": "Impossible d’enregistrer. Réessaie dans un instant.",
+    "layoutTitle": "Disposition de la vue d’ensemble",
+    "layoutIntro": "Range les blocs dans l’ordre qui te parle, règle leur largeur ou masque-les. Pense à enregistrer avant de terminer.",
+    "later": "Tout se retrouve dans Personnaliser (Apparence et Disposition)."
   }
 }
