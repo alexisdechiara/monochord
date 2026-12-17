@@ -22,4 +22,9 @@ export async function register() {
   startHistorySync();
   const { startCacheWarmup } = await import("./lib/cache-warmup");
   startCacheWarmup();
+  // Optional AI usages (lib/ai/): nothing runs without a key and an enabled usage.
+  const { registerAiUsages } = await import("./lib/ai/usages");
+  registerAiUsages();
+  const { startAiJobs } = await import("./lib/ai/jobs");
+  startAiJobs();
 }

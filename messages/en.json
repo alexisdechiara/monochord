@@ -89,6 +89,30 @@
       "topLabel": "Main artist",
       "topShare": "{count, plural, one {# track} other {# tracks}} of {total}",
       "weekLabel": "sessions in the last 7 days"
+    },
+    "ask": {
+      "label": "Ask your history",
+      "placeholder": "E.g. what I played by Daft Punk this month",
+      "submit": "Ask",
+      "asking": "Searching…",
+      "hint": "AI turns your question into filters (period, artist, words). Only you see this.",
+      "errors": {
+        "budget": "This month's AI budget is spent.",
+        "empty": "Type a question.",
+        "notOwner": "Owner only.",
+        "signedOut": "Sign in first.",
+        "disabled": "Plain-words search is turned off.",
+        "noKey": "No AI key is set.",
+        "noModel": "No model is chosen.",
+        "noBaseUrl": "The AI server address is missing.",
+        "unknownUsage": "Unknown AI usage.",
+        "noDatabase": "The database is unavailable.",
+        "auth": "The AI key was refused.",
+        "rateLimit": "The AI provider is limiting calls, try again shortly.",
+        "badOutput": "The AI's answer couldn't be used, try rephrasing.",
+        "timeout": "The AI took too long to answer.",
+        "upstream": "The AI didn't answer, try again."
+      }
     }
   },
   "Stats": {
@@ -350,7 +374,9 @@
       "recording": "Recording",
       "mastering": "Mastering",
       "other": "Other"
-    }
+    },
+    "bioTranslated": "Machine-translated by AI.",
+    "mood": "Mood (AI)"
   },
   "Actions": {
     "menu": "Track actions",
@@ -783,7 +809,11 @@
     "worldRank": "You are its #{rank, number} listener on ListenBrainz.",
     "worldShare": "Your listens are {share} of its listens on ListenBrainz.",
     "favouriteRank": "Your favourite track, “{track}”, is its #{rank, number} most played track worldwide.",
-    "favouriteOutside": "Your favourite track, “{track}”, isn’t among its {size, number} most played tracks worldwide."
+    "favouriteOutside": "Your favourite track, “{track}”, isn’t among its {size, number} most played tracks worldwide.",
+    "discoveryTitle": "Why this discovery",
+    "discoveryRelated": "Close to <artists></artists>",
+    "aiNote": "Written by AI from the listening history.",
+    "discoveryRelatedPlain": "Discovered lately. Before that, {owner} already listened to <artists></artists>, which MusicBrainz links to this artist."
   },
   "Search": {
     "label": "Search for an artist",
@@ -859,7 +889,8 @@
       "appearance": "Appearance",
       "layout": "Layout",
       "instance": "Instance",
-      "data": "Data"
+      "data": "Data",
+      "ai": "AI"
     },
     "errors": {
       "notOwner": "Only the owner can change this. Sign in again.",
@@ -870,7 +901,9 @@
       "noDatabase": "The database isn’t available on this server.",
       "badTheme": "This theme can’t be used: one of its values isn’t a colour.",
       "badLayout": "This layout can’t be used.",
-      "badSetting": "This value is out of range."
+      "badSetting": "This value is out of range.",
+      "badAiSettings": "These AI settings are invalid.",
+      "badAiKey": "This key doesn't look right."
     },
     "instance": {
       "title": "Instance",
@@ -1250,6 +1283,165 @@
       "savedOn": "Adaptive colours on",
       "savedOff": "Adaptive colours off",
       "error": "Couldn't save this setting"
+    },
+    "ai": {
+      "counter": {
+        "title": "AI usage",
+        "intro": "Since {since}. The counter starts again on the 1st of each month.",
+        "cost": "Estimated cost",
+        "tokens": "Tokens",
+        "calls": "Calls",
+        "cached": "Cached answers",
+        "split": "{input} in (of which {cacheRead} read from cache) · {output} out",
+        "budgetLabel": "Share of the monthly budget used",
+        "budget": "{spent} of {budget} this month"
+      },
+      "provider": {
+        "title": "Provider",
+        "intro": "Optional: without a key Monochord works the same and the AI usages stay off. A visitor never triggers a call.",
+        "providerLabel": "Provider",
+        "providers": {
+          "anthropic": "Anthropic (Claude)",
+          "openai": "OpenAI",
+          "google": "Google (Gemini)",
+          "mistral": "Mistral",
+          "gateway": "Vercel AI Gateway",
+          "openai-compatible": "OpenAI-compatible (Ollama, LM Studio, OpenRouter…)"
+        },
+        "providerHelp": {
+          "anthropic": "Create a key at console.anthropic.com.",
+          "openai": "Create a key at platform.openai.com. Type the exact model name.",
+          "google": "Create a key at aistudio.google.com. Type the exact model name.",
+          "mistral": "Create a key at console.mistral.ai. Type the exact model name.",
+          "gateway": "One key for every provider; models as provider/model.",
+          "openai-compatible": "A server speaking OpenAI's API: a local Ollama is free and keeps everything at home."
+        },
+        "baseUrlLabel": "Server address",
+        "keyLabel": "API key",
+        "keyOptionalLabel": "API key (optional)",
+        "keySet": "Key saved: type another to replace it",
+        "keyRemove": "Remove the key",
+        "keyHelp": "Kept in instance.json on the server, never sent to the browser.",
+        "keyFromEnv": "Set by the {name} environment variable.",
+        "modelLabel": "Default model",
+        "modelRequired": "model name",
+        "modelHelp": "Unknown price for this model: enter it below, otherwise only tokens are counted.",
+        "modelPrice": "${input} / ${output} per million tokens (in / out).",
+        "budgetLabel": "Monthly budget ($)",
+        "budgetHelp": "Everything stops when it's reached, until next month. Empty: no dollar cap.",
+        "tokenCapLabel": "Monthly cap (tokens)",
+        "tokenCapHelp": "Useful when the price is unknown. Empty: no cap.",
+        "none": "none",
+        "customPriceLabel": "This model's price",
+        "customPriceInput": "$ per million in",
+        "customPriceOutput": "$ per million out",
+        "customPriceHelp": "Used by the counter and the budget. 0 for a local model.",
+        "save": "Save",
+        "saved": "AI settings saved.",
+        "test": "Test the connection",
+        "testOk": "Connection OK: the model answers."
+      },
+      "usagesTitle": "Usages",
+      "usagesIntro": "Each usage turns on separately, with its own model, cap and frequency. Answers are cached: the same question is never paid for twice.",
+      "planned": "Coming",
+      "enable": "Turn on {name}",
+      "usageMonth": "{tokens} tokens of {cap} this month · {cost} · {calls, plural, one {# call} other {# calls}}",
+      "lastRun": "last run",
+      "settingsToggle": "Settings",
+      "usageModel": "Model (empty: default model)",
+      "usageCap": "Monthly cap (tokens)",
+      "usagePerRun": "Max calls per run",
+      "usageFrequency": "Frequency",
+      "frequencies": {
+        "manual": "By hand",
+        "daily": "Every day",
+        "weekly": "Every week",
+        "monthly": "Every month"
+      },
+      "usageSave": "Save",
+      "usageSaved": "Usage saved.",
+      "run": {
+        "now": "Run now",
+        "running": "Running…",
+        "started": "Started: the run goes on in the background.",
+        "noJob": "This usage has no job yet.",
+        "disabled": "Turn this usage on first.",
+        "notConfigured": "Set up the provider first."
+      },
+      "budget": {
+        "globalBudget": "Monthly budget reached: no more calls until next month.",
+        "globalTokens": "Monthly token cap reached.",
+        "usageTokens": "This usage's cap is reached for this month."
+      },
+      "errors": {
+        "noKey": "No key: add one to turn AI on.",
+        "noModel": "Choose a model for this provider.",
+        "noBaseUrl": "Enter the OpenAI-compatible server's address.",
+        "disabled": "This usage is off.",
+        "unknownUsage": "Unknown usage.",
+        "noDatabase": "The database isn't available: without it the budget can't be kept, so AI stays off.",
+        "auth": "The provider refused the key.",
+        "rateLimit": "The provider is limiting calls: try again later.",
+        "badOutput": "The model answered in an unexpected format.",
+        "timeout": "The provider didn't answer in time.",
+        "upstream": "The provider returned an error."
+      },
+      "usages": {
+        "lyricsThemes": {
+          "name": "Lyric themes",
+          "description": "Reads the lyrics of each artist's most played tracks on the server, draws themes from them for the Relations page, then throws the text away. Lyrics are never shown or kept."
+        },
+        "clusterNames": {
+          "name": "Galaxy names",
+          "description": "Gives a short name to each group of artists on the Relations graph."
+        },
+        "artistBio": {
+          "name": "Translated artist bio",
+          "description": "Translates the Wikipedia bio of the most played artists into the site's language when it has no article in it. Shown on the artist page, marked as translated by AI. Without AI, the bio shows in the language Wikipedia has."
+        },
+        "historySearch": {
+          "name": "Plain-words search",
+          "description": "On Listens, turns a question (\"what I played by Daft Punk this month\") into filters: period, artist, words. Owner only, one call per question."
+        },
+        "albumMood": {
+          "name": "Album mood",
+          "description": "Gives the most played albums 2 to 4 mood words (melancholic, sunny…) in the site's language, shown on the album page under the tags, which stay there without AI."
+        },
+        "discoveryWhy": {
+          "name": "Why this discovery",
+          "description": "For artists discovered in the last 60 days, a sentence in the site's language linking them to the long-time favourites, on the artist page. One call per run. Without AI, the page lists the related artists you already listened to."
+        },
+        "listenerPortrait": {
+          "name": "Profile description",
+          "description": "A draft of your profile description, written on demand when you click “Write with AI” in Admin › Instance. You edit it before saving. Without AI, “Suggest a text” writes one from your history."
+        }
+      }
+    },
+    "profile": {
+      "label": "Profile description",
+      "placeholder": "A few words about you and your listening, shown under your name.",
+      "help": "Shown to every visitor under your name, as you wrote it. Plain text. Written in the site’s default language.",
+      "count": "{count} / {max}",
+      "draftTemplate": "Suggest a text",
+      "draftAi": "Write with AI",
+      "drafting": "Writing…",
+      "replaceConfirm": "Replace the current text with a suggestion?",
+      "save": "Save the description",
+      "saved": "Description saved.",
+      "aiOff": "“Write with AI” appears once an AI key is set and the “Profile description” usage is on (Admin › AI).",
+      "errors": {
+        "notOwner": "Only the owner can do this.",
+        "tooFewListens": "Not enough listens yet (50 in the last 12 months are needed).",
+        "budget": "This month’s AI budget is used up.",
+        "disabled": "The “Profile description” AI usage is off.",
+        "notConfigured": "No AI key or model is set.",
+        "aiFailed": "The AI didn’t answer, try again."
+      },
+      "template": {
+        "top": "I mostly listen to {artists}.",
+        "recent": "Lately, {artists} {count, plural, one {is} other {are}} on repeat.",
+        "albums": "Albums I keep coming back to: {albums}."
+      }
     }
   },
   "DataWarning": {

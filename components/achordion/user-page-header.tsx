@@ -8,6 +8,7 @@ import { ListenerArchetypeChips } from "./listener-archetype-chips";
 import { ListenerMilestones } from "./listener-milestones";
 import { NowPlayingDisc, type LastListen } from "./now-playing-disc";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { getProfileDescription } from "@/lib/profile-description";
 import Link from "next/link";
 import { getListenHistory } from "@/lib/listen-history";
 import { profileFacts } from "@/lib/profile-facts";
@@ -47,6 +48,8 @@ export async function UserPageHeader({ name }: { name: string }) {
     getFormatter(),
     getListenHistory().catch(() => null),
   ]);
+  // The owner's own description (Admin › Instance), same for every visitor.
+  const description = getProfileDescription();
   const listens = history?.listens ?? [];
   const facts = profileFacts(
     listens,
@@ -126,6 +129,11 @@ export async function UserPageHeader({ name }: { name: string }) {
                   {name}
                 </h1>
               </div>
+              {description && (
+                <p lang={description.lang} className="text-foreground/90 mt-2 max-w-2xl text-sm leading-6 whitespace-pre-line break-words">
+                  {description.text}
+                </p>
+              )}
               <Suspense fallback={null}>
                 <ListenerBioRow name={name} artists={portrait?.spinning} />
               </Suspense>

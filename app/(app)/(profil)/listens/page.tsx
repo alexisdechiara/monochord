@@ -25,6 +25,7 @@ import { EmptyState } from "@/components/achordion/empty-state";
 import { HistoryStatusNote } from "@/components/achordion/history-status";
 import { SessionCard } from "@/components/achordion/listens/session-card";
 import { ListensFilters } from "@/components/achordion/listens/listens-filters";
+import { HistoryAsk } from "@/components/achordion/listens/history-ask";
 import { Skeleton } from "@/components/ui/skeleton";
 import { profileMetadata } from "@/lib/profile-metadata";
 
@@ -155,6 +156,7 @@ export default async function ListensPage({ searchParams }: PageParams) {
 
         {hasHistory ? (
           <>
+            <HistoryAsk />
             <ListensFilters
               key={`${q}|${artist}`}
               period={period}

@@ -89,6 +89,30 @@
       "topLabel": "Artiste principal",
       "topShare": "{count, plural, one {# titre} other {# titres}} sur {total}",
       "weekLabel": "sessions ces 7 derniers jours"
+    },
+    "ask": {
+      "label": "Demander à l'historique",
+      "placeholder": "Ex. : ce que j'écoutais de Daft Punk ce mois-ci",
+      "submit": "Demander",
+      "asking": "Recherche…",
+      "hint": "L'IA transforme ta question en filtres (période, artiste, mots). Visible par toi seul.",
+      "errors": {
+        "budget": "Le budget IA du mois est atteint.",
+        "empty": "Écris une question.",
+        "notOwner": "Réservé au propriétaire.",
+        "signedOut": "Connecte-toi d'abord.",
+        "disabled": "La recherche en langage naturel est désactivée.",
+        "noKey": "Aucune clé IA n'est configurée.",
+        "noModel": "Aucun modèle n'est choisi.",
+        "noBaseUrl": "L'adresse du serveur IA manque.",
+        "unknownUsage": "Usage IA inconnu.",
+        "noDatabase": "La base de données est indisponible.",
+        "auth": "La clé IA est refusée.",
+        "rateLimit": "Le fournisseur IA limite les appels, réessaie dans un moment.",
+        "badOutput": "La réponse de l'IA n'était pas exploitable, reformule.",
+        "timeout": "L'IA a mis trop de temps à répondre.",
+        "upstream": "L'IA n'a pas répondu, réessaie."
+      }
     }
   },
   "Stats": {
@@ -350,7 +374,9 @@
       "recording": "Enregistrement",
       "mastering": "Mastering",
       "other": "Autre"
-    }
+    },
+    "bioTranslated": "Traduit automatiquement par une IA.",
+    "mood": "Ambiance (IA)"
   },
   "Actions": {
     "menu": "Actions sur le titre",
@@ -783,7 +809,11 @@
     "worldRank": "Tu es n° {rank, number} de ses auditeurs sur ListenBrainz.",
     "worldShare": "Tes écoutes représentent {share} de ses écoutes sur ListenBrainz.",
     "favouriteRank": "Ton titre préféré, « {track} », est n° {rank, number} de ses titres les plus écoutés au monde.",
-    "favouriteOutside": "Ton titre préféré, « {track} », n’est pas dans ses {size, number} titres les plus écoutés au monde."
+    "favouriteOutside": "Ton titre préféré, « {track} », n’est pas dans ses {size, number} titres les plus écoutés au monde.",
+    "discoveryTitle": "Pourquoi cette découverte",
+    "discoveryRelated": "Proche de <artists></artists>",
+    "aiNote": "Écrit par une IA à partir de l'historique.",
+    "discoveryRelatedPlain": "Découverte récente. Avant ça, {owner} écoutait déjà <artists></artists>, que MusicBrainz relie à cet artiste."
   },
   "Search": {
     "label": "Rechercher un artiste",
@@ -859,7 +889,8 @@
       "appearance": "Apparence",
       "layout": "Disposition",
       "instance": "Instance",
-      "data": "Données"
+      "data": "Données",
+      "ai": "IA"
     },
     "errors": {
       "notOwner": "Seul le propriétaire peut modifier ceci. Reconnecte-toi.",
@@ -870,7 +901,9 @@
       "noDatabase": "La base de données n’est pas disponible sur ce serveur.",
       "badTheme": "Ce thème est inutilisable : une de ses valeurs n’est pas une couleur.",
       "badLayout": "Cette disposition est inutilisable.",
-      "badSetting": "Cette valeur est hors des limites."
+      "badSetting": "Cette valeur est hors des limites.",
+      "badAiSettings": "Ces réglages IA sont invalides.",
+      "badAiKey": "Cette clé n'a pas la bonne forme."
     },
     "instance": {
       "title": "Instance",
@@ -1250,6 +1283,165 @@
       "savedOn": "Couleurs adaptatives activées",
       "savedOff": "Couleurs adaptatives désactivées",
       "error": "Impossible d’enregistrer ce réglage"
+    },
+    "ai": {
+      "counter": {
+        "title": "Consommation IA",
+        "intro": "Depuis le {since}. Le compteur repart à zéro le 1er de chaque mois.",
+        "cost": "Coût estimé",
+        "tokens": "Tokens",
+        "calls": "Appels",
+        "cached": "Réponses en cache",
+        "split": "{input} en entrée (dont {cacheRead} lus en cache) · {output} en sortie",
+        "budgetLabel": "Part du budget mensuel utilisée",
+        "budget": "{spent} sur {budget} ce mois-ci"
+      },
+      "provider": {
+        "title": "Fournisseur",
+        "intro": "Facultatif : sans clé, Monochord marche pareil et les usages IA restent éteints. Aucun appel n'est jamais déclenché par un visiteur.",
+        "providerLabel": "Fournisseur",
+        "providers": {
+          "anthropic": "Anthropic (Claude)",
+          "openai": "OpenAI",
+          "google": "Google (Gemini)",
+          "mistral": "Mistral",
+          "gateway": "Vercel AI Gateway",
+          "openai-compatible": "Compatible OpenAI (Ollama, LM Studio, OpenRouter…)"
+        },
+        "providerHelp": {
+          "anthropic": "Clé à créer sur console.anthropic.com.",
+          "openai": "Clé à créer sur platform.openai.com. Tape le nom exact du modèle.",
+          "google": "Clé à créer sur aistudio.google.com. Tape le nom exact du modèle.",
+          "mistral": "Clé à créer sur console.mistral.ai. Tape le nom exact du modèle.",
+          "gateway": "Une clé pour tous les fournisseurs ; modèles au format fournisseur/modèle.",
+          "openai-compatible": "Un serveur qui parle l'API d'OpenAI : Ollama en local est gratuit et garde tout chez toi."
+        },
+        "baseUrlLabel": "Adresse du serveur",
+        "keyLabel": "Clé d'API",
+        "keyOptionalLabel": "Clé d'API (facultative)",
+        "keySet": "Clé enregistrée : tape-en une autre pour la remplacer",
+        "keyRemove": "Retirer la clé",
+        "keyHelp": "Gardée dans instance.json sur le serveur, jamais envoyée au navigateur.",
+        "keyFromEnv": "Fixée par la variable d'environnement {name}.",
+        "modelLabel": "Modèle par défaut",
+        "modelRequired": "nom du modèle",
+        "modelHelp": "Prix inconnu pour ce modèle : indique-le plus bas, sinon seuls les tokens sont comptés.",
+        "modelPrice": "{input} $ / {output} $ par million de tokens (entrée / sortie).",
+        "budgetLabel": "Budget mensuel ($)",
+        "budgetHelp": "Tout s'arrête quand il est atteint, jusqu'au mois suivant. Vide : pas de plafond en dollars.",
+        "tokenCapLabel": "Plafond mensuel (tokens)",
+        "tokenCapHelp": "Utile quand le prix est inconnu. Vide : pas de plafond.",
+        "none": "aucun",
+        "customPriceLabel": "Prix de ce modèle",
+        "customPriceInput": "$ par million en entrée",
+        "customPriceOutput": "$ par million en sortie",
+        "customPriceHelp": "Sert au compteur et au budget. 0 pour un modèle local.",
+        "save": "Enregistrer",
+        "saved": "Réglages IA enregistrés.",
+        "test": "Tester la connexion",
+        "testOk": "Connexion OK : le modèle répond."
+      },
+      "usagesTitle": "Usages",
+      "usagesIntro": "Chaque usage s'allume à part, avec son modèle, son plafond et sa fréquence. Les résultats sont gardés en cache : une même question n'est jamais payée deux fois.",
+      "planned": "À venir",
+      "enable": "Activer {name}",
+      "usageMonth": "{tokens} tokens sur {cap} ce mois · {cost} · {calls, plural, one {# appel} other {# appels}}",
+      "lastRun": "dernier passage",
+      "settingsToggle": "Réglages",
+      "usageModel": "Modèle (vide : modèle par défaut)",
+      "usageCap": "Plafond mensuel (tokens)",
+      "usagePerRun": "Appels max par passage",
+      "usageFrequency": "Fréquence",
+      "frequencies": {
+        "manual": "À la main",
+        "daily": "Chaque jour",
+        "weekly": "Chaque semaine",
+        "monthly": "Chaque mois"
+      },
+      "usageSave": "Enregistrer",
+      "usageSaved": "Usage enregistré.",
+      "run": {
+        "now": "Lancer maintenant",
+        "running": "En cours…",
+        "started": "C'est parti : le passage tourne en arrière-plan.",
+        "noJob": "Cet usage n'a pas encore de tâche.",
+        "disabled": "Active d'abord cet usage.",
+        "notConfigured": "Configure d'abord le fournisseur."
+      },
+      "budget": {
+        "globalBudget": "Budget mensuel atteint : plus d'appel avant le mois prochain.",
+        "globalTokens": "Plafond mensuel de tokens atteint.",
+        "usageTokens": "Plafond de cet usage atteint pour ce mois."
+      },
+      "errors": {
+        "noKey": "Aucune clé : ajoute-en une pour activer l'IA.",
+        "noModel": "Choisis un modèle pour ce fournisseur.",
+        "noBaseUrl": "Indique l'adresse du serveur compatible OpenAI.",
+        "disabled": "Cet usage est éteint.",
+        "unknownUsage": "Usage inconnu.",
+        "noDatabase": "La base de données n'est pas disponible : sans elle, impossible de tenir le budget, donc l'IA reste éteinte.",
+        "auth": "Clé refusée par le fournisseur.",
+        "rateLimit": "Le fournisseur limite les appels : réessaie plus tard.",
+        "badOutput": "Le modèle a répondu dans un format inattendu.",
+        "timeout": "Le fournisseur n'a pas répondu à temps.",
+        "upstream": "Le fournisseur a renvoyé une erreur."
+      },
+      "usages": {
+        "lyricsThemes": {
+          "name": "Thèmes des paroles",
+          "description": "Lit les paroles des titres les plus écoutés de chaque artiste côté serveur, en tire des thèmes pour la page Relations, puis jette le texte. Les paroles ne sont ni affichées ni gardées."
+        },
+        "clusterNames": {
+          "name": "Noms des galaxies",
+          "description": "Donne un nom court à chaque groupe d'artistes du graphe Relations."
+        },
+        "artistBio": {
+          "name": "Bio d'artiste traduite",
+          "description": "Traduit la bio Wikipédia des artistes les plus écoutés dans la langue du site quand elle n'y existe pas. Affichée sur la page artiste avec la mention « traduit par une IA ». Sans IA, la bio reste dans la langue où Wikipédia l'a."
+        },
+        "historySearch": {
+          "name": "Recherche en langage naturel",
+          "description": "Sur Écoutes, transforme une question (« ce que j'écoutais de Daft Punk ce mois-ci ») en filtres : période, artiste, mots. Réservée au propriétaire, un appel par question."
+        },
+        "albumMood": {
+          "name": "Ambiance des albums",
+          "description": "Donne 2 à 4 mots d'ambiance (mélancolique, solaire…) dans la langue du site aux albums les plus écoutés, affichés sur la page album sous les tags, qui restent là sans IA."
+        },
+        "discoveryWhy": {
+          "name": "Pourquoi cette découverte",
+          "description": "Pour les artistes découverts ces 60 derniers jours, une phrase dans la langue du site qui les relie à tes artistes de toujours, sur la page artiste. Un seul appel par passage. Sans IA, la page liste les artistes liés que tu écoutais déjà."
+        },
+        "listenerPortrait": {
+          "name": "Description du profil",
+          "description": "Un brouillon de ta description de profil, écrit à la demande quand tu cliques sur « Écrire avec l’IA » dans Admin › Instance. Tu le modifies avant d’enregistrer. Sans IA, « Proposer un texte » en écrit un à partir de ton historique."
+        }
+      }
+    },
+    "profile": {
+      "label": "Description du profil",
+      "placeholder": "Quelques mots sur toi et ce que tu écoutes, affichés sous ton nom.",
+      "help": "Affichée à tous les visiteurs sous ton nom, telle que tu l’as écrite. Texte simple. Écrite dans la langue par défaut du site.",
+      "count": "{count} / {max}",
+      "draftTemplate": "Proposer un texte",
+      "draftAi": "Écrire avec l’IA",
+      "drafting": "Rédaction…",
+      "replaceConfirm": "Remplacer le texte actuel par une proposition ?",
+      "save": "Enregistrer la description",
+      "saved": "Description enregistrée.",
+      "aiOff": "« Écrire avec l’IA » apparaît quand une clé IA est réglée et que l’usage « Description du profil » est activé (Admin › IA).",
+      "errors": {
+        "notOwner": "Réservé au propriétaire.",
+        "tooFewListens": "Pas encore assez d’écoutes (il en faut 50 sur les 12 derniers mois).",
+        "budget": "Le budget IA du mois est atteint.",
+        "disabled": "L’usage IA « Description du profil » est désactivé.",
+        "notConfigured": "Aucune clé ou aucun modèle IA n’est réglé.",
+        "aiFailed": "L’IA n’a pas répondu, réessaie."
+      },
+      "template": {
+        "top": "J’écoute surtout {artists}.",
+        "recent": "En ce moment, {artists} {count, plural, one {tourne} other {tournent}} en boucle.",
+        "albums": "Les albums auxquels je reviens sans cesse : {albums}."
+      }
     }
   },
   "DataWarning": {

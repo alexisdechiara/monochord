@@ -10,7 +10,10 @@ import { ownerUsername } from "@/lib/owner-name";
 import { artistChartColor } from "@/lib/appearance";
 import { getAppearance } from "@/lib/appearance-server";
 import { ownArtistColor } from "@/lib/artist-color";
-import { recordingHref } from "@/lib/entity-links";
+import { artistHref, recordingHref } from "@/lib/entity-links";
+import { discoveryWhy } from "@/lib/ai/usages/discovery-why";
+import { discoveryReason, type RelatedArtist } from "@/lib/discovery-reason";
+import { Sparkles } from "lucide-react";
 import { HistoryStatusNote } from "./history-status";
 import { RelativeTime } from "./relative-time";
 
@@ -25,7 +28,16 @@ import { RelativeTime } from "./relative-time";
  * The world figures are optional: each one is left out when
  * ListenBrainz doesn't answer in time or has no data.
  */
-export async function ArtistOwnerStats({ mbid, name }: { mbid: string; name: string }) {
+export async function ArtistOwnerStats({
+  mbid,
+  name,
+  related = [],
+}: {
+  mbid: string;
+  name: string;
+  /** Artists MusicBrainz relates to this one, for the discovery reason without AI. */
+  related?: RelatedArtist[];
+}) {
   const [{ listens, status }, t, format] = await Promise.all([
     getListenHistory(),
     getTranslations("ArtistMine"),
@@ -47,10 +59,17 @@ export async function ArtistOwnerStats({ mbid, name }: { mbid: string; name: str
     );
   }
 
-  const [world, worldTop] = await Promise.all([
+  const [world, worldTop, why] = await Promise.all([
     withLookupDeadline(getArtistListeners(mbid), 4000).catch(() => null),
     withLookupDeadline(getTopRecordingsForArtist(mbid), 4000).catch(() => []),
+    discoveryWhy(mbid).catch(() => null),
   ]);
+  // A recent discovery: the AI sentence when the usage wrote one, else the
+  // related artists (MusicBrainz) the owner already knew, worked out here.
+  const reason = discoveryReason(listens, mbid, nowSeconds(), related);
+  const relatedLinks = why
+    ? why.related.map((r) => ({ key: r, href: artistHref({ name: r }), name: r }))
+    : (reason?.related ?? []).map((r) => ({ key: r.mbid, href: artistHref(r), name: r.name }));
   const { listenerRank, worldShare } = worldComparison(owner, stats.count, world);
   const favourite = stats.tracks[0];
   const favouriteWorldRank =
@@ -79,6 +98,42 @@ export async function ArtistOwnerStats({ mbid, name }: { mbid: string; name: str
         {t("title", { artist: name })}
       </h2>
       <p className="text-muted-foreground mt-0.5 text-xs">{t("subtitle", { owner })}</p>
+
+      {(why || (reason && relatedLinks.length > 0)) && (
+        <div className="bg-primary/10 mt-4 rounded-lg p-3 text-sm">
+          <p className="text-primary mb-1 flex items-center gap-1.5 text-xs font-medium">
+            {why && <Sparkles className="size-3.5" aria-hidden />}
+            {t("discoveryTitle")}
+          </p>
+          {why && (
+            <p lang={why.lang} className="leading-6">
+              {why.text}
+            </p>
+          )}
+          {relatedLinks.length > 0 && (
+            <p className={why ? "text-muted-foreground mt-1 text-xs" : "leading-6"}>
+              {t.rich(why ? "discoveryRelated" : "discoveryRelatedPlain", {
+                owner,
+                artists: () =>
+                  format.list(
+                    relatedLinks.map((r) => (
+                      <Link
+                        key={r.key}
+                        href={r.href}
+                        prefetch={false}
+                        className="text-foreground inline-block underline-offset-4 hover:underline pointer-coarse:py-1"
+                      >
+                        {r.name}
+                      </Link>
+                    )),
+                    { type: "conjunction" },
+                  ),
+              })}
+            </p>
+          )}
+          {why && <p className="text-muted-foreground mt-1 text-[11px]">{t("aiNote")}</p>}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
       <div className="min-w-0">

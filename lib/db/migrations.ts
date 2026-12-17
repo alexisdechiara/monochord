@@ -59,4 +59,23 @@ export const MIGRATIONS: readonly string[] = [
   ) WITHOUT ROWID;
   CREATE INDEX images_accessed ON images (accessed_at);
   `,
+  // 3. Optional AI (lib/ai/): one row per call, for the budget and the
+  // admin's token / cost counter. Cost in millionths of a dollar.
+  `
+  CREATE TABLE ai_usage (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts INTEGER NOT NULL,
+    usage TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    model TEXT NOT NULL,
+    input_tokens INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_read_tokens INTEGER NOT NULL DEFAULT 0,
+    cost_micro_usd INTEGER NOT NULL DEFAULT 0,
+    ok INTEGER NOT NULL,
+    error TEXT,
+    cached INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX ai_usage_ts ON ai_usage (ts);
+  `,
 ];

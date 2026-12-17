@@ -13,6 +13,7 @@ import {
   getTopRecordingsForArtist,
 } from "@/lib/clients/listenbrainz";
 import { findBioSource, getBiography } from "@/lib/clients/wikipedia";
+import { translatedBio } from "@/lib/ai/usages/artist-bio";
 import { PageShell } from "@/components/achordion/page-shell";
 import { PageHeader } from "@/components/achordion/page-header";
 import {
@@ -40,6 +41,7 @@ import { FilterPills } from "@/components/achordion/filter-pills";
 import type { ArtistExternalLink } from "@/lib/clients/musicbrainz";
 import { SimilarArtists } from "@/components/achordion/similar-artists";
 import { ArtistOwnerStats } from "@/components/achordion/artist-owner-stats";
+import { normalizeArtistRelations, relatedArtistRows } from "@/lib/artist-relations";
 import { TopTracksList } from "@/components/achordion/top-tracks-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArtistArtwork } from "@/components/achordion/artist-artwork";
@@ -71,10 +73,12 @@ interface PageParams {
 }
 
 async function BiographySection({
+  mbid,
   source,
   socialLinks,
   audioDb,
 }: {
+  mbid: string;
   source: ReturnType<typeof findBioSource>;
   socialLinks: ArtistExternalLink[];
   /** TheAudioDB record, started by the page: biography fallback. */
@@ -89,7 +93,18 @@ async function BiographySection({
     : null;
   const footer =
     socialLinks.length > 0 ? <ExternalLinks links={socialLinks} /> : null;
-  if (wiki) return <Biography bio={wiki} footer={footer} />;
+  if (wiki) {
+    // No article in the visitor's language: an AI translation made in
+    // the background (usage `artistBio`), when there is one.
+    const translated = await translatedBio(mbid, lang, wiki).catch(() => null);
+    return (
+      <Biography
+        bio={wiki}
+        footer={footer}
+        translation={translated ? { text: translated, lang } : undefined}
+      />
+    );
+  }
   const adb = await withLookupDeadline(audioDb).catch(() => null);
   const picked = adb ? pickAudioDbBio(adb, lang) : null;
   if (adb && picked) {
@@ -270,7 +285,11 @@ async function ArtistBody({
       {/* The owner's listening of this artist, then the world's: a
           full-width band right under the header. */}
       <Suspense fallback={<Skeleton className="h-40 w-full rounded-xl" />}>
-        <ArtistOwnerStats mbid={mbid} name={artist.name} />
+        <ArtistOwnerStats
+          mbid={mbid}
+          name={artist.name}
+          related={relatedArtistRows(normalizeArtistRelations(artist.relations), 30).map(({ mbid, name }) => ({ mbid, name }))}
+        />
       </Suspense>
 
       {/* Single grid that absorbs everything below the hero/tags so
@@ -302,6 +321,7 @@ async function ArtistBody({
             fallback={<Skeleton className="h-32 w-full rounded-xl" />}
           >
             <BiographySection
+              mbid={mbid}
               source={bioSource}
               socialLinks={socialWithMb}
               audioDb={audioDb}

@@ -12,6 +12,8 @@ export interface InstanceConfig {
   timezone?: string;
   defaultLocale?: string;
   fanartKey?: string;
+  /** Optional AI provider key (`lib/ai/`). */
+  aiKey?: string;
   authSecret?: string;
   /** The owner's password, as a scrypt hash (`lib/password.ts`). */
   passwordHash?: string;
@@ -25,6 +27,7 @@ export const CONFIG_ENV_KEYS = [
   "DISPLAY_TIMEZONE",
   "DEFAULT_LOCALE",
   "FANART_API_KEY",
+  "AI_API_KEY",
   "AUTH_SECRET",
   "ADMIN_PASSWORD",
 ] as const;
@@ -38,6 +41,7 @@ export function envOverrides(c: InstanceConfig): Record<ConfigEnvKey, string | u
     DISPLAY_TIMEZONE: c.timezone,
     DEFAULT_LOCALE: c.defaultLocale,
     FANART_API_KEY: c.fanartKey,
+    AI_API_KEY: c.aiKey,
     AUTH_SECRET: c.authSecret,
     ADMIN_PASSWORD: c.passwordHash,
   };
@@ -63,6 +67,7 @@ export function parseInstanceConfig(raw: string): InstanceConfig {
     "timezone",
     "defaultLocale",
     "fanartKey",
+    "aiKey",
     "authSecret",
     "passwordHash",
     "configuredAt",
