@@ -501,6 +501,9 @@ export function AiUsageCard({
                 onChange={(e) => setCap(e.target.value)}
               />
             </div>
+            {/* Usages without a background job run on demand: no batch size, no frequency. */}
+            {usage.hasJob && (
+            <>
             <div className="flex min-w-0 flex-col gap-1.5">
               <Label htmlFor={`${base}-per-run`}>{t("usagePerRun")}</Label>
               <Input
@@ -527,6 +530,8 @@ export function AiUsageCard({
                 ))}
               </select>
             </div>
+            </>
+            )}
           </div>
           {error && (
             <p role="alert" className="text-destructive text-sm">

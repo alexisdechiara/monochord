@@ -2,6 +2,8 @@ import { getTranslations } from "next-intl/server";
 
 import { InstanceForm } from "@/components/admin/instance-form";
 import { ConcertsForm } from "@/components/admin/concerts-form";
+import { ProfileDescriptionForm } from "@/components/admin/profile-description-form";
+import { descriptionAiAvailable, getProfileDescription } from "@/lib/profile-description";
 import { getConcertSettings, hasTicketmasterKey } from "@/lib/concerts-server";
 import { displayTimeZone } from "@/lib/display-timezone";
 import { defaultLocale } from "@/lib/i18n/config";
@@ -21,6 +23,10 @@ export default async function AdminInstancePage() {
           {t("intro", { owner: ownerUsername() })}
         </p>
       </div>
+      <ProfileDescriptionForm
+        initial={getProfileDescription()?.text ?? ""}
+        aiAvailable={descriptionAiAvailable()}
+      />
       <InstanceForm
         initial={{
           timezone: displayTimeZone(),

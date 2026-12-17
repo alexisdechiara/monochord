@@ -5,6 +5,10 @@ import { z } from "zod";
 
 import { aiSettingsSchema, aiUsageSettingsSchema, usageDef, type AiTestOutcome } from "@/lib/ai/core";
 import { runAi, saveAiSettings, saveUsageSettings } from "@/lib/ai";
+import { cleanDescription } from "@/lib/ai/usages-core";
+import { aiDescription, templateDescription } from "@/lib/ai/usages/profile-description";
+import { saveProfileDescription } from "@/lib/profile-description";
+import { defaultLocale } from "@/lib/i18n/config";
 import { startAiJob, type StartJobResult } from "@/lib/ai/jobs";
 
 import { getDb } from "@/lib/db";
@@ -189,6 +193,48 @@ export async function finishOnboardingAction(): Promise<AdminResult> {
   if (!owner.ok) return notOwner;
   if (!markOnboardingDone()) return { ok: false, error: "noDatabase" };
   return { ok: true };
+}
+
+// ── Profile description (Admin › Instance) ─────────────────────────────
+
+/** Saves the owner's description (empty clears it). Written in the site's language. */
+export async function saveProfileDescriptionAction(text: unknown): Promise<AdminResult> {
+  const owner = await requireOwner();
+  if (!owner.ok) return notOwner;
+  if (typeof text !== "string") return { ok: false, error: "saveFailed" };
+  const clean = cleanDescription(text);
+  if (!saveProfileDescription(clean ? { text: clean, lang: defaultLocale() } : null)) {
+    return { ok: false, error: "noDatabase" };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export type DescriptionDraftError = "notOwner" | "tooFewListens" | "budget" | "disabled" | "notConfigured" | "aiFailed";
+export type DescriptionDraftResult = { ok: true; value: string } | { ok: false; error: DescriptionDraftError };
+
+/**
+ * A draft for the description box, in the site's language: `template`
+ * is written from the history without AI, `ai` asks the model (usage
+ * `listenerPortrait`). Nothing is saved; the owner edits, then saves.
+ */
+export async function draftProfileDescriptionAction(mode: unknown): Promise<DescriptionDraftResult> {
+  const owner = await requireOwner();
+  if (!owner.ok) return { ok: false, error: "notOwner" };
+  const lang = defaultLocale();
+  if (mode !== "ai") {
+    const text = await templateDescription(lang);
+    return text ? { ok: true, value: text } : { ok: false, error: "tooFewListens" };
+  }
+  const res = await aiDescription(lang);
+  if (!res) return { ok: false, error: "tooFewListens" };
+  if (res.status === "ok") return { ok: true, value: res.value };
+  if (res.status === "budget") return { ok: false, error: "budget" };
+  if (res.error === "disabled") return { ok: false, error: "disabled" };
+  if (res.error === "noKey" || res.error === "noModel" || res.error === "noBaseUrl") {
+    return { ok: false, error: "notConfigured" };
+  }
+  return { ok: false, error: "aiFailed" };
 }
 
 // ── Optional AI (/admin/ai) ────────────────────────────────────────────

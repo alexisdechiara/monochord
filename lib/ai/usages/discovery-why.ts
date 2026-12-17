@@ -19,6 +19,7 @@ import {
   storedDiscoverySchema,
   type StoredDiscovery,
 } from "../usages-core";
+import { aiTextLang } from "./site-lang";
 
 /**
  * Usage 8: why the artists the owner discovered lately fit their taste,
@@ -35,9 +36,11 @@ export async function discoveryWhyJob({ maxCalls }: AiJobContext): Promise<AiJob
   if (maxCalls < 1) return { calls: 0 };
   const { listens } = await getListenHistory();
   const nowTs = Math.floor(Date.now() / 1000);
+  const lang = aiTextLang();
   const fresh: Awaited<ReturnType<typeof newDiscoveries>> = [];
   for (const d of newDiscoveries(listens, nowTs)) {
-    if (!(await discoveryWhy(d.mbid))) fresh.push(d);
+    // Redone only when the site's language changed since.
+    if ((await discoveryWhy(d.mbid))?.lang !== lang) fresh.push(d);
   }
   if (fresh.length === 0) return { calls: 0 };
   const windowStart = Math.min(...fresh.map((d) => d.firstTs));
@@ -50,11 +53,11 @@ export async function discoveryWhyJob({ maxCalls }: AiJobContext): Promise<AiJob
   const res = await runAi({
     usage: "discoveryWhy",
     promptVersion: DISCOVERY_VERSION,
-    ...discoveryPrompt(withTags, known, ownerUsername()),
+    ...discoveryPrompt(withTags, known, ownerUsername(), lang),
     schema: discoverySchema,
   });
   if (res.status !== "ok") return { calls: 1, stopped: true };
-  for (const [mbid, value] of acceptDiscoveries(res.value, fresh, known, Date.now())) {
+  for (const [mbid, value] of acceptDiscoveries(res.value, fresh, known, Date.now(), lang)) {
     await writeAiResult(key(mbid), value);
   }
   return { calls: 1 };

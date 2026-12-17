@@ -41,8 +41,7 @@
     "currentlySpinning": "Tourne en boucle en ce moment : <artists></artists>.",
     "eyebrowSince": "Profil ListenBrainz · écoute depuis {date}",
     "discovery": "Découverte du mois · <artist></artist>",
-    "discoveryWhy": "Entendu pour la première fois ce mois-ci, {count, plural, one {# écoute} other {# écoutes}} depuis.",
-    "aiPortraitNote": "(écrit par une IA)"
+    "discoveryWhy": "Entendu pour la première fois ce mois-ci, {count, plural, one {# écoute} other {# écoutes}} depuis."
   },
   "Listens": {
     "title": "Écoutes",
@@ -703,7 +702,8 @@
     "favouriteOutside": "Ton titre préféré, « {track} », n’est pas dans ses {size, number} titres les plus écoutés au monde.",
     "discoveryTitle": "Pourquoi cette découverte",
     "discoveryRelated": "Proche de <artists></artists>",
-    "aiNote": "Écrit par une IA à partir de l'historique."
+    "aiNote": "Écrit par une IA à partir de l'historique.",
+    "discoveryRelatedPlain": "Découverte récente. Avant ça, {owner} écoutait déjà <artists></artists>, que MusicBrainz relie à cet artiste."
   },
   "Search": {
     "label": "Rechercher un artiste",
@@ -1249,7 +1249,7 @@
         },
         "artistBio": {
           "name": "Bio d'artiste traduite",
-          "description": "Traduit la bio Wikipédia des artistes les plus écoutés quand elle n'existe pas dans la langue du visiteur. Affichée sur la page artiste avec la mention « traduit par une IA »."
+          "description": "Traduit la bio Wikipédia des artistes les plus écoutés dans la langue du site quand elle n'y existe pas. Affichée sur la page artiste avec la mention « traduit par une IA ». Sans IA, la bio reste dans la langue où Wikipédia l'a."
         },
         "historySearch": {
           "name": "Recherche en langage naturel",
@@ -1257,16 +1257,42 @@
         },
         "albumMood": {
           "name": "Ambiance des albums",
-          "description": "Donne 2 à 4 mots d'ambiance (mélancolique, solaire…) aux albums les plus écoutés, affichés sur la page album."
+          "description": "Donne 2 à 4 mots d'ambiance (mélancolique, solaire…) dans la langue du site aux albums les plus écoutés, affichés sur la page album sous les tags, qui restent là sans IA."
         },
         "discoveryWhy": {
           "name": "Pourquoi cette découverte",
-          "description": "Pour les artistes découverts ces 60 derniers jours, une phrase qui les relie à tes artistes de toujours, sur la page artiste. Un seul appel par passage."
+          "description": "Pour les artistes découverts ces 60 derniers jours, une phrase dans la langue du site qui les relie à tes artistes de toujours, sur la page artiste. Un seul appel par passage. Sans IA, la page liste les artistes liés que tu écoutais déjà."
         },
         "listenerPortrait": {
-          "name": "Portrait d'auditeur",
-          "description": "Un court portrait écrit chaque mois à partir de l'historique, sous la ligne « En ce moment » du profil."
+          "name": "Description du profil",
+          "description": "Un brouillon de ta description de profil, écrit à la demande quand tu cliques sur « Écrire avec l’IA » dans Admin › Instance. Tu le modifies avant d’enregistrer. Sans IA, « Proposer un texte » en écrit un à partir de ton historique."
         }
+      }
+    },
+    "profile": {
+      "label": "Description du profil",
+      "placeholder": "Quelques mots sur toi et ce que tu écoutes, affichés sous ton nom.",
+      "help": "Affichée à tous les visiteurs sous ton nom, telle que tu l’as écrite. Texte simple. Écrite dans la langue par défaut du site.",
+      "count": "{count} / {max}",
+      "draftTemplate": "Proposer un texte",
+      "draftAi": "Écrire avec l’IA",
+      "drafting": "Rédaction…",
+      "replaceConfirm": "Remplacer le texte actuel par une proposition ?",
+      "save": "Enregistrer la description",
+      "saved": "Description enregistrée.",
+      "aiOff": "« Écrire avec l’IA » apparaît quand une clé IA est réglée et que l’usage « Description du profil » est activé (Admin › IA).",
+      "errors": {
+        "notOwner": "Réservé au propriétaire.",
+        "tooFewListens": "Pas encore assez d’écoutes (il en faut 50 sur les 12 derniers mois).",
+        "budget": "Le budget IA du mois est atteint.",
+        "disabled": "L’usage IA « Description du profil » est désactivé.",
+        "notConfigured": "Aucune clé ou aucun modèle IA n’est réglé.",
+        "aiFailed": "L’IA n’a pas répondu, réessaie."
+      },
+      "template": {
+        "top": "J’écoute surtout {artists}.",
+        "recent": "En ce moment, {artists} {count, plural, one {tourne} other {tournent}} en boucle.",
+        "albums": "Les albums auxquels je reviens sans cesse : {albums}."
       }
     }
   },

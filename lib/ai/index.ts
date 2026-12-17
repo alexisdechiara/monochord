@@ -278,7 +278,7 @@ export async function runAi<S extends z.ZodType>(req: AiRequest<S>): Promise<AiR
       ok: true,
     });
     const value = result.output as z.infer<S>;
-    if (!isTest && def) {
+    if (!isTest && def && def.cacheDays > 0) {
       try {
         cache.set(key, JSON.stringify(value), def.cacheDays * 24 * 3600);
       } catch (err) {

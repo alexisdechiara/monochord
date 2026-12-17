@@ -5,8 +5,10 @@
  * (`lib/ai/usages-core.test.ts`). The jobs that call the model live in
  * `lib/ai/usages/*` (server-only).
  *
- * Answers that visitors read are asked for in every interface language
- * at once (`en` + `fr`), so one call serves everyone and nothing is
+ * Answers that visitors read are written once, in the site's language
+ * (the instance's default language), to keep the token count down;
+ * each stored answer records its language, and an answer in another
+ * language is redone when the site's language changes. Nothing is
  * generated on a visit.
  */
 import { z } from "zod";
@@ -109,10 +111,10 @@ export const HISTORY_QUESTION_MAX = 300;
 
 // ── 6. Album mood ───────────────────────────────────────────────────────
 
-export const ALBUM_MOOD_VERSION = 1;
-const moodWords = z.array(z.string().min(1).max(40)).min(1).max(4);
-export const albumMoodSchema = z.object({ en: moodWords, fr: moodWords });
-export type AlbumMood = z.infer<typeof albumMoodSchema>;
+export const ALBUM_MOOD_VERSION = 2;
+export const albumMoodSchema = z.object({ words: z.array(z.string().min(1).max(40)).min(1).max(4) });
+export const storedMoodSchema = z.object({ lang: z.string(), words: z.array(z.string()) });
+export type StoredMood = z.infer<typeof storedMoodSchema>;
 
 export interface MoodAlbum {
   mbid: string;
@@ -128,11 +130,11 @@ export function albumsForMood(listens: StoredListen[], limit: number): MoodAlbum
     .map((a) => ({ mbid: a.release_group_mbid!, title: a.release_group_name, artist: a.artist_name }));
 }
 
-export function albumMoodPrompt(album: MoodAlbum & { year?: string | null; tags: string[] }) {
+export function albumMoodPrompt(album: MoodAlbum & { year?: string | null; tags: string[] }, lang: string) {
   return {
     system:
       "You describe the mood of a music album in 2 to 4 short words or expressions (like melancholic, sunny, " +
-      "late-night, high-energy), once in English and once in French. Lower case, no genres, no punctuation. " +
+      `late-night, high-energy), written in ${langName(lang)}. Lower case, no genres, no punctuation. ` +
       "If you don't know the album, infer from the artist and tags and stay cautious.",
     prompt:
       `Album: ${album.title}\nArtist: ${album.artist}` +
@@ -153,14 +155,13 @@ export function cleanMoods(words: string[]): string[] {
 
 // ── 8. Why this discovery ───────────────────────────────────────────────
 
-export const DISCOVERY_VERSION = 1;
+export const DISCOVERY_VERSION = 2;
 export const discoverySchema = z.object({
   items: z
     .array(
       z.object({
         mbid: z.string(),
-        en: z.string().min(1).max(400),
-        fr: z.string().min(1).max(400),
+        text: z.string().min(1).max(400),
         /** Names from the owner's long-time artists that this one is close to. */
         related: z.array(z.string()).max(3),
       }),
@@ -168,8 +169,8 @@ export const discoverySchema = z.object({
     .max(20),
 });
 export const storedDiscoverySchema = z.object({
-  en: z.string(),
-  fr: z.string(),
+  lang: z.string(),
+  text: z.string(),
   related: z.array(z.string()),
   at: z.number(),
 });
@@ -219,12 +220,13 @@ export function discoveryPrompt(
   items: Array<Discovery & { tags: string[] }>,
   known: string[],
   listener: string,
+  lang: string,
 ) {
   return {
     system:
       "A music listener recently discovered some artists. For each one, explain in one or two short sentences " +
       "why it fits their taste, linking it to artists they have loved for a long time (from the given list only) " +
-      "or to shared genres. Write it once in English and once in French. Write about the listener in the third " +
+      `or to shared genres. Write in ${langName(lang)}. Write about the listener in the third ` +
       "person, calling them by their name. Don't invent facts about the artists; stay general when unsure. " +
       "Return the mbid you were given for each artist.",
     prompt:
@@ -242,6 +244,7 @@ export function acceptDiscoveries(
   asked: Discovery[],
   known: string[],
   at: number,
+  lang: string,
 ): Array<[string, StoredDiscovery]> {
   const askedIds = new Set(asked.map((d) => d.mbid));
   const knownFolded = new Map(known.map((k) => [fold(k), k]));
@@ -249,20 +252,31 @@ export function acceptDiscoveries(
   for (const item of answer.items) {
     if (!askedIds.has(item.mbid)) continue;
     const related = item.related.map((r) => knownFolded.get(fold(r))).filter((r): r is string => !!r);
-    out.push([item.mbid, { en: plainText(item.en, 400), fr: plainText(item.fr, 400), related, at }]);
+    out.push([item.mbid, { lang, text: plainText(item.text, 400), related, at }]);
   }
   return out;
 }
 
 // ── 9. Listener portrait ────────────────────────────────────────────────
 
-export const PORTRAIT_VERSION = 1;
-export const portraitSchema = z.object({
-  en: z.string().min(1).max(900),
-  fr: z.string().min(1).max(900),
-});
-export const storedPortraitSchema = portraitSchema.extend({ at: z.number() });
-export type StoredPortrait = z.infer<typeof storedPortraitSchema>;
+export const PORTRAIT_VERSION = 2;
+/** Longest profile description the owner can save (and the AI can draft). */
+export const PROFILE_DESCRIPTION_MAX = 600;
+export const portraitSchema = z.object({ text: z.string().min(1).max(PROFILE_DESCRIPTION_MAX) });
+
+/**
+ * A description as the owner saves it: plain text, line breaks kept
+ * (at most one blank line in a row), trimmed and capped.
+ */
+export function cleanDescription(raw: string): string {
+  return raw
+    .replace(/\r\n?/g, "\n")
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .slice(0, PROFILE_DESCRIPTION_MAX);
+}
 
 export interface PortraitInput {
   name: string;
@@ -274,12 +288,17 @@ export interface PortraitInput {
   genres: string[];
 }
 
-export function portraitPrompt(input: PortraitInput) {
+/**
+ * Draft of the owner's profile description, written in the first person
+ * as if by the owner, for them to edit before saving.
+ */
+export function portraitPrompt(input: PortraitInput, lang: string) {
   return {
     system:
-      "Write a warm, specific portrait of a music listener in 2 or 3 sentences (at most 70 words), from their " +
-      "listening data. Third person, using their name once. Mention a few artists by name. No numbers beyond " +
-      "one rounded figure, no flattery clichés, no emoji. Write it once in English and once in French.",
+      "Write a short profile description for a music listener's page, in 2 or 3 sentences (at most 70 words), " +
+      "from their listening data. First person, as if they wrote it themselves. Mention a few artists by name. " +
+      "No numbers beyond one rounded figure, no clichés, no emoji. " +
+      `Write in ${langName(lang)}.`,
     prompt: [
       `Name: ${input.name}`,
       `Listens in the last 12 months: ${input.listens12m}`,
@@ -317,7 +336,3 @@ export function portraitInput(
   };
 }
 
-/** Pick the stored text for a visitor's language (English when it has none). */
-export function inLanguage<T extends { en: string; fr: string }>(value: T, lang: string): { text: string; lang: string } {
-  return lang === "fr" ? { text: value.fr, lang: "fr" } : { text: value.en, lang: "en" };
-}

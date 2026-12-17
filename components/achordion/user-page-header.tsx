@@ -7,9 +7,8 @@ import { ListenerBioRow } from "./listener-bio-row";
 import { ListenerArchetypeChips } from "./listener-archetype-chips";
 import { ListenerMilestones } from "./listener-milestones";
 import { NowPlayingDisc, type LastListen } from "./now-playing-disc";
-import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { aiPortrait } from "@/lib/ai/usages/listener-portrait";
-import { inLanguage } from "@/lib/ai/usages-core";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { getProfileDescription } from "@/lib/profile-description";
 import Link from "next/link";
 import { getListenHistory } from "@/lib/listen-history";
 import { profileFacts } from "@/lib/profile-facts";
@@ -43,15 +42,13 @@ export const PROFILE_TABS = [
  * the cached history on disk (no upstream call).
  */
 export async function UserPageHeader({ name }: { name: string }) {
-  const [t, format, history, written, locale] = await Promise.all([
+  const [t, format, history] = await Promise.all([
     getTranslations(),
     getFormatter(),
     getListenHistory().catch(() => null),
-    aiPortrait().catch(() => null),
-    getLocale(),
   ]);
-  // Portrait written by the AI usage `listenerPortrait` (monthly job), when on.
-  const writtenText = written ? inLanguage(written, locale.slice(0, 2)) : null;
+  // The owner's own description (Admin › Instance), same for every visitor.
+  const description = getProfileDescription();
   const listens = history?.listens ?? [];
   const facts = profileFacts(
     listens,
@@ -131,15 +128,14 @@ export async function UserPageHeader({ name }: { name: string }) {
                   {name}
                 </h1>
               </div>
+              {description && (
+                <p lang={description.lang} className="text-foreground/90 mt-2 max-w-2xl text-sm leading-6 whitespace-pre-line break-words">
+                  {description.text}
+                </p>
+              )}
               <Suspense fallback={null}>
                 <ListenerBioRow name={name} artists={portrait?.spinning} />
               </Suspense>
-              {writtenText && (
-                <p lang={writtenText.lang} className="text-muted-foreground mt-1.5 max-w-2xl text-sm leading-6">
-                  {writtenText.text}{" "}
-                  <span className="text-muted-foreground/80 text-xs">{t("Profile.aiPortraitNote")}</span>
-                </p>
-              )}
               {/* Archetype, discovery and milestone chips wrap together as
                 one strip. Each child renders bare `<li>` elements. */}
               <ul className="mt-2 flex flex-wrap gap-1.5">

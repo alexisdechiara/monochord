@@ -8,7 +8,9 @@ import {
   albumsForMood,
   cleanMoods,
   historySearchParams,
-  inLanguage,
+  cleanDescription,
+  albumMoodPrompt,
+  portraitPrompt,
   longTimeArtists,
   newDiscoveries,
   plainText,
@@ -108,15 +110,16 @@ test("acceptDiscoveries drops unasked artists and unknown related names", () => 
   const out = acceptDiscoveries(
     {
       items: [
-        { mbid: "new", en: "Fits.", fr: "Ça colle.", related: ["old", "Ghost"] },
-        { mbid: "other", en: "x", fr: "x", related: [] },
+        { mbid: "new", text: "Ça colle.", related: ["old", "Ghost"] },
+        { mbid: "other", text: "x", related: [] },
       ],
     },
     asked,
     ["Old"],
     42,
+    "fr",
   );
-  assert.deepEqual(out, [["new", { en: "Fits.", fr: "Ça colle.", related: ["Old"], at: 42 }]]);
+  assert.deepEqual(out, [["new", { lang: "fr", text: "Ça colle.", related: ["Old"], at: 42 }]]);
 });
 
 test("portraitInput needs enough listens and summarises the year", () => {
@@ -132,7 +135,15 @@ test("portraitInput needs enough listens and summarises the year", () => {
   assert.deepEqual(input.archetypes, ["nightOwl"]);
 });
 
-test("inLanguage falls back to English", () => {
-  assert.deepEqual(inLanguage({ en: "Hi", fr: "Salut" }, "fr"), { text: "Salut", lang: "fr" });
-  assert.deepEqual(inLanguage({ en: "Hi", fr: "Salut" }, "de"), { text: "Hi", lang: "en" });
+test("prompts ask for the site's language only", () => {
+  const mood = albumMoodPrompt({ mbid: "m", title: "T", artist: "A", tags: [] }, "fr");
+  assert.match(mood.system, /French/);
+  assert.doesNotMatch(mood.system, /English/);
+  const input = { name: "me", listens12m: 100, artists12m: ["A"], albums12m: [], recentArtists: [], archetypes: [], genres: [] };
+  assert.match(portraitPrompt(input, "en").system, /Write in English/);
+});
+
+test("cleanDescription keeps paragraphs and trims the rest", () => {
+  assert.equal(cleanDescription("  Hi   there \r\n\r\n\r\n\nSecond  "), "Hi there\n\nSecond");
+  assert.equal(cleanDescription("x".repeat(900)).length, 600);
 });

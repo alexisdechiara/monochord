@@ -174,9 +174,11 @@ export const AI_USAGES: readonly AiUsageDef[] = [
   },
   {
     id: "listenerPortrait",
-    defaults: { monthlyTokenCap: 20_000, maxCallsPerRun: 1, frequency: "monthly" },
-    maxOutputTokens: 700,
-    cacheDays: 400,
+    // On demand from Admin › Instance ("Write with AI"): never cached, so
+    // each click gives a new draft.
+    defaults: { monthlyTokenCap: 20_000, maxCallsPerRun: 1, frequency: "manual" },
+    maxOutputTokens: 400,
+    cacheDays: 0,
   },
 ];
 

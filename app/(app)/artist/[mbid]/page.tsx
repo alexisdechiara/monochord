@@ -41,6 +41,7 @@ import { FilterPills } from "@/components/achordion/filter-pills";
 import type { ArtistExternalLink } from "@/lib/clients/musicbrainz";
 import { SimilarArtists } from "@/components/achordion/similar-artists";
 import { ArtistOwnerStats } from "@/components/achordion/artist-owner-stats";
+import { normalizeArtistRelations, relatedArtistRows } from "@/lib/artist-relations";
 import { TopTracksList } from "@/components/achordion/top-tracks-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArtistArtwork } from "@/components/achordion/artist-artwork";
@@ -284,7 +285,11 @@ async function ArtistBody({
       {/* The owner's listening of this artist, then the world's: a
           full-width band right under the header. */}
       <Suspense fallback={<Skeleton className="h-40 w-full rounded-xl" />}>
-        <ArtistOwnerStats mbid={mbid} name={artist.name} />
+        <ArtistOwnerStats
+          mbid={mbid}
+          name={artist.name}
+          related={relatedArtistRows(normalizeArtistRelations(artist.relations), 30).map(({ mbid, name }) => ({ mbid, name }))}
+        />
       </Suspense>
 
       {/* Single grid that absorbs everything below the hero/tags so

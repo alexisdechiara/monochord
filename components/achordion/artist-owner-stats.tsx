@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { getListenHistory } from "@/lib/listen-history";
 import { getArtistListeners, getTopRecordingsForArtist } from "@/lib/clients/listenbrainz";
 import { withLookupDeadline } from "@/lib/clients/musicbrainz";
@@ -12,7 +12,7 @@ import { getAppearance } from "@/lib/appearance-server";
 import { ownArtistColor } from "@/lib/artist-color";
 import { artistHref, recordingHref } from "@/lib/entity-links";
 import { discoveryWhy } from "@/lib/ai/usages/discovery-why";
-import { inLanguage } from "@/lib/ai/usages-core";
+import { discoveryReason, type RelatedArtist } from "@/lib/discovery-reason";
 import { Sparkles } from "lucide-react";
 import { HistoryStatusNote } from "./history-status";
 import { RelativeTime } from "./relative-time";
@@ -28,7 +28,16 @@ import { RelativeTime } from "./relative-time";
  * The world figures are optional: each one is left out when
  * ListenBrainz doesn't answer in time or has no data.
  */
-export async function ArtistOwnerStats({ mbid, name }: { mbid: string; name: string }) {
+export async function ArtistOwnerStats({
+  mbid,
+  name,
+  related = [],
+}: {
+  mbid: string;
+  name: string;
+  /** Artists MusicBrainz relates to this one, for the discovery reason without AI. */
+  related?: RelatedArtist[];
+}) {
   const [{ listens, status }, t, format] = await Promise.all([
     getListenHistory(),
     getTranslations("ArtistMine"),
@@ -50,13 +59,17 @@ export async function ArtistOwnerStats({ mbid, name }: { mbid: string; name: str
     );
   }
 
-  const [world, worldTop, why, locale] = await Promise.all([
+  const [world, worldTop, why] = await Promise.all([
     withLookupDeadline(getArtistListeners(mbid), 4000).catch(() => null),
     withLookupDeadline(getTopRecordingsForArtist(mbid), 4000).catch(() => []),
-    discoveryWhy(mbid),
-    getLocale(),
+    discoveryWhy(mbid).catch(() => null),
   ]);
-  const whyText = why ? inLanguage(why, locale.slice(0, 2)) : null;
+  // A recent discovery: the AI sentence when the usage wrote one, else the
+  // related artists (MusicBrainz) the owner already knew, worked out here.
+  const reason = discoveryReason(listens, mbid, nowSeconds(), related);
+  const relatedLinks = why
+    ? why.related.map((r) => ({ key: r, href: artistHref({ name: r }), name: r }))
+    : (reason?.related ?? []).map((r) => ({ key: r.mbid, href: artistHref(r), name: r.name }));
   const { listenerRank, worldShare } = worldComparison(owner, stats.count, world);
   const favourite = stats.tracks[0];
   const favouriteWorldRank =
@@ -86,26 +99,31 @@ export async function ArtistOwnerStats({ mbid, name }: { mbid: string; name: str
       </h2>
       <p className="text-muted-foreground mt-0.5 text-xs">{t("subtitle", { owner })}</p>
 
-      {why && whyText && (
+      {(why || (reason && relatedLinks.length > 0)) && (
         <div className="bg-primary/10 mt-4 rounded-lg p-3 text-sm">
           <p className="text-primary mb-1 flex items-center gap-1.5 text-xs font-medium">
-            <Sparkles className="size-3.5" aria-hidden />
+            {why && <Sparkles className="size-3.5" aria-hidden />}
             {t("discoveryTitle")}
           </p>
-          <p lang={whyText.lang} className="leading-6">{whyText.text}</p>
-          {why.related.length > 0 && (
-            <p className="text-muted-foreground mt-1 text-xs">
-              {t.rich("discoveryRelated", {
+          {why && (
+            <p lang={why.lang} className="leading-6">
+              {why.text}
+            </p>
+          )}
+          {relatedLinks.length > 0 && (
+            <p className={why ? "text-muted-foreground mt-1 text-xs" : "leading-6"}>
+              {t.rich(why ? "discoveryRelated" : "discoveryRelatedPlain", {
+                owner,
                 artists: () =>
                   format.list(
-                    why.related.map((r) => (
+                    relatedLinks.map((r) => (
                       <Link
-                        key={r}
-                        href={artistHref({ name: r })}
+                        key={r.key}
+                        href={r.href}
                         prefetch={false}
                         className="text-foreground inline-block underline-offset-4 hover:underline pointer-coarse:py-1"
                       >
-                        {r}
+                        {r.name}
                       </Link>
                     )),
                     { type: "conjunction" },
@@ -113,7 +131,7 @@ export async function ArtistOwnerStats({ mbid, name }: { mbid: string; name: str
               })}
             </p>
           )}
-          <p className="text-muted-foreground mt-1 text-[11px]">{t("aiNote")}</p>
+          {why && <p className="text-muted-foreground mt-1 text-[11px]">{t("aiNote")}</p>}
         </div>
       )}
 

@@ -41,8 +41,7 @@
     "currentlySpinning": "Currently spinning <artists></artists>.",
     "eyebrowSince": "ListenBrainz profile · listening since {date}",
     "discovery": "Discovery of the month · <artist></artist>",
-    "discoveryWhy": "First heard this month, {count, plural, one {# listen} other {# listens}} since.",
-    "aiPortraitNote": "(written by AI)"
+    "discoveryWhy": "First heard this month, {count, plural, one {# listen} other {# listens}} since."
   },
   "Listens": {
     "title": "Listens",
@@ -703,7 +702,8 @@
     "favouriteOutside": "Your favourite track, “{track}”, isn’t among its {size, number} most played tracks worldwide.",
     "discoveryTitle": "Why this discovery",
     "discoveryRelated": "Close to <artists></artists>",
-    "aiNote": "Written by AI from the listening history."
+    "aiNote": "Written by AI from the listening history.",
+    "discoveryRelatedPlain": "Discovered lately. Before that, {owner} already listened to <artists></artists>, which MusicBrainz links to this artist."
   },
   "Search": {
     "label": "Search for an artist",
@@ -1249,7 +1249,7 @@
         },
         "artistBio": {
           "name": "Translated artist bio",
-          "description": "Translates the Wikipedia bio of the most played artists when none exists in the visitor's language. Shown on the artist page, marked as translated by AI."
+          "description": "Translates the Wikipedia bio of the most played artists into the site's language when it has no article in it. Shown on the artist page, marked as translated by AI. Without AI, the bio shows in the language Wikipedia has."
         },
         "historySearch": {
           "name": "Plain-words search",
@@ -1257,16 +1257,42 @@
         },
         "albumMood": {
           "name": "Album mood",
-          "description": "Gives the most played albums 2 to 4 mood words (melancholic, sunny…), shown on the album page."
+          "description": "Gives the most played albums 2 to 4 mood words (melancholic, sunny…) in the site's language, shown on the album page under the tags, which stay there without AI."
         },
         "discoveryWhy": {
           "name": "Why this discovery",
-          "description": "For artists discovered in the last 60 days, a sentence linking them to the long-time favourites, on the artist page. One call per run."
+          "description": "For artists discovered in the last 60 days, a sentence in the site's language linking them to the long-time favourites, on the artist page. One call per run. Without AI, the page lists the related artists you already listened to."
         },
         "listenerPortrait": {
-          "name": "Listener portrait",
-          "description": "A short portrait written each month from the history, under the \"Currently spinning\" line of the profile."
+          "name": "Profile description",
+          "description": "A draft of your profile description, written on demand when you click “Write with AI” in Admin › Instance. You edit it before saving. Without AI, “Suggest a text” writes one from your history."
         }
+      }
+    },
+    "profile": {
+      "label": "Profile description",
+      "placeholder": "A few words about you and your listening, shown under your name.",
+      "help": "Shown to every visitor under your name, as you wrote it. Plain text. Written in the site’s default language.",
+      "count": "{count} / {max}",
+      "draftTemplate": "Suggest a text",
+      "draftAi": "Write with AI",
+      "drafting": "Writing…",
+      "replaceConfirm": "Replace the current text with a suggestion?",
+      "save": "Save the description",
+      "saved": "Description saved.",
+      "aiOff": "“Write with AI” appears once an AI key is set and the “Profile description” usage is on (Admin › AI).",
+      "errors": {
+        "notOwner": "Only the owner can do this.",
+        "tooFewListens": "Not enough listens yet (50 in the last 12 months are needed).",
+        "budget": "This month’s AI budget is used up.",
+        "disabled": "The “Profile description” AI usage is off.",
+        "notConfigured": "No AI key or model is set.",
+        "aiFailed": "The AI didn’t answer, try again."
+      },
+      "template": {
+        "top": "I mostly listen to {artists}.",
+        "recent": "Lately, {artists} {count, plural, one {is} other {are}} on repeat.",
+        "albums": "Albums I keep coming back to: {albums}."
       }
     }
   },

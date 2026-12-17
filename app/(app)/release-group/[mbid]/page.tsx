@@ -30,7 +30,7 @@ import { EmbedShareButton } from "@/components/achordion/embed-share-button";
 import { TagChips } from "@/components/achordion/tag-chips";
 import { EmptyState } from "@/components/achordion/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { albumMood } from "@/lib/ai/usages/album-mood";
 
 interface PageParams {
@@ -134,7 +134,7 @@ async function AlbumBody({ mbid }: { mbid: string }) {
   const tags = mergeTagsAndGenres(rg.tags, rg.genres);
   const year = rg["first-release-date"]?.slice(0, 4);
   const t = await getTranslations("Entity");
-  const mood = await albumMood(rg.id, (await getLocale()).slice(0, 2)).catch(() => null);
+  const mood = await albumMood(rg.id).catch(() => null);
   const rawType =
     rg["primary-type"] ??
     (rg["secondary-types"]?.length ? rg["secondary-types"][0] : null);
@@ -228,8 +228,8 @@ async function AlbumBody({ mbid }: { mbid: string }) {
       {mood && (
         <p className="text-muted-foreground -mt-2 flex flex-wrap items-center gap-1.5 pb-4 text-xs">
           <span>{t("mood")}</span>
-          {mood.map((m) => (
-            <span key={m} className="bg-primary/10 text-primary rounded-full px-2.5 py-0.5 font-medium">
+          {mood.words.map((m) => (
+            <span key={m} lang={mood.lang} className="bg-primary/10 text-primary rounded-full px-2.5 py-0.5 font-medium">
               {m}
             </span>
           ))}
