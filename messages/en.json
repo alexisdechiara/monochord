@@ -261,7 +261,41 @@
     "readOn": "Read on {source}",
     "bannerAlt": "{name} banner",
     "logoAlt": "{name} logo",
-    "imagesByAudioDb": "Images: TheAudioDB"
+    "imagesByAudioDb": "Images: TheAudioDB",
+    "relatedArtists": "Related artists",
+    "labels": "Labels",
+    "relations": {
+      "memberOfBand": "member",
+      "collaboration": "collaboration",
+      "supportingMusician": "supporting musician",
+      "subgroup": "subgroup",
+      "founder": "founder",
+      "isPerson": "same person",
+      "family": "family",
+      "partner": "partner",
+      "tribute": "tribute",
+      "teacher": "teacher or student",
+      "conductor": "conductor",
+      "voiceActor": "voice acting",
+      "rename": "former or later name",
+      "other": "related"
+    },
+    "credits": {
+      "title": "Credits",
+      "composer": "Composer",
+      "lyricist": "Lyrics",
+      "writer": "Writer",
+      "producer": "Producer",
+      "vocal": "Vocals",
+      "instrument": "Instruments",
+      "performer": "Performer",
+      "arranger": "Arrangement",
+      "conductor": "Conductor",
+      "mix": "Mix",
+      "recording": "Recording",
+      "mastering": "Mastering",
+      "other": "Other"
+    }
   },
   "Actions": {
     "menu": "Track actions",

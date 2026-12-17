@@ -261,7 +261,41 @@
     "readOn": "Lire sur {source}",
     "bannerAlt": "Bannière de {name}",
     "logoAlt": "Logo de {name}",
-    "imagesByAudioDb": "Images : TheAudioDB"
+    "imagesByAudioDb": "Images : TheAudioDB",
+    "relatedArtists": "Artistes liés",
+    "labels": "Labels",
+    "relations": {
+      "memberOfBand": "membre",
+      "collaboration": "collaboration",
+      "supportingMusician": "musicien d'accompagnement",
+      "subgroup": "sous-groupe",
+      "founder": "fondation",
+      "isPerson": "même personne",
+      "family": "famille",
+      "partner": "couple",
+      "tribute": "hommage",
+      "teacher": "professeur ou élève",
+      "conductor": "chef d'orchestre",
+      "voiceActor": "doublage",
+      "rename": "ancien ou nouveau nom",
+      "other": "lien"
+    },
+    "credits": {
+      "title": "Crédits",
+      "composer": "Composition",
+      "lyricist": "Paroles",
+      "writer": "Écriture",
+      "producer": "Production",
+      "vocal": "Voix",
+      "instrument": "Instruments",
+      "performer": "Interprétation",
+      "arranger": "Arrangements",
+      "conductor": "Direction",
+      "mix": "Mixage",
+      "recording": "Enregistrement",
+      "mastering": "Mastering",
+      "other": "Autre"
+    }
   },
   "Actions": {
     "menu": "Actions sur le titre",
