@@ -42,6 +42,7 @@ export function TopArtistsList({ artists, bare = false }: { artists: ArtistEntry
               className="size-9 shrink-0"
               fallbackClassName="text-xs"
               width={128}
+              color={colors[i]}
             />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">
