@@ -68,7 +68,10 @@ export function IconTooltip({
           // Long labels also wrap onto multiple lines (no
           // `whitespace-nowrap`) so even a center-aligned bubble near
           // the page edge stays inside the viewport.
-          "bg-foreground text-background pointer-events-none absolute z-50 w-max rounded-md px-2.5 py-1 text-xs font-medium opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100",
+          // Out of the layout until shown (`hidden`, not `opacity-0`): a
+          // hidden bubble near the page edge would still widen the page
+          // and make phones scroll sideways.
+          "bg-foreground text-background pointer-events-none absolute z-50 hidden w-max rounded-md px-2.5 py-1 text-xs font-medium shadow-md group-hover:block group-focus-within:block",
           "max-w-[min(20rem,calc(100vw-1rem))]",
           side === "bottom" ? "top-[calc(100%+6px)]" : "bottom-[calc(100%+6px)]",
           align === "center" && "left-1/2 -translate-x-1/2",
