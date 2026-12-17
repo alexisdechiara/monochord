@@ -32,8 +32,10 @@
       "overview": "Aperçu",
       "listens": "Écoutes",
       "stats": "Stats",
-      "loves": "Cœurs"
-    }
+      "loves": "Cœurs",
+      "relations": "Liens"
+    },
+    "relations": "Relations"
   },
   "Profile": {
     "eyebrow": "Profil ListenBrainz",
@@ -179,6 +181,59 @@
     "topArtistsOf": "Sur tes {count, plural, one {# coup de cœur} other {# coups de cœur}}",
     "artistShare": "{count, plural, one {# titre} other {# titres}} · {pct}",
     "topArtistsOfLatest": "Sur tes {count, plural, one {dernier coup de cœur} other {# derniers coups de cœur}}"
+  },
+  "Relations": {
+    "title": "Relations",
+    "intro": "Chaque point est un artiste que tu écoutes, sa taille suit tes écoutes. Les liens viennent des genres MusicBrainz, des collaborations, des groupes et des artistes similaires selon ListenBrainz ; les artistes proches forment des galaxies.",
+    "loading": "Chargement du graphe",
+    "error": "Le graphe n’a pas pu être chargé. Réessaie dans un moment.",
+    "noWebgl": "Ton navigateur n’affiche pas WebGL 2, nécessaire pour dessiner le graphe.",
+    "settling": "Mise en place des galaxies…",
+    "canvasLabel": "{count, plural, one {Graphe d’un artiste} other {Graphe de # artistes}} et de leurs relations",
+    "reset": "Recentrer",
+    "search": "Chercher un artiste",
+    "empty": {
+      "title": "Pas encore de graphe",
+      "body": "Le graphe se construit en arrière-plan à partir de ton historique d’écoutes. Il apparaîtra ici dans quelques minutes."
+    },
+    "building": {
+      "title": "Le graphe se construit",
+      "progress": "{done, number} artistes analysés sur {total, number}"
+    },
+    "period": {
+      "label": "Période",
+      "all": "Tout",
+      "1y": "12 mois",
+      "30d": "30 jours"
+    },
+    "color": {
+      "label": "Couleurs",
+      "galaxy": "Galaxies",
+      "artist": "Couleur de l’artiste"
+    },
+    "links": {
+      "label": "Liens affichés",
+      "genre": "Genres",
+      "collab": "Collaborations",
+      "member": "Groupes",
+      "similar": "Similaires"
+    },
+    "themes": {
+      "label": "Thèmes"
+    },
+    "galaxies": {
+      "title": "Galaxies",
+      "help": "Des artistes plus liés entre eux qu’avec le reste. Touche une galaxie pour la mettre en avant.",
+      "unnamed": "Sans genre commun"
+    },
+    "unlinked": "Sans lien",
+    "listens": "{count, plural, one {# écoute} other {# écoutes}}",
+    "artists": "{count, plural, one {# artiste} other {# artistes}}",
+    "related": "{count, plural, =0 {Aucun artiste lié} one {# artiste lié} other {# artistes liés}}",
+    "noRelated": "Aucun lien avec les types affichés.",
+    "openArtist": "Voir la page de l’artiste",
+    "close": "Fermer",
+    "summary": "{artists, plural, one {# artiste} other {# artistes}}, {links, plural, one {# lien} other {# liens}}"
   },
   "Entity": {
     "track": "Titre",
@@ -982,7 +1037,8 @@
         "tabNames": {
           "listens": "Écoutes",
           "stats": "Stats",
-          "loves": "Coups de cœur"
+          "loves": "Coups de cœur",
+          "relations": "Relations"
         },
         "tabsHelp": "Un onglet masqué quitte seulement le menu : sa page reste accessible par son adresse."
       },

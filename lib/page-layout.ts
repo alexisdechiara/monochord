@@ -173,13 +173,13 @@ export function packRows(blocks: Block[]): Block[][] {
 
 export const CONTENT_WIDTHS = ["narrow", "normal", "wide"] as const;
 export const DENSITIES = ["comfortable", "compact"] as const;
-export const OPTIONAL_TABS = ["listens", "stats", "loves"] as const;
+export const OPTIONAL_TABS = ["listens", "stats", "loves", "relations"] as const;
 export type OptionalTab = (typeof OPTIONAL_TABS)[number];
 
 export const globalLayoutSchema = z.object({
   width: z.enum(CONTENT_WIDTHS).default("normal"),
   density: z.enum(DENSITIES).default("comfortable"),
-  hiddenTabs: z.array(z.enum(OPTIONAL_TABS)).max(3).default([]),
+  hiddenTabs: z.array(z.enum(OPTIONAL_TABS)).max(OPTIONAL_TABS.length).default([]),
 });
 export type GlobalLayout = z.output<typeof globalLayoutSchema>;
 
