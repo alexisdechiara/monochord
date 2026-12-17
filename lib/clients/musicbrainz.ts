@@ -11,7 +11,16 @@ import { createPersistentTier, type PersistentTier } from "@/lib/persistent-tier
 
 const MB_BASE = "https://musicbrainz.org/ws/2";
 
-const MIN_INTERVAL_MS = 1000;
+// MusicBrainz allows one request a second per IP. Spacing calls exactly
+// 1000 ms apart at our end isn't enough: network jitter lands some of
+// them closer together at theirs, and MusicBrainz answers those with a
+// 503 "server is currently busy" (its rate-limit reply). A tenth of a
+// second of margin keeps them apart.
+const MIN_INTERVAL_MS = 1100;
+
+// After a busy reply, cache warming stays out of the queue this long, so
+// the visitor's retry and the next pages get every slot.
+const BACKGROUND_BACKOFF_MS = 30_000;
 
 // Hard ceiling on a single MB HTTP round-trip. MB normally answers
 // sub-second to ~2s; when it degrades it can sit on a connection for
@@ -38,7 +47,8 @@ export class MusicBrainzError extends Error {
     message: string,
   ) {
     super(message);
-    if (status === 429) {
+    // 503 is how MusicBrainz says "slow down" (and our own full queue).
+    if (status === 429 || status === 503) {
       this.digest = "MB_RATE_LIMITED";
     }
   }
@@ -213,14 +223,15 @@ async function fetchQueued<T>(
     };
 
     let res = await doFetch();
-    // 429 resilience. The 1-req/sec throttle is per-instance, so N warm
-    // Vercel instances can collectively exceed MB's rate limit and get
-    // a 429. Rather than surface the rate-limit error page on a
-    // transient spike, honor MB's Retry-After (capped) and retry ONCE.
-    // Bounded so worst-case latency (≤2s wait + one 8s fetch) stays
-    // well under the function limit. A second 429 falls through to the
-    // throw below → the MB_RATE_LIMITED error page, as before.
-    if (res.status === 429) {
+    // Rate-limit resilience. MusicBrainz says "slow down" with a 503
+    // ("server is currently busy") and sometimes a 429. Honor its
+    // Retry-After (capped) and retry ONCE, and keep background work out
+    // of the queue for a while. Bounded so worst-case latency (≤2s wait
+    // + one 8s fetch) stays reasonable. A second refusal falls through
+    // to the throw below; the persistent tier then serves a stale copy
+    // when it has one.
+    if (res.status === 429 || res.status === 503) {
+      shared.queue.holdBackground(BACKGROUND_BACKOFF_MS);
       const retryAfter = Number(res.headers.get("Retry-After"));
       const waitMs = Math.min(
         Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1000,
@@ -231,12 +242,10 @@ async function fetchQueued<T>(
     }
     if (!res.ok) {
       const body = await res.text().catch(() => "");
-      if (res.status === 429) {
-        // User-impacting rate limit (survived the single retry above).
-        // Record it (fire-and-forget) + log so MB pressure is visible in
-        // Upstash (/admin) and Vercel logs — mbFetch is otherwise silent.
-        console.warn("[mb] rate-limited by MusicBrainz after retry");
-        console.warn(`[mb-429] rate limited after retry: ${path}`);
+      if (res.status === 429 || res.status === 503) {
+        // Still refused after the single retry above: log it, mbFetch is
+        // otherwise silent.
+        console.warn(`[mb-${res.status}] refused after retry: ${path}`);
       }
       throw new MusicBrainzError(res.status, `MB ${res.status}: ${body.slice(0, 200)}`);
     }
