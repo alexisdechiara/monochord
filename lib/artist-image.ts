@@ -79,6 +79,15 @@ export async function resolveArtistImage(
   return run;
 }
 
+/** Cached image for an MBID, or `undefined` when it has never been
+ *  resolved. Reads the volume only: no upstream call. */
+export async function cachedArtistImageByMbid(
+  mbid: string,
+): Promise<string | null | undefined> {
+  const cached = await readCached(ARTIST_IMAGE_CACHE, `v3:mbid:${mbid}`);
+  return cached.hit ? decodeResolved(cached.value).url : undefined;
+}
+
 /** Cached image for an artist known only by name (set whenever the same
  *  artist was resolved by MBID with that name), or a miss. */
 export async function cachedArtistImageByName(
