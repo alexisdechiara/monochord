@@ -4,7 +4,7 @@ import type { StatRange } from "@/lib/types/stat-range";
 import { getArtistMapStat } from "@/lib/lb-stats";
 import type { FadingArtist } from "@/lib/stats-history";
 import type { HistoryRace, Newcomer } from "@/lib/stats-period";
-import { LazyArtistAvatar } from "@/components/achordion/lazy-artist-avatar";
+import { CachedArtistAvatar } from "@/components/achordion/cached-artist-avatar";
 import { distinctArtistColors } from "@/lib/artist-color";
 import { artistHref } from "@/lib/entity-links";
 import { countryName } from "@/lib/country-codes";
@@ -58,7 +58,7 @@ function ArtistRow({
 }) {
   return (
     <li className="flex min-w-0 items-center gap-3 py-2.5 pointer-coarse:py-3">
-      <LazyArtistAvatar mbid={mbid} name={name} className="size-8 shrink-0" width={64} />
+      <CachedArtistAvatar mbid={mbid} name={name} className="size-8 shrink-0" width={64} />
       <Link
         href={artistHref({ mbid, name })}
         prefetch={false}

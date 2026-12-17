@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LazyArtistAvatar } from "./lazy-artist-avatar";
+import { CachedArtistAvatar } from "./cached-artist-avatar";
 import { artistHref } from "@/lib/entity-links";
 import { distinctArtistColors } from "@/lib/artist-color";
 import { useFormatter, useTranslations } from "next-intl";
@@ -36,7 +36,7 @@ export function TopArtistsList({ artists, bare = false }: { artists: ArtistEntry
             <span className="text-muted-foreground w-5 shrink-0 text-xs tabular-nums">
               {i + 1}
             </span>
-            <LazyArtistAvatar
+            <CachedArtistAvatar
               mbid={a.artist_mbid ?? null}
               name={a.artist_name}
               className="size-9 shrink-0"
