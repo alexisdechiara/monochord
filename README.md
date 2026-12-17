@@ -67,7 +67,7 @@ Environment variables are optional and always win over what the wizard saved; [`
 | `DISPLAY_TIMEZONE` | Time zone for dates and listening hours (default `Europe/Paris`) |
 | `DATA_DIR` | Directory for the settings, the SQLite database (`monochord.db`) and its daily backups (mount a volume here) |
 | `HISTORY_SYNC_INTERVAL_MINUTES` | Minutes between background refreshes of the cached listening history (default 10, `0` disables the timer) |
-| `IMAGE_CACHE_MB` | Disk budget for the AVIF / WebP copies of covers and artist photos in `DATA_DIR/images` (default 1024); least recently viewed go first |
+| `IMAGE_CACHE_MB` | Disk budget for the AVIF / WebP copies of covers and artist photos in `DATA_DIR/images` (default 1000); least recently viewed go first |
 | `FANART_API_KEY` | fanart.tv key, artist photo and album cover fallback (Wikidata, then fanart.tv, then Deezer for photos; Cover Art Archive, then fanart.tv, iTunes, Deezer for covers) |
 | `TRUST_PROXY_HEADER` | Header carrying the visitor's IP for rate limiting: `x-forwarded-for` (default), `x-real-ip` or `none` |
 

@@ -12,7 +12,7 @@ import { type ImageWidth } from "@/lib/image-proxy";
 
 /**
  * Covers and artist photos converted once to AVIF + WebP and kept in
- * DATA_DIR/images, within IMAGE_CACHE_MB (default 1024 MB, least
+ * DATA_DIR/images, within IMAGE_CACHE_MB (default 1000 MB, least
  * recently served dropped first). A picture not converted yet is
  * queued (one conversion at a time) and its original served meanwhile,
  * so a cold page is never slower than without the cache.
@@ -31,7 +31,8 @@ export function imageKey(url: string, width: ImageWidth): string {
 
 function budgetBytes(): number {
   const mb = Number(process.env.IMAGE_CACHE_MB);
-  return (Number.isFinite(mb) && mb > 0 ? mb : 1024) * 1024 * 1024;
+  // Decimal megabytes, like the sizes the admin page shows.
+  return (Number.isFinite(mb) && mb > 0 ? mb : 1000) * 1_000_000;
 }
 
 type State = {
