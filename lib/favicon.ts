@@ -50,3 +50,26 @@ export function faviconHost(host: string): string {
 export function faviconUrl(host: string, size = 64): string {
   return `https://www.google.com/s2/favicons?domain=${faviconHost(host)}&sz=${size}`;
 }
+
+/**
+ * Library and authority-file hosts that publish no favicon: Google s2
+ * answers them with a 404 (and a generic globe), which only adds
+ * console noise. Their links show a plain globe icon instead.
+ */
+const NO_FAVICON_HOSTS = [
+  "viaf.org",
+  "d-nb.info",
+  "musique.qub.ca",
+  "id.loc.gov",
+  "isni.org",
+  "catalogue.bnf.fr",
+  "data.bnf.fr",
+  "id.ndl.go.jp",
+  "lccn.loc.gov",
+];
+
+/** True when `host` (or a parent domain) is known to have no favicon. */
+export function hasNoFavicon(host: string): boolean {
+  const h = host.toLowerCase().replace(/^www\./, "");
+  return NO_FAVICON_HOSTS.some((d) => h === d || h.endsWith(`.${d}`));
+}
