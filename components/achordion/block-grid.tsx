@@ -28,7 +28,7 @@ export function BlockGrid({
           <div
             key={b.id}
             data-block={b.id}
-            className={cn("min-w-0 [&>section]:h-full", WIDTH_CLASS[b.width], !b.mobile && "hidden lg:block")}
+            className={cn("min-w-0 empty:hidden [&>section]:h-full", WIDTH_CLASS[b.width], !b.mobile && "hidden lg:block")}
           >
             {content}
           </div>

@@ -17,7 +17,7 @@ const CSP = [
   // Cover art (CAA / archive.org), MusicBrainz, Wikimedia photos,
   // DiceBear avatars, favicons (Google s2), iTunes / Deezer artwork
   // fallbacks, fanart.tv artist photos.
-  "img-src 'self' data: blob: https://archive.org https://*.archive.org https://coverartarchive.org https://musicbrainz.org https://gravatar.com https://api.dicebear.com https://upload.wikimedia.org https://commons.wikimedia.org https://thumb.wikimedia.org https://www.google.com https://*.gstatic.com https://*.mzstatic.com https://*.dzcdn.net https://assets.fanart.tv",
+  "img-src 'self' data: blob: https://archive.org https://*.archive.org https://coverartarchive.org https://musicbrainz.org https://gravatar.com https://api.dicebear.com https://upload.wikimedia.org https://commons.wikimedia.org https://thumb.wikimedia.org https://www.google.com https://*.gstatic.com https://*.mzstatic.com https://*.dzcdn.net https://assets.fanart.tv https://r2.theaudiodb.com https://www.theaudiodb.com",
   "connect-src 'self' https://api.listenbrainz.org https://listenbrainz.org https://musicbrainz.org https://coverartarchive.org https://archive.org https://*.archive.org https://api.dicebear.com",
   "frame-src 'self'",
   "frame-ancestors 'self'",

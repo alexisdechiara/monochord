@@ -42,7 +42,7 @@ test.describe("admin, as the owner", () => {
   test("instance settings save", async ({ page }) => {
     await page.goto("/admin/instance");
     await expect(page.getByLabel("Time zone")).toBeVisible();
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Settings saved")).toBeVisible();
   });
 
