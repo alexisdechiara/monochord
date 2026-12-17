@@ -132,11 +132,44 @@ export function mergeListens(
   incoming: StoredListen[],
 ): StoredListen[] {
   if (incoming.length === 0) return existing;
+  // A placeholder (msid null, stored after a correction before
+  // ListenBrainz had filed the copy) is replaced by the real listen.
+  const real = new Set(
+    incoming.filter((l) => l.msid !== null).map((l) => `${l.ts}\u0000${foldName(l.artist)}\u0000${foldName(l.track)}`),
+  );
   const byKey = new Map<string, StoredListen>();
-  for (const l of existing) byKey.set(listenKey(l), l);
+  for (const l of existing) {
+    if (l.msid === null && real.has(`${l.ts}\u0000${foldName(l.artist)}\u0000${foldName(l.track)}`)) continue;
+    byKey.set(listenKey(l), l);
+  }
   // Incoming wins: a re-fetched listen may carry a fresher MBID mapping.
   for (const l of incoming) byKey.set(listenKey(l), l);
   return [...byKey.values()].sort((a, b) => b.ts - a.ts);
+}
+
+const foldName = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
+
+/** A listen the owner added (a correction), kept until syncs have it. */
+export interface Insert {
+  listen: StoredListen;
+  /** Unix ms. */
+  at: number;
+}
+
+/**
+ * Re-add the owner's recent inserts to a list a sync built from its own
+ * copy of the file (which may predate them). Expired inserts are
+ * dropped; run `withoutDeleted` afterwards so tombstones still win.
+ */
+export function withInserted(listens: StoredListen[], inserted: Insert[], now: number): StoredListen[] {
+  const sameSlot = (l: StoredListen) => `${l.ts}\u0000${foldName(l.artist)}\u0000${foldName(l.track)}`;
+  const known = new Set(listens.filter((l) => l.msid !== null).map(sameSlot));
+  const live = inserted
+    .filter((i) => now - i.at < TOMBSTONE_TTL_MS)
+    .map((i) => i.listen)
+    // A placeholder is no longer needed once the real copy is there.
+    .filter((l) => l.msid !== null || !known.has(sameSlot(l)));
+  return live.length === 0 ? listens : mergeListens(listens, live);
 }
 
 /** Drop one listen (after the owner deleted it on ListenBrainz). */

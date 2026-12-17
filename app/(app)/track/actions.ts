@@ -12,7 +12,7 @@ import {
 } from "@/lib/clients/listenbrainz";
 import { removeFromHistory, replaceInHistory, requestHistoryRefresh } from "@/lib/listen-history";
 import { toStoredListen, type StoredListen } from "@/lib/listen-history-core";
-import { parseListenEdit } from "@/lib/listen-edit";
+import { foldField, parseListenEdit, sameAfterFolding } from "@/lib/listen-edit";
 
 /** Error codes, not sentences: the client renders them through the
  *  `Actions.errors` messages so they follow the visitor's language. */
@@ -22,7 +22,9 @@ export type ActionErrorCode =
   | "noToken"
   | "failed"
   /** Edit: the corrected copy was sent but the old listen couldn't be deleted. */
-  | "editPartial";
+  | "editPartial"
+  /** Edit: ListenBrainz treats the correction as the same listen; nothing was deleted. */
+  | "editNoEffect";
 export type ActionResult = { ok: true } | { ok: false; error: ActionErrorCode };
 
 const MBID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -101,6 +103,10 @@ export async function editListenAction(input: {
   artist: string;
   release: string | null;
   durationMs: number | null;
+  /** The listen as it is now, to spot case-only corrections. */
+  currentTrack: string;
+  currentArtist: string;
+  currentRelease: string | null;
 }): Promise<ActionResult> {
   const auth = await ownerToken();
   if (!auth.ok) return auth;
@@ -131,6 +137,21 @@ export async function editListenAction(input: {
     console.error("[editListenAction] submit", e instanceof Error ? e.message : e);
     return { ok: false, error: "failed" };
   }
+  // Look for the corrected copy BEFORE deleting anything: when
+  // ListenBrainz files it under the same MSID (a case-only fix can do
+  // that), the "old" listen IS the new one and deleting it would lose it.
+  const found = await findSubmitted(auth.owner, input.listenedAt, edit.track, edit.artist, input.recordingMsid).catch(
+    () => null,
+  );
+  const original = parseListenEdit({
+    track: input.currentTrack,
+    artist: input.currentArtist,
+    release: input.currentRelease,
+  });
+  if (found?.msid === input.recordingMsid || (!found && original && sameAfterFolding(edit, original))) {
+    revalidateOwner(auth.owner, cacheTagsLB.userListens(auth.owner));
+    return { ok: false, error: "editNoEffect" };
+  }
   try {
     await deleteListen(auth.token, input.recordingMsid, input.listenedAt);
   } catch (e) {
@@ -140,7 +161,7 @@ export async function editListenAction(input: {
   }
   await replaceInHistory(
     { ts: input.listenedAt, msid: input.recordingMsid },
-    await findSubmitted(auth.owner, input.listenedAt, edit.track, edit.artist).catch(() => null) ?? {
+    found ?? {
       ts: input.listenedAt,
       // ListenBrainz assigns the MSID; until the next walk finds it,
       // this copy can't be deleted or edited again from Monochord.
@@ -171,14 +192,25 @@ async function findSubmitted(
   ts: number,
   track: string,
   artist: string,
+  oldMsid: string,
 ): Promise<StoredListen | null> {
+  // Names are compared folded: ListenBrainz may normalise what it stores.
+  const t = foldField(track);
+  const a = foldField(artist);
   for (let attempt = 0; attempt < 3; attempt++) {
     await new Promise((r) => setTimeout(r, 1500));
     const page = await getListensPage(owner, { maxTs: ts + 1, count: 25 });
-    const hit = page.find(
-      (l) => l.listened_at === ts && l.track_metadata.track_name === track && l.track_metadata.artist_name === artist,
+    const hits = page.filter(
+      (l) =>
+        l.listened_at === ts &&
+        foldField(l.track_metadata.track_name) === t &&
+        foldField(l.track_metadata.artist_name) === a,
     );
-    if (hit) return toStoredListen(hit);
+    // A copy with a new MSID is the corrected one. The old MSID alone
+    // means ListenBrainz kept a single listen (after the last attempt).
+    const fresh = hits.find((l) => l.recording_msid !== oldMsid);
+    if (fresh) return toStoredListen(fresh);
+    if (hits.length > 0 && attempt === 2) return toStoredListen(hits[0]);
   }
   return null;
 }

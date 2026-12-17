@@ -37,3 +37,21 @@ export function isUnchanged(edit: ListenEdit, current: ListenEdit): boolean {
     (edit.release ?? null) === (current.release ?? null)
   );
 }
+
+/** Case-, width- and space-insensitive form of a field. */
+export function foldField(s: string | null | undefined): string {
+  return (s ?? "").normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+/**
+ * True when the edit only changes case, spacing or character width.
+ * ListenBrainz may then treat the corrected copy as the very same listen
+ * (same MSID): deleting the "old" one would delete the only copy.
+ */
+export function sameAfterFolding(edit: ListenEdit, current: ListenEdit): boolean {
+  return (
+    foldField(edit.track) === foldField(current.track) &&
+    foldField(edit.artist) === foldField(current.artist) &&
+    foldField(edit.release) === foldField(current.release)
+  );
+}

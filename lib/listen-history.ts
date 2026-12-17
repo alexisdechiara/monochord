@@ -22,8 +22,11 @@ import {
   removeListen,
   toStoredListen,
   topUpReachedCache,
+  withInserted,
   withoutDeleted,
+  TOMBSTONE_TTL_MS,
   type HistoryFile,
+  type Insert,
   type StoredListen,
 } from "@/lib/listen-history-core";
 
@@ -71,6 +74,8 @@ interface HistoryRuntime {
   loading: Promise<HistoryFile> | null;
   syncing: Promise<void> | null;
   timer: ReturnType<typeof setInterval> | null;
+  /** Listens the owner added (corrections), re-applied by every save for 48 h. */
+  inserted?: Insert[];
 }
 const KEY = Symbol.for("monochord.listen-history");
 const g = globalThis as unknown as { [KEY]?: HistoryRuntime };
@@ -107,8 +112,12 @@ async function save(input: HistoryFile): Promise<void> {
   // A sync works on its own copy of the file for minutes; a deletion made
   // meanwhile lives in rt.file. Merging the tombstones of both, and
   // filtering with them, means no save can bring a deleted listen back.
-  const deleted = mergeTombstones(input.deleted, rt.file?.deleted, Date.now());
-  const file: HistoryFile = { ...input, deleted, listens: withoutDeleted(input.listens, deleted) };
+  // Same for a correction: its new copy is re-added from rt.inserted.
+  const now = Date.now();
+  const deleted = mergeTombstones(input.deleted, rt.file?.deleted, now);
+  rt.inserted = (rt.inserted ?? []).filter((i) => now - i.at < TOMBSTONE_TTL_MS);
+  const listens = withInserted(input.listens, rt.inserted, now);
+  const file: HistoryFile = { ...input, deleted, listens: withoutDeleted(listens, deleted) };
   rt.file = file;
   const target = historyPath(file.user);
   // One temp file per write: two overlapping saves must never
@@ -264,6 +273,7 @@ export async function replaceInHistory(
 ): Promise<void> {
   try {
     const file = await load();
+    rt.inserted = [...(rt.inserted ?? []), { listen: fresh, at: Date.now() }];
     await save({
       ...file,
       listens: mergeListens(removeListen(file.listens, old), [fresh]),

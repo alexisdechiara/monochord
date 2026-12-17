@@ -13,6 +13,7 @@ import {
   mergeListens,
   mergeTombstones,
   TOMBSTONE_TTL_MS,
+  withInserted,
   withoutDeleted,
   parseHistoryFile,
   removeListen,
@@ -181,4 +182,41 @@ test("weekly recount starts a re-walk only when ListenBrainz has more (B3)", () 
   assert.deepEqual([step.complete, step.rewalkFrom, step.listens.length], [true, 1, 4]);
   const done = applyBackfillPage(step, []);
   assert.equal(backfillCursor(done), null);
+});
+
+test("withInserted re-adds a recent correction a sync didn't know about", () => {
+  const now = 10 * TOMBSTONE_TTL_MS;
+  const fix = l(50, "new", "Fixed");
+  const out = withInserted([l(60), l(40)], [{ listen: fix, at: now - 1000 }], now);
+  assert.deepEqual(out.map((x) => x.msid), ["m60", "new", "m40"]);
+});
+
+test("withInserted drops expired inserts", () => {
+  const now = 10 * TOMBSTONE_TTL_MS;
+  const out = withInserted([l(60)], [{ listen: l(50, "new"), at: now - TOMBSTONE_TTL_MS }], now);
+  assert.deepEqual(out.map((x) => x.msid), ["m60"]);
+});
+
+test("a tombstoned insert stays out once withoutDeleted runs after it", () => {
+  const now = 10 * TOMBSTONE_TTL_MS;
+  const merged = withInserted([l(60)], [{ listen: l(50, "new"), at: now }], now);
+  const out = withoutDeleted(merged, [{ ts: 50, msid: "new", at: now }]);
+  assert.deepEqual(out.map((x) => x.msid), ["m60"]);
+});
+
+test("withInserted doesn't bring a placeholder back once the real copy is in", () => {
+  const now = 10 * TOMBSTONE_TTL_MS;
+  const placeholder = l(50, null, "Fixed");
+  const out = withInserted([l(50, "real", "fixed")], [{ listen: placeholder, at: now }], now);
+  assert.deepEqual(out.map((x) => x.msid), ["real"]);
+});
+
+test("mergeListens replaces a placeholder with the real listen", () => {
+  const out = mergeListens([l(60), l(50, null, "Fixed")], [l(50, "real", "fixed")]);
+  assert.deepEqual(out.map((x) => x.msid), ["m60", "real"]);
+});
+
+test("mergeListens keeps a different track at the same time next to a placeholder", () => {
+  const out = mergeListens([l(50, null, "Fixed")], [l(50, "other", "Another")]);
+  assert.equal(out.length, 2);
 });

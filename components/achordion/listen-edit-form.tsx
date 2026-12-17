@@ -5,7 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import type { Listen } from "@/lib/clients/listenbrainz";
 import { editListenAction } from "@/app/(app)/track/actions";
-import { isUnchanged, LISTEN_FIELD_MAX, parseListenEdit } from "@/lib/listen-edit";
+import { isUnchanged, LISTEN_FIELD_MAX, parseListenEdit, sameAfterFolding } from "@/lib/listen-edit";
 import { listenMsid } from "@/lib/listen-ref";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,7 +56,10 @@ export function ListenEditForm({
   });
   const edit = parseListenEdit({ track, artist, release });
   const msid = listenMsid(listen);
-  const canSave = !!edit && !!msid && !isUnchanged(edit, current) && !pending;
+  // Only case or spacing changed: ListenBrainz may see the same listen,
+  // and the delete that follows would remove the only copy.
+  const caseOnly = !!edit && !isUnchanged(edit, current) && sameAfterFolding(edit, current);
+  const canSave = !!edit && !!msid && !isUnchanged(edit, current) && !caseOnly && !pending;
 
   function save() {
     if (!edit || !msid || !canSave) return;
@@ -70,6 +73,9 @@ export function ListenEditForm({
         artist: edit.artist,
         release: edit.release,
         durationMs: typeof durationMs === "number" ? durationMs : null,
+        currentTrack: current.track,
+        currentArtist: current.artist,
+        currentRelease: current.release,
       });
       if (result.ok) {
         toast.success(t("edited"));
@@ -80,6 +86,12 @@ export function ListenEditForm({
         // Both copies exist now: show the corrected one and say so.
         toast.error(t("errors.editPartial"), { duration: 12_000 });
         onSaved(edit);
+        return;
+      }
+      if (result.error === "editNoEffect") {
+        // Nothing was deleted: the listen stays as it was.
+        toast.error(t("errors.editNoEffect"), { duration: 12_000 });
+        onClose();
         return;
       }
       setFailed(true);
@@ -139,8 +151,11 @@ export function ListenEditForm({
           </div>
         </div>
         <div className="mt-3 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-muted-foreground min-w-0 text-xs leading-5">
-            {msid ? t("editHelp") : t("noMsid")}
+          <p
+            className={caseOnly ? "min-w-0 text-xs leading-5 text-amber-700 dark:text-amber-400" : "text-muted-foreground min-w-0 text-xs leading-5"}
+            aria-live="polite"
+          >
+            {!msid ? t("noMsid") : caseOnly ? t("caseOnly") : t("editHelp")}
           </p>
           <div className="flex shrink-0 gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={onClose} className="pointer-coarse:min-h-11">

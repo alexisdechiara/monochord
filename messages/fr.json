@@ -263,7 +263,8 @@
       "noToken": "Le token ListenBrainz n'est pas configuré sur le serveur.",
       "failed": "ListenBrainz n'a pas accepté la modification. Réessaie.",
       "notOwner": "Seul le propriétaire de ce tableau de bord peut faire ça.",
-      "editPartial": "La version corrigée a été envoyée, mais l’ancienne écoute n’a pas pu être supprimée : les deux existent. Supprime l’ancienne depuis la liste."
+      "editPartial": "La version corrigée a été envoyée, mais l’ancienne écoute n’a pas pu être supprimée : les deux existent. Supprime l’ancienne depuis la liste.",
+      "editNoEffect": "ListenBrainz considère cette correction comme la même écoute : rien n’a été modifié ni supprimé."
     },
     "loveButton": "Coup de cœur : {track}",
     "edit": "Modifier",
@@ -280,7 +281,8 @@
     "edited": "Écoute corrigée",
     "editFailedTitle": "La correction n’a pas pu être envoyée.",
     "editFailedBody": "Rien n’a été supprimé et tes modifications sont gardées.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "caseOnly": "ListenBrainz verrait la même écoute. Pour changer seulement la casse, corrige le titre sur MusicBrainz."
   },
   "Login": {
     "title": "Se connecter",

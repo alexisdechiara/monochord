@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Wordmark } from "@/components/layout/wordmark";
@@ -53,12 +54,13 @@ export default async function SetupPage({
                 code: (c) => <code className="bg-muted rounded px-1 py-0.5 text-xs">{c}</code>,
               })}
             </p>
-            <a
+            <Link
               href="/"
+              prefetch={false}
               className="bg-primary text-primary-foreground mt-5 inline-flex h-10 items-center rounded-md px-4 text-sm font-medium pointer-coarse:h-11"
             >
               {t("configBroken.retry")}
-            </a>
+            </Link>
           </section>
         ) : missingOwner ? (
           <section className="bg-card rounded-2xl border p-6 shadow-sm sm:p-8">
