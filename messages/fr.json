@@ -598,7 +598,8 @@
     "none": "Aucun artiste trouvé.",
     "loading": "Recherche…",
     "catalogError": "MusicBrainz ne répond pas : seuls tes artistes sont listés.",
-    "count": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}"
+    "count": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}",
+    "catalogBusy": "Le catalogue MusicBrainz est occupé : seuls tes artistes sont listés. Réessaie dans quelques secondes."
   },
   "Share": {
     "pageButton": "Partager la page",

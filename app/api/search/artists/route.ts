@@ -1,5 +1,6 @@
 import { getListenHistory } from "@/lib/listen-history";
-import { searchArtists, withLookupDeadline } from "@/lib/clients/musicbrainz";
+import { musicBrainzQueueDepth, searchArtists, withLookupDeadline } from "@/lib/clients/musicbrainz";
+import { mayQueryCatalog } from "@/lib/search-budget";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
   escapeLucene,
@@ -23,7 +24,9 @@ let artistsCache: OwnerArtistHit[] = [];
  * matching the query (from the cached history, instant, with play
  * counts), then MusicBrainz's artist search (deadline-bound; on
  * failure `catalog` is empty and `catalogError` true, `mine` still
- * answers). Rate-limited per IP; never cached by shared caches.
+ * answers). Rate-limited per IP; the MusicBrainz half also has an
+ * instance-wide budget (`lib/search-budget.ts`) and answers
+ * `catalogBusy: true` past it. Never cached by shared caches.
  */
 export async function GET(request: Request) {
   const limit = await checkRateLimit("search", request);
@@ -38,6 +41,17 @@ export async function GET(request: Request) {
     artistsFor = listens;
   }
   const mine = matchOwnerArtists(artistsCache, q, 5);
+
+  // The catalog half has its own, stricter budgets (per visitor and for
+  // the whole instance): it shares the MusicBrainz queue with every
+  // artist and album page. Past them, only the owner's artists answer.
+  const perVisitor = await checkRateLimit("catalog", request);
+  if (!perVisitor.ok || !mayQueryCatalog(musicBrainzQueueDepth())) {
+    return Response.json(
+      { mine, catalog: [], catalogError: true, catalogBusy: true },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
 
   let catalogError = false;
   const found = await withLookupDeadline(searchArtists(escapeLucene(q), 8), 5000).catch((err: unknown) => {

@@ -20,6 +20,8 @@ interface Results {
   q: string;
   options: Option[];
   catalogError: boolean;
+  /** The catalog was skipped to spare the MusicBrainz queue. */
+  catalogBusy?: boolean;
 }
 
 const DEBOUNCE_MS = 300;
@@ -62,10 +64,12 @@ export function ArtistSearch() {
           mine: Array<{ name: string; mbid: string | null; count: number }>;
           catalog: Array<{ mbid: string; name: string; disambiguation: string | null; type: string | null; country: string | null }>;
           catalogError: boolean;
+          catalogBusy?: boolean;
         };
         setResults({
           q: query,
           catalogError: data.catalogError,
+          catalogBusy: !!data.catalogBusy,
           options: [
             ...data.mine.map((a, i) => ({
               id: `${id}-m${i}`,
@@ -257,7 +261,9 @@ export function ArtistSearch() {
           )}
           {!shown && <p className="text-muted-foreground px-2 py-3 text-sm">{t("loading")}</p>}
           {shown?.catalogError && (
-            <p className="text-muted-foreground px-2 py-2 text-xs">{t("catalogError")}</p>
+            <p className="text-muted-foreground px-2 py-2 text-xs">
+              {t(shown.catalogBusy ? "catalogBusy" : "catalogError")}
+            </p>
           )}
         </div>
         <p className="sr-only" aria-live="polite">
