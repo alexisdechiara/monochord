@@ -150,7 +150,7 @@ export async function OriginsSection({ name, range }: { name: string; range: Sta
                   <span className="truncate">{countryName(r.country, locale)}</span>
                   <span className="bg-muted h-2 overflow-hidden rounded-full" aria-hidden>
                     <span
-                      className="bg-chart-1 block h-full rounded-full"
+                      className="animate-grow-x bg-chart-1 block h-full rounded-full"
                       style={{ width: `${(r.artist_count / max) * 100}%` }}
                     />
                   </span>

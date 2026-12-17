@@ -34,7 +34,7 @@ export function OverviewCard({
       id={id}
       aria-labelledby={`${id}-title`}
       className={cn(
-        "border-border/60 bg-card flex min-w-0 flex-col overflow-hidden rounded-xl border p-4 sm:p-5",
+        "animate-rise border-border/60 bg-card flex min-w-0 flex-col overflow-hidden rounded-xl border p-4 sm:p-5",
         className,
       )}
     >

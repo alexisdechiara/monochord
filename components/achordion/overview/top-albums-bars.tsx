@@ -49,7 +49,7 @@ export function TopAlbumsBars({ albums }: { albums: AlbumTop[] }) {
               </Link>
             </p>
             <div className="bg-muted mt-1.5 h-1 w-full overflow-hidden rounded-full">
-              <div className="bg-chart-1 h-full" style={{ width: `${Math.round((a.listen_count / max) * 100)}%` }} />
+              <div className="animate-grow-x bg-chart-1 h-full" style={{ width: `${Math.round((a.listen_count / max) * 100)}%` }} />
             </div>
           </div>
           <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{format.number(a.listen_count)}</span>

@@ -72,8 +72,9 @@ export function SectionTabs({
                 <span
                   aria-hidden
                   className={cn(
-                    "absolute inset-x-3 -bottom-px h-0.5 rounded-t-full",
-                    isActive ? "bg-foreground" : "bg-transparent",
+                    // Grows in under the new tab, shrinks away under the old one.
+                    "bg-foreground absolute inset-x-3 -bottom-px h-0.5 rounded-t-full transition-transform duration-300 ease-(--ease-out-quart)",
+                    isActive ? "scale-x-100" : "scale-x-0",
                   )}
                 />
               </Link>
