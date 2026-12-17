@@ -23,6 +23,7 @@ export const PAGE_BLOCKS = {
     "top-albums",
     "world-map",
     "releases",
+    "concerts",
   ],
 } as const satisfies Record<LayoutPage, readonly string[]>;
 export type BlockId<P extends LayoutPage = LayoutPage> = (typeof PAGE_BLOCKS)[P][number];
@@ -103,6 +104,7 @@ export const DEFAULT_LAYOUTS: Record<LayoutPage, PageLayout> = {
       { id: "top-albums", visible: true, width: "half", mobile: true },
       { id: "world-map", visible: true, width: "full", mobile: true },
       { id: "releases", visible: true, width: "full", mobile: true },
+      { id: "concerts", visible: true, width: "full", mobile: true },
     ],
   },
 };

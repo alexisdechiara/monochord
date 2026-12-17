@@ -20,7 +20,7 @@ import { TopArtistsList } from "@/components/achordion/top-artists-list";
 import { CardNotice, OverviewCard } from "@/components/achordion/overview/overview-card";
 import { KpiRow } from "@/components/achordion/overview/kpi-row";
 import { YearCalendar } from "@/components/achordion/overview/year-calendar";
-import { MonthlyListensChart } from "@/components/achordion/overview/monthly-listens-chart";
+import { MonthlyListensChart } from "@/components/achordion/lazy-charts";
 import { HourClock } from "@/components/achordion/overview/hour-clock";
 import { GenreBar } from "@/components/achordion/overview/genre-bar";
 import { TopAlbumsBars } from "@/components/achordion/overview/top-albums-bars";
@@ -30,6 +30,8 @@ import { WorldMapCard } from "@/components/achordion/overview/world-map-card";
 import { RecentReleasesCard } from "@/components/achordion/overview/recent-releases-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BlockGrid } from "@/components/achordion/block-grid";
+import { ConcertsCard } from "@/components/achordion/overview/concerts-card";
+import { getConcertSettings } from "@/lib/concerts-server";
 import { getPageLayout } from "@/lib/page-layout-server";
 import { profileMetadata } from "@/lib/profile-metadata";
 import { CardShareButton } from "@/components/achordion/share-button";
@@ -170,6 +172,9 @@ async function HistoryCards() {
   const recordMonth = records?.biggestMonth;
 
   const blocks: Record<string, ReactNode> = {
+    // Only once the owner set a place (Admin › Instance); the island then
+    // asks /api/concerts, which hides it from visitors unless made public.
+    concerts: getConcertSettings() ? <ConcertsCard /> : null,
     kpis: empty ? null : <KpiRow stats={stats} currentMonth={{ year: local.y, month: local.m }} />,
     recent: (
       <OverviewCard

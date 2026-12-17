@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { CreditsList } from "@/components/achordion/credits-list";
+import { creditsFromRelations, releaseLabels } from "@/lib/mb-credits";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import {
@@ -236,9 +238,15 @@ async function AlbumBody({ mbid }: { mbid: string }) {
             </Suspense>
           </section>
 
+          <Suspense fallback={null}>
+            <AlbumCredits promise={releasePromise} />
+          </Suspense>
         </div>
 
         <aside className="space-y-8">
+          <Suspense fallback={null}>
+            <AlbumLabels promise={releasePromise} />
+          </Suspense>
           {/* Other Links merges rg-level + release-level url-rels, so
               it streams in with the release fetch rather than blocking
               the sidebar. */}
@@ -248,6 +256,44 @@ async function AlbumBody({ mbid }: { mbid: string }) {
         </aside>
       </div>
     </>
+  );
+}
+
+/** Album-level credits (producer, engineers…) from the canonical release. */
+async function AlbumCredits({ promise }: { promise: Promise<ReleaseDetail | null> }) {
+  const release = await promise;
+  return <CreditsList groups={creditsFromRelations(release?.relations)} />;
+}
+
+/** Labels and catalogue numbers of the canonical release. */
+async function AlbumLabels({ promise }: { promise: Promise<ReleaseDetail | null> }) {
+  const release = await promise;
+  const labels = releaseLabels(release?.["label-info"]);
+  if (labels.length === 0) return null;
+  const t = await getTranslations("Entity");
+  return (
+    <div>
+      <h2 className="text-muted-foreground mb-2 text-xs tracking-wide uppercase">
+        {t("labels")}
+      </h2>
+      <ul className="space-y-1">
+        {labels.map((l) => (
+          <li key={l.mbid} className="text-sm">
+            <a
+              href={`https://musicbrainz.org/label/${l.mbid}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block hover:underline pointer-coarse:py-1"
+            >
+              {l.name}
+            </a>
+            {l.catalog && (
+              <span className="text-muted-foreground text-xs"> · {l.catalog}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

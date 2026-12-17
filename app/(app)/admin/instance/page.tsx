@@ -1,6 +1,8 @@
 import { getTranslations } from "next-intl/server";
 
 import { InstanceForm } from "@/components/admin/instance-form";
+import { ConcertsForm } from "@/components/admin/concerts-form";
+import { getConcertSettings, hasTicketmasterKey } from "@/lib/concerts-server";
 import { displayTimeZone } from "@/lib/display-timezone";
 import { defaultLocale } from "@/lib/i18n/config";
 import { isSetByEnv, readInstanceConfig } from "@/lib/instance-config";
@@ -32,6 +34,7 @@ export default async function AdminInstancePage() {
           fanartKey: isSetByEnv("FANART_API_KEY"),
         }}
       />
+      <ConcertsForm initial={getConcertSettings()} hasTicketmasterKey={hasTicketmasterKey()} />
     </section>
   );
 }
