@@ -65,6 +65,21 @@ test.describe("admin, as the owner", () => {
     expect((await page.request.get("/admin/export/xml")).status()).toBe(404);
   });
 
+  test("the artists followed for new releases can be set", async ({ page }) => {
+    await page.goto("/admin/data");
+    await page.getByLabel("Follow").selectOption("min");
+    await page.getByLabel("Minimum listens (all time)").fill("25");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText(/Saved: the releases/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("Follow")).toHaveValue("min");
+    // Back to the default so other specs see the usual setup.
+    await page.getByLabel("Follow").selectOption("top");
+    await page.getByLabel("How many artists").fill("50");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText(/Saved: the releases/)).toBeVisible();
+  });
+
   test("a backup can be made and downloaded", async ({ page }) => {
     await page.goto("/admin/data");
     await expect(page.getByRole("heading", { name: "Listening history" })).toBeVisible();

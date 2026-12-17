@@ -74,3 +74,25 @@ test("parseStored rejects junk", () => {
   assert.equal(parseStored(JSON.stringify({ version: 2 })), null);
   assert.equal(parseStored(JSON.stringify({ version: 1, computedAt: 1, artistsChecked: 0, releases: [] }))?.version, 1);
 });
+
+import { followRuleSchema, pickFollowed } from "./recent-releases-core.ts";
+
+test("pickFollowed: top N keeps the warm-up order, min uses all-time counts, capped", () => {
+  const recent = [{ mbid: "r1", name: "R1" }, { mbid: "r2", name: "R2" }, { mbid: "r3", name: "R3" }];
+  assert.deepEqual(pickFollowed({ mode: "top", count: 2 }, recent, []).map((a) => a.mbid), ["r1", "r2"]);
+  const allTime = [
+    { artist_mbid: "a", artist_name: "A", listen_count: 90 },
+    { artist_mbid: null, artist_name: "NoId", listen_count: 50 },
+    { artist_mbid: "b", artist_name: "B", listen_count: 25 },
+    { artist_mbid: "c", artist_name: "C", listen_count: 24 },
+  ];
+  assert.deepEqual(pickFollowed({ mode: "min", listens: 25 }, recent, allTime).map((a) => a.mbid), ["a", "b"]);
+  const many = Array.from({ length: 300 }, (_, i) => ({ artist_mbid: `m${i}`, artist_name: `M${i}`, listen_count: 1000 - i }));
+  assert.equal(pickFollowed({ mode: "min", listens: 1 }, [], many).length, 100);
+});
+
+test("followRuleSchema bounds", () => {
+  assert.ok(followRuleSchema.safeParse({ mode: "top", count: 50 }).success);
+  assert.ok(!followRuleSchema.safeParse({ mode: "top", count: 500 }).success);
+  assert.ok(!followRuleSchema.safeParse({ mode: "min", listens: 0 }).success);
+});

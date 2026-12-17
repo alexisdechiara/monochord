@@ -5,7 +5,7 @@ import { resolveArtistImage } from "@/lib/artist-image";
 import { artistsToWarm } from "@/lib/cache-warmup-core";
 import { loadArtistColors, refreshArtistColors } from "@/lib/artist-color-server";
 import { getListenHistory } from "@/lib/listen-history";
-import { RELEASE_ARTISTS, refreshRecentReleases } from "@/lib/recent-releases";
+import { refreshRecentReleases } from "@/lib/recent-releases";
 
 /**
  * Resolves the photos of the owner's most played artists in the
@@ -43,9 +43,7 @@ export async function warmCaches(): Promise<void> {
       refreshArtistColors(artistsToWarm(listens, Math.floor(Date.now() / 1000), COLOUR_ARTISTS), listens),
     );
     if (coloured) console.info(`[warmup] artist colours computed: ${coloured}`);
-    const releases = await refreshRecentReleases(
-      artistsToWarm(listens, Math.floor(Date.now() / 1000), RELEASE_ARTISTS),
-    );
+    const releases = await refreshRecentReleases(listens);
     if (releases !== null) console.info(`[warmup] recent releases: ${releases}`);
   } catch (err) {
     console.warn("[warmup] stopped:", err instanceof Error ? err.message : err);

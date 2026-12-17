@@ -553,7 +553,7 @@
       "none": "None of your most played artists has released anything in the last 4 months.",
       "upcoming": "Coming",
       "heard": "heard",
-      "footer": "Checked for your {count} most played artists on MusicBrainz"
+      "footer": "Checked on MusicBrainz for {count} of your artists"
     }
   },
   "Setup": {
@@ -748,7 +748,8 @@
       "saveFailed": "Couldn’t save. Check that the data volume is writable.",
       "noDatabase": "The database isn’t available on this server.",
       "badTheme": "This theme can’t be used: one of its values isn’t a colour.",
-      "badLayout": "This layout can’t be used."
+      "badLayout": "This layout can’t be used.",
+      "badSetting": "This value is out of range."
     },
     "instance": {
       "title": "Instance",
@@ -839,6 +840,22 @@
           "body": "The same listens in ListenBrainz’s own format, ready to import elsewhere or to script.",
           "button": "Download JSON"
         }
+      },
+      "releases": {
+        "title": "New releases",
+        "intro": "Which artists the “New from your artists” card follows.",
+        "modeLabel": "Follow",
+        "modes": {
+          "top": "My most played artists",
+          "min": "Every artist past a number of listens"
+        },
+        "countLabel": "How many artists",
+        "listensLabel": "Minimum listens (all time)",
+        "help": "At most {max} artists: each costs one or two MusicBrainz lookups a day, in the background.",
+        "matched": "Right now: {count, plural, =0 {no artist} one {# artist} other {# artists}}.",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Saved: the releases are being looked up again"
       }
     },
     "appearance": {

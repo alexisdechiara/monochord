@@ -4,6 +4,7 @@
  * (`lib/recent-releases.ts`) fetches the discographies in the background
  * and stores the result, so no page render waits for MusicBrainz.
  */
+import { z } from "zod";
 
 /** What this module reads of a MusicBrainz release group. */
 export interface ReleaseGroupLike {
@@ -103,6 +104,8 @@ export interface StoredReleases {
   /** Unix ms. */
   computedAt: number;
   artistsChecked: number;
+  /** `followRuleKey` of the rule used (absent before the setting existed). */
+  rule?: string;
   releases: RecentRelease[];
 }
 
@@ -114,4 +117,43 @@ export function parseStored(raw: string | null): StoredReleases | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Which artists are followed, set in Admin › Data: the N most played
+ * (weighted toward what the owner plays now, see `artistsToWarm`), or
+ * every artist with at least `listens` listens all time. Either way at
+ * most `MAX_FOLLOWED`, each costing one or two MusicBrainz calls a day.
+ */
+export const MAX_FOLLOWED = 100;
+export const followRuleSchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("top"), count: z.number().int().min(5).max(MAX_FOLLOWED) }),
+  z.object({ mode: z.literal("min"), listens: z.number().int().min(1).max(100_000) }),
+]);
+export type FollowRule = z.infer<typeof followRuleSchema>;
+export const DEFAULT_FOLLOW_RULE: FollowRule = { mode: "top", count: 50 };
+
+/** Stable id of a rule: a stored list made under another rule is redone. */
+export const followRuleKey = (r: FollowRule) => (r.mode === "top" ? `top:${r.count}` : `min:${r.listens}`);
+
+/**
+ * Artists to follow under `rule`. `recent` is the warm-up's order (most
+ * played now first), `allTime` carries all-time counts; artists without
+ * an MBID can't be looked up and are skipped.
+ */
+export function pickFollowed(
+  rule: FollowRule,
+  recent: ReadonlyArray<{ mbid: string; name: string }>,
+  allTime: ReadonlyArray<{ artist_mbid: string | null; artist_name: string; listen_count: number }>,
+): { mbid: string; name: string }[] {
+  if (rule.mode === "top") return recent.slice(0, rule.count);
+  const out: { mbid: string; name: string }[] = [];
+  const seen = new Set<string>();
+  for (const a of allTime) {
+    if (a.listen_count < rule.listens || out.length >= MAX_FOLLOWED) break;
+    if (!a.artist_mbid || seen.has(a.artist_mbid)) continue;
+    seen.add(a.artist_mbid);
+    out.push({ mbid: a.artist_mbid, name: a.artist_name });
+  }
+  return out;
 }

@@ -553,7 +553,7 @@
       "none": "Aucun de tes artistes les plus écoutés n’a rien sorti ces 4 derniers mois.",
       "upcoming": "À venir",
       "heard": "écouté",
-      "footer": "Vérifié sur MusicBrainz pour tes {count} artistes les plus écoutés"
+      "footer": "Vérifié sur MusicBrainz pour {count} de tes artistes"
     }
   },
   "Setup": {
@@ -748,7 +748,8 @@
       "saveFailed": "Impossible d’enregistrer. Vérifie que le volume de données est accessible en écriture.",
       "noDatabase": "La base de données n’est pas disponible sur ce serveur.",
       "badTheme": "Ce thème est inutilisable : une de ses valeurs n’est pas une couleur.",
-      "badLayout": "Cette disposition est inutilisable."
+      "badLayout": "Cette disposition est inutilisable.",
+      "badSetting": "Cette valeur est hors des limites."
     },
     "instance": {
       "title": "Instance",
@@ -839,6 +840,22 @@
           "body": "Les mêmes écoutes au format de ListenBrainz, prêtes à importer ailleurs ou à exploiter dans un script.",
           "button": "Télécharger le JSON"
         }
+      },
+      "releases": {
+        "title": "Nouveautés",
+        "intro": "Les artistes suivis par la carte « Nouveautés de tes artistes ».",
+        "modeLabel": "Suivre",
+        "modes": {
+          "top": "Mes artistes les plus écoutés",
+          "min": "Tous les artistes au-delà d’un nombre d’écoutes"
+        },
+        "countLabel": "Combien d’artistes",
+        "listensLabel": "Écoutes minimum (depuis le début)",
+        "help": "{max} artistes au plus : chacun coûte une ou deux recherches MusicBrainz par jour, en arrière-plan.",
+        "matched": "Actuellement : {count, plural, =0 {aucun artiste} one {# artiste} other {# artistes}}.",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "saved": "Enregistré : les sorties sont recherchées à nouveau"
       }
     },
     "appearance": {

@@ -2,6 +2,9 @@ import { Download } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 
 import { DataActions } from "@/components/admin/data-actions";
+import { ReleasesFollowForm } from "@/components/admin/releases-follow-form";
+import { getListenHistory } from "@/lib/listen-history";
+import { followedArtists, getFollowRule } from "@/lib/recent-releases";
 import { buttonVariants } from "@/components/ui/button";
 import { RelativeTime } from "@/components/achordion/relative-time";
 import { adminData } from "@/lib/admin-data";
@@ -30,6 +33,9 @@ export default async function AdminDataPage() {
   const day = (ts: number) =>
     format.dateTime(new Date(ts * 1000), { dateStyle: "medium", timeZone: displayTimeZone() });
   const h = data.history;
+  const followRule = getFollowRule();
+  const { listens } = await getListenHistory();
+  const matched = followedArtists(listens, followRule).length;
 
   return (
     <div className="flex flex-col gap-8">
@@ -84,6 +90,16 @@ export default async function AdminDataPage() {
             ))}
           </div>
         )}
+      </section>
+
+      <section aria-labelledby="admin-releases" className="flex flex-col gap-4">
+        <div>
+          <h2 id="admin-releases" className="text-lg font-semibold">
+            {t("releases.title")}
+          </h2>
+          <p className="text-muted-foreground mt-1 text-sm leading-6">{t("releases.intro")}</p>
+        </div>
+        <ReleasesFollowForm initial={followRule} matched={matched} />
       </section>
 
       <section aria-labelledby="admin-storage" className="flex flex-col gap-4">

@@ -12,7 +12,7 @@ import { CardNotice, OverviewCard } from "@/components/achordion/overview/overvi
 const SHOWN = 12;
 
 /**
- * New and upcoming releases by the owner's most played artists. Reads
+ * New and upcoming releases by the artists the owner follows (Admin › Data). Reads
  * the list the background warm-up stored (lib/recent-releases.ts): no
  * MusicBrainz call here. `heard` marks the ones already in the history.
  * Tiles fit the block's width (container query), whatever width the
