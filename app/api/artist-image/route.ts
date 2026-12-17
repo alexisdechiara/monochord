@@ -1,7 +1,8 @@
 import {
+  cachedArtistImageByMbid,
   cachedArtistImageByName,
   resolveArtistImage,
-} from "@/components/achordion/artist-avatar";
+} from "@/lib/artist-image";
 import { resolveArtistMbidByName } from "@/lib/clients/musicbrainz";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getDeezerArtistPicture } from "@/lib/clients/deezer";
@@ -32,11 +33,6 @@ const CACHE_HEADERS = {
  * Results are kept across deploys in DATA_DIR (lib/lookup-cache.ts).
  */
 export async function GET(request: Request) {
-  const limit = await checkRateLimit("image", request);
-  if (!limit.ok) {
-    return Response.json({ url: null }, { status: 429 });
-  }
-
   const url = new URL(request.url);
   // Validate before anything reaches the MusicBrainz queue or the disk
   // cache: a malformed MBID, a huge name or an odd width would each cost
@@ -49,27 +45,41 @@ export async function GET(request: Request) {
   }
   const size = snapImageWidth(url.searchParams.get("width"));
 
+  // An answer already on the volume costs no upstream call, so it doesn't
+  // count against the rate limit: a page full of avatars (or a visitor
+  // browsing quickly) never sees known photos refused.
+  const known = mbid
+    ? await cachedArtistImageByMbid(mbid)
+    : await cachedArtistImageByName(name);
+  if (known !== undefined) {
+    return Response.json(
+      { url: known },
+      { headers: known ? CACHE_HEADERS : NO_STORE },
+    );
+  }
+
+  const limit = await checkRateLimit("image", request);
+  if (!limit.ok) {
+    return Response.json({ url: null }, { status: 429 });
+  }
+
   try {
     let imageUrl: string | null = null;
     if (mbid) {
       // Same cached resolution as the artist page and its share card.
       imageUrl = (await resolveArtistImage(mbid, undefined, size, name)).url;
     } else {
-      // Name only (a ListenBrainz row that never mapped to an MBID): reuse
-      // a photo already found for this name, then Deezer (no MusicBrainz
-      // call), then resolve the name to an MBID. See #106.
-      const known = await cachedArtistImageByName(name);
-      if (known !== undefined) imageUrl = known;
-      else {
-        imageUrl =
-          (await getDeezerArtistPicture(name)) ??
-          (await (async () => {
-            const resolvedMbid = await resolveArtistMbidByName(name);
-            return resolvedMbid
-              ? (await resolveArtistImage(resolvedMbid, undefined, size, name)).url
-              : null;
-          })());
-      }
+      // Name only (a ListenBrainz row that never mapped to an MBID), and no
+      // photo known yet for that name: Deezer (no MusicBrainz call), then
+      // resolve the name to an MBID. See #106.
+      imageUrl =
+        (await getDeezerArtistPicture(name)) ??
+        (await (async () => {
+          const resolvedMbid = await resolveArtistMbidByName(name);
+          return resolvedMbid
+            ? (await resolveArtistImage(resolvedMbid, undefined, size, name)).url
+            : null;
+        })());
     }
     // Don't let the browser hold on to a miss: it may come from a busy
     // upstream, and the server-side cache already absorbs repeat lookups.

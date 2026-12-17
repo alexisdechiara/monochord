@@ -3,6 +3,9 @@ import "server-only";
 import { cache } from "react";
 import { z } from "zod";
 import { USER_AGENT } from "@/lib/user-agent";
+import { currentLane } from "@/lib/background-work";
+import { createRateQueue, QueueFullError, type RateQueue } from "@/lib/rate-queue";
+import { createTtlCache, type TtlCache } from "@/lib/ttl-cache";
 
 const MB_BASE = "https://musicbrainz.org/ws/2";
 
@@ -41,47 +44,46 @@ export class MusicBrainzError extends Error {
 
 // In-process queue: 1 request per second to MusicBrainz, which allows
 // no more per client IP. Monochord runs one container, so no shared
-// store is needed.
+// store is needed. Calls made for a visitor take the next slot before
+// background work (cache warming, see lib/background-work.ts).
 //
-// The queue is bounded: past MAX_PENDING waiting calls (two minutes of
-// work), new ones fail at once with a 503 instead of piling up behind a
-// flood and stalling every page for minutes.
+// The visitor lane is bounded: past MAX_PENDING waiting calls (two
+// minutes of work), new ones fail at once with a 503 instead of piling
+// up behind a flood and stalling every page for minutes.
 const MAX_PENDING = 120;
-let pending = 0;
+const MAX_BACKGROUND = 20;
 
-/** Calls waiting in the MusicBrainz queue right now (read-only). */
+// One queue per process, even if several route bundles load this module.
+const QUEUE_KEY = Symbol.for("monochord.musicbrainz-queue");
+const g = globalThis as unknown as {
+  [QUEUE_KEY]?: { queue: RateQueue; responses: TtlCache<unknown> };
+};
+const shared = (g[QUEUE_KEY] ??= {
+  queue: createRateQueue({
+    intervalMs: MIN_INTERVAL_MS,
+    maxForeground: MAX_PENDING,
+    maxBackground: MAX_BACKGROUND,
+  }),
+  // Parsed responses, answered without waiting for a queue slot. Next's
+  // data cache would also answer them, but only after the 1-second slot:
+  // without this, an artist page cost one second per MusicBrainz call
+  // even when every call was cached.
+  responses: createTtlCache<unknown>(1500),
+});
+
+/** Visitor calls waiting in the MusicBrainz queue right now (read-only). */
 export function musicBrainzQueueDepth(): number {
-  return pending;
+  return shared.queue.depth("foreground");
 }
 
-const localQueue = (() => {
-  let lastCallAt = 0;
-  let chain: Promise<unknown> = Promise.resolve();
-  return async function schedule<T>(fn: () => Promise<T>): Promise<T> {
-    if (pending >= MAX_PENDING) {
-      throw new MusicBrainzError(503, "MusicBrainz queue full");
-    }
-    pending++;
-    const turn = chain.then(async () => {
-      const now = Date.now();
-      const wait = Math.max(0, lastCallAt + MIN_INTERVAL_MS - now);
-      if (wait > 0) {
-        await new Promise((r) => setTimeout(r, wait));
-      }
-      lastCallAt = Date.now();
-    });
-    chain = turn;
-    try {
-      await turn;
-    } finally {
-      pending--;
-    }
-    return fn();
-  };
-})();
-
 async function queue<T>(fn: () => Promise<T>): Promise<T> {
-  return localQueue(fn);
+  try {
+    await shared.queue.slot(currentLane());
+  } catch (e) {
+    if (e instanceof QueueFullError) throw new MusicBrainzError(503, "MusicBrainz queue full");
+    throw e;
+  }
+  return fn();
 }
 
 // Overall wall-clock budget for a single name→MBID *lookup* request.
@@ -133,6 +135,15 @@ async function mbFetch<T>(
   path: string,
   schema: z.ZodSchema<T>,
   opts: FetchOptions = {},
+): Promise<T> {
+  const ttlMs = (opts.revalidate ?? 60 * 60 * 24) * 1000;
+  return shared.responses.get(path, ttlMs, () => fetchQueued(path, schema, opts)) as Promise<T>;
+}
+
+async function fetchQueued<T>(
+  path: string,
+  schema: z.ZodSchema<T>,
+  opts: FetchOptions,
 ): Promise<T> {
   return queue(async () => {
     const sep = path.includes("?") ? "&" : "?";

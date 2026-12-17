@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { cacheTagsLB, lbFetch } from "@/lib/clients/listenbrainz";
+import { createJsonKv } from "@/lib/json-kv";
 import { statFromError, statOk, type StatResult } from "@/lib/stat-result";
 import type { StatRange } from "@/lib/types/stat-range";
 
@@ -12,7 +13,8 @@ import type { StatRange } from "@/lib/types/stat-range";
  * "ListenBrainz is still computing this" and from an outage.
  *
  * All calls are anonymous, cached for an hour under the user's stats
- * tag, and never throw.
+ * tag, and never throw. The last answer with data is kept on the volume
+ * and shown (with its date) while ListenBrainz has nothing newer.
  */
 
 const HOUR = 60 * 60;
@@ -24,6 +26,13 @@ const meta = {
   to_ts: z.number().optional(),
 };
 
+// The last answer that had data, per stat, kept on the volume: when
+// ListenBrainz later answers "not computed yet" (it recomputes in
+// batches and sometimes drops a range for days) or fails, the card shows
+// that answer with its date instead of an empty state.
+const lastGood = createJsonKv("lb-stats.json");
+const LAST_GOOD_SECONDS = 60 * 24 * 60 * 60;
+
 async function stat<P, T>(
   user: string,
   path: string,
@@ -31,16 +40,42 @@ async function stat<P, T>(
   pick: (parsed: P) => { data: T; lastUpdated?: number | null },
   opts: { isEmpty?: (data: T) => boolean; notFound?: "none" | "error" } = {},
 ): Promise<StatResult<T>> {
+  const key = `${user}:${path}`;
+  let result: StatResult<T>;
   try {
     const parsed = await lbFetch(`/stats/user/${encodeURIComponent(user)}/${path}`, schema, {
       revalidate: HOUR,
       tags: [cacheTagsLB.userStats(user)],
     });
     const { data, lastUpdated } = pick(parsed);
-    return statOk(data, lastUpdated, opts.isEmpty);
+    result = statOk(data, lastUpdated, opts.isEmpty);
   } catch (err) {
-    return statFromError<T>(err, { notFound: opts.notFound });
+    result = statFromError<T>(err, { notFound: opts.notFound });
   }
+  if (result.status === "ok") {
+    void lastGood
+      .set(key, JSON.stringify({ data: result.data, lastUpdated: result.lastUpdated, savedAt: Math.floor(Date.now() / 1000) }), { ex: LAST_GOOD_SECONDS })
+      .catch(() => {});
+    return result;
+  }
+  if (result.status === "pending" || result.status === "error") {
+    const kept = await lastGood.get(key).catch(() => null);
+    if (kept) {
+      try {
+        const { data, lastUpdated, savedAt } = JSON.parse(kept) as {
+          data: T;
+          lastUpdated: number | null;
+          savedAt?: number;
+        };
+        // Stats without a date (genres) show when they were last seen, so
+        // the card never passes an old answer off as fresh.
+        return { status: "ok", data, lastUpdated: lastUpdated ?? savedAt ?? null };
+      } catch {
+        // Unreadable entry: fall through to the live answer.
+      }
+    }
+  }
+  return result;
 }
 
 const q = (range: StatRange, count?: number) =>

@@ -18,10 +18,8 @@ import { PageHeader } from "@/components/achordion/page-header";
 import {
   EntityHeaderListenerStats,
 } from "@/components/achordion/entity-listener-stats";
-import {
-  ArtistAvatar,
-  resolveArtistImage,
-} from "@/components/achordion/artist-avatar";
+import { ArtistAvatar } from "@/components/achordion/artist-avatar";
+import { resolveArtistImage } from "@/lib/artist-image";
 import { fanartArtistUrl } from "@/lib/clients/fanart";
 import { mergeTagsAndGenres } from "@/lib/merge-tags-genres";
 import { TagChips } from "@/components/achordion/tag-chips";
