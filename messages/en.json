@@ -539,6 +539,15 @@
       "noArtist": "no artist yet",
       "hint": "Point at or tap a country",
       "total": "{count, plural, one {# artist} other {# artists}} from {countries, plural, one {# country} other {# countries}}"
+    },
+    "releases": {
+      "title": "New from your artists",
+      "subtitle": "Albums, EPs and singles from the last 4 months, and what’s coming",
+      "pending": "Looking for your artists’ latest releases: this card fills in within the hour.",
+      "none": "None of your most played artists has released anything in the last 4 months.",
+      "upcoming": "Coming",
+      "heard": "heard",
+      "footer": "Checked for your {count} most played artists on MusicBrainz"
     }
   },
   "Setup": {
@@ -992,7 +1001,8 @@
           "top-artists": "Top artists",
           "top-albums": "Top albums",
           "records": "Streaks and records",
-          "world-map": "World map of artists"
+          "world-map": "World map of artists",
+          "releases": "New releases"
         }
       },
       "preview": {

@@ -539,6 +539,15 @@
       "noArtist": "aucun artiste pour l’instant",
       "hint": "Survole ou touche un pays",
       "total": "{count, plural, one {# artiste} other {# artistes}} de {countries, plural, one {# pays} other {# pays}}"
+    },
+    "releases": {
+      "title": "Nouveautés de tes artistes",
+      "subtitle": "Albums, EP et singles des 4 derniers mois, et ce qui arrive",
+      "pending": "Recherche des dernières sorties de tes artistes : cette carte se remplira dans l’heure.",
+      "none": "Aucun de tes artistes les plus écoutés n’a rien sorti ces 4 derniers mois.",
+      "upcoming": "À venir",
+      "heard": "écouté",
+      "footer": "Vérifié sur MusicBrainz pour tes {count} artistes les plus écoutés"
     }
   },
   "Setup": {
@@ -992,7 +1001,8 @@
           "top-artists": "Top artistes",
           "top-albums": "Top albums",
           "records": "Séries et records",
-          "world-map": "Carte du monde des artistes"
+          "world-map": "Carte du monde des artistes",
+          "releases": "Nouveautés"
         }
       },
       "preview": {

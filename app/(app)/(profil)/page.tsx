@@ -27,6 +27,7 @@ import { TopAlbumsBars } from "@/components/achordion/overview/top-albums-bars";
 import { LatestLoves } from "@/components/achordion/overview/latest-loves";
 import { RecordsGrid } from "@/components/achordion/overview/records-grid";
 import { WorldMapCard } from "@/components/achordion/overview/world-map-card";
+import { RecentReleasesCard } from "@/components/achordion/overview/recent-releases-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BlockGrid } from "@/components/achordion/block-grid";
 import { getPageLayout } from "@/lib/page-layout-server";
@@ -116,6 +117,13 @@ async function GenresCard({ name }: { name: string }) {
       <StatState result={result}>{(entries) => <GenreBar entries={entries} />}</StatState>
     </OverviewCard>
   );
+}
+
+/** Release groups the owner has listened to, to mark new releases already heard. */
+function heardReleaseGroups(listens: readonly { releaseGroupMbid: string | null }[]): Set<string> {
+  const out = new Set<string>();
+  for (const l of listens) if (l.releaseGroupMbid) out.add(l.releaseGroupMbid);
+  return out;
 }
 
 /** Everything computed from the cached history, in one pass. */
@@ -255,6 +263,17 @@ async function HistoryCards() {
         }
       >
         <GenresCard name={ownerUsername()} />
+      </Suspense>
+    ),
+    releases: (
+      <Suspense
+        fallback={
+          <OverviewCard id="releases" title={t("releases.title")} subtitle={t("releases.subtitle")}>
+            <Skeleton className="h-48 w-full" />
+          </OverviewCard>
+        }
+      >
+        <RecentReleasesCard heard={heardReleaseGroups(listens)} />
       </Suspense>
     ),
     "world-map": (

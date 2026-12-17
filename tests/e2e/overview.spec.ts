@@ -14,6 +14,7 @@ test("overview: every card renders for a visitor, with no write controls", async
     "Your year, day by day",
     "Streaks and records",
     "Where your artists come from",
+    "New from your artists",
     "Your listens, month by month",
     "When you listen",
     "Your genres",
