@@ -25,7 +25,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const body = (
     <>
       <SiteHeader owner={ownerUsername()} />
-      <main>{children}</main>
+      {/* At least one screen tall (minus the 3.5 rem header): while a page
+          streams in, the footer stays below the fold instead of jumping
+          down each time a section arrives (layout shift on phones). */}
+      <main className="min-h-[calc(100svh-3.5rem)]">{children}</main>
       <SiteFooter />
     </>
   );

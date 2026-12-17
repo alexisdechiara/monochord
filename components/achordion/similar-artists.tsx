@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { SimilarArtist } from "@/lib/clients/listenbrainz";
-import { LazyArtistAvatar } from "./lazy-artist-avatar";
+import { CachedArtistAvatar } from "./cached-artist-avatar";
 
 /**
  * Similar-artist grid. Avatars load client-side through
@@ -20,7 +20,7 @@ export function SimilarArtists({ artists }: { artists: SimilarArtist[] }) {
           prefetch={false}
           className="border-border/60 hover:border-foreground/30 hover:bg-muted/30 group flex min-w-0 items-center gap-3 rounded-xl border p-4 transition-colors"
         >
-          <LazyArtistAvatar
+          <CachedArtistAvatar
             mbid={a.artist_mbid}
             name={a.name}
             className="size-12 shrink-0"

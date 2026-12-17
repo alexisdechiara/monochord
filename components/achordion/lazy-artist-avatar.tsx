@@ -22,6 +22,7 @@ export function LazyArtistAvatar({
   fallbackClassName,
   width = 128,
   color: colorOverride,
+  initialUrl,
 }: {
   /** Artist MBID when known. When null/absent (e.g. a ListenBrainz stats row
    *  that never mapped to one), we look up by `name` instead — the API
@@ -34,10 +35,16 @@ export function LazyArtistAvatar({
   /** Tile colour when the row sits in a list that de-duplicates colours
    *  (`distinctArtistColors`), so the tile matches the row's bar. */
   color?: ArtistColor;
+  /** Photo already known on the server (from the volume cache): a URL, or
+   *  `null` for a known miss. Left out when unknown, so the lookup runs. */
+  initialUrl?: string | null;
 }) {
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const known = initialUrl !== undefined;
+  const [imageUrl, setImageUrl] = useState<string | null>(initialUrl ?? null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    // The server already answered from its cache: no round-trip.
+    if (known) return;
     // Look up by MBID when we have one; otherwise by name, which the API
     // resolves to an MBID server-side (rate-limited + cached) so a MBID-less
     // row can still reach the MBID-keyed Wikidata/fanart chain. Both are the
@@ -60,7 +67,7 @@ export function LazyArtistAvatar({
     return () => {
       canceled = true;
     };
-  }, [mbid, name, width]);
+  }, [known, mbid, name, width]);
   // Until (or unless) a photo resolves, the fallback is a tile in the
   // artist's own colour with their initial: the same colour the artist
   // gets in every bar and chart.

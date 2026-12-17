@@ -9,7 +9,7 @@ import { useFormatter } from "next-intl";
 import { listenBrainzErrorKey } from "@/lib/upstream-error";
 import { EmptyState } from "@/components/achordion/empty-state";
 import { StatErrorNotice } from "@/components/achordion/stat-error-scope";
-import { LazyArtistAvatar } from "@/components/achordion/lazy-artist-avatar";
+import { CachedArtistAvatar } from "@/components/achordion/cached-artist-avatar";
 import { CoverArt } from "@/components/achordion/cover-art";
 import { PageShell } from "@/components/achordion/page-shell";
 import { TrackActionsMenuSlot } from "@/components/achordion/track-actions-menu-slot";
@@ -208,7 +208,7 @@ async function LovesBody({ name, view, show }: { name: string; view: LovesView; 
           <ol className="space-y-2.5">
             {artists.map((a) => (
               <li key={a.mbid ?? a.name} className="flex min-w-0 items-center gap-3">
-                <LazyArtistAvatar mbid={a.mbid} name={a.name} className="size-8 shrink-0" width={64} />
+                <CachedArtistAvatar mbid={a.mbid} name={a.name} className="size-8 shrink-0" width={64} />
                 <Link
                   href={artistHref({ mbid: a.mbid, name: a.name })}
                   prefetch={false}
