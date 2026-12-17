@@ -511,7 +511,27 @@
     "kpiArtistsOf": "sur {total, number} en 12 mois",
     "kpiTop10Hint": "des écoutes vont à 10 artistes",
     "kpiTop10Info": "Part des écoutes des 12 derniers mois qui vont à tes 10 artistes les plus écoutés. Plus c’est haut, plus l’écoute est concentrée.",
-    "calendarHintTouch": "Touche un jour pour voir ses écoutes."
+    "calendarHintTouch": "Touche un jour pour voir ses écoutes.",
+    "records": {
+      "title": "Séries et records",
+      "activeDays": "{count, plural, one {# jour} other {# jours}} avec musique",
+      "biggestMonth": "meilleur mois : {month} ({count, plural, one {# écoute} other {# écoutes}})",
+      "current": "Série en cours",
+      "days": "{count, plural, one {# jour} other {# jours}}",
+      "currentNone": "Écoute un morceau aujourd’hui pour en lancer une",
+      "currentSince": "Depuis le {date}",
+      "currentKeep": "Écoute un morceau aujourd’hui pour la prolonger",
+      "longest": "Plus longue série",
+      "range": "{from} – {to}",
+      "biggestDay": "Plus grosse journée",
+      "listens": "{count, plural, one {# écoute} other {# écoutes}}",
+      "longestDay": "Plus de temps en un jour",
+      "duration": "{hours} h {minutes, number, ::00}",
+      "estimated": "{date} · en partie estimé",
+      "artistLoop": "Artiste en boucle",
+      "trackLoop": "Morceau en boucle",
+      "inARow": "{count} d’affilée"
+    }
   },
   "Setup": {
     "metaTitle": "Installation",
@@ -962,7 +982,8 @@
           "hours": "Heures de la journée",
           "genres": "Genres",
           "top-artists": "Top artistes",
-          "top-albums": "Top albums"
+          "top-albums": "Top albums",
+          "records": "Séries et records"
         }
       },
       "preview": {

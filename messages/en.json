@@ -511,7 +511,27 @@
     "kpiArtistsOf": "out of {total, number} in 12 months",
     "kpiTop10Hint": "of listens go to 10 artists",
     "kpiTop10Info": "Share of the last 12 months’ listens that went to your 10 most played artists. The higher, the more concentrated.",
-    "calendarHintTouch": "Tap a day to see its listens."
+    "calendarHintTouch": "Tap a day to see its listens.",
+    "records": {
+      "title": "Streaks and records",
+      "activeDays": "{count, plural, one {# day} other {# days}} with music",
+      "biggestMonth": "best month: {month} ({count, plural, one {# listen} other {# listens}})",
+      "current": "Current streak",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "currentNone": "Play something today to start one",
+      "currentSince": "Since {date}",
+      "currentKeep": "Play something today to keep it going",
+      "longest": "Longest streak",
+      "range": "{from} – {to}",
+      "biggestDay": "Busiest day",
+      "listens": "{count, plural, one {# listen} other {# listens}}",
+      "longestDay": "Most time in a day",
+      "duration": "{hours} h {minutes, number, ::00}",
+      "estimated": "{date} · partly estimated",
+      "artistLoop": "Artist on repeat",
+      "trackLoop": "Track on repeat",
+      "inARow": "{count} in a row"
+    }
   },
   "Setup": {
     "metaTitle": "Setup",
@@ -962,7 +982,8 @@
           "hours": "Time of day",
           "genres": "Genres",
           "top-artists": "Top artists",
-          "top-albums": "Top albums"
+          "top-albums": "Top albums",
+          "records": "Streaks and records"
         }
       },
       "preview": {

@@ -8,6 +8,7 @@ import { getGenreActivityStat } from "@/lib/lb-stats";
 import { loadLoves } from "@/lib/loves";
 import { overviewStats, makeLocalizer, type OverviewStats } from "@/lib/overview-stats";
 import { nowSeconds } from "@/lib/listen-aggregate";
+import { listeningRecords } from "@/lib/listening-records";
 import { displayTimeZone } from "@/lib/display-timezone";
 import { ownerUsername } from "@/lib/owner-name";
 import { statFromError, statOk } from "@/lib/stat-result";
@@ -24,6 +25,7 @@ import { HourClock } from "@/components/achordion/overview/hour-clock";
 import { GenreBar } from "@/components/achordion/overview/genre-bar";
 import { TopAlbumsBars } from "@/components/achordion/overview/top-albums-bars";
 import { LatestLoves } from "@/components/achordion/overview/latest-loves";
+import { RecordsGrid } from "@/components/achordion/overview/records-grid";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BlockGrid } from "@/components/achordion/block-grid";
 import { getPageLayout } from "@/lib/page-layout-server";
@@ -155,6 +157,9 @@ async function HistoryCards() {
       })
     : null;
 
+  const records = empty ? null : listeningRecords(listens, now, tz);
+  const recordMonth = records?.biggestMonth;
+
   const blocks: Record<string, ReactNode> = {
     kpis: empty ? null : <KpiRow stats={stats} currentMonth={{ year: local.y, month: local.m }} />,
     recent: (
@@ -200,6 +205,26 @@ async function HistoryCards() {
             summary={t("calendarSummary", { active: cal.activeDays, streak: cal.longestStreak })}
           />
         )}
+      </OverviewCard>
+    ),
+    records: (
+      <OverviewCard
+        id="records"
+        title={t("records.title")}
+        subtitle={
+          records
+            ? [
+                t("records.activeDays", { count: records.activeDays }),
+                recordMonth
+                  ? t("records.biggestMonth", { month: monthLabel(recordMonth.year, recordMonth.month), count: recordMonth.count })
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : undefined
+        }
+      >
+        {records ? <RecordsGrid records={records} /> : notice}
       </OverviewCard>
     ),
     months: (
