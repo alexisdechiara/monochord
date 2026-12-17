@@ -1,9 +1,11 @@
 import { getTranslations } from "next-intl/server";
+import { ownerUsername } from "@/lib/owner-name";
 
 const linkClass = "hover:text-foreground underline-offset-4 hover:underline";
 
 export async function SiteFooter() {
   const t = await getTranslations("Footer");
+  const owner = ownerUsername();
   return (
     <footer className="border-border/60 mt-16 border-t">
       <div className="text-muted-foreground mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 text-center text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:text-left">
@@ -53,6 +55,17 @@ export async function SiteFooter() {
                   {chunks}
                 </a>
               ),
+              profile: (chunks) =>
+                owner ? (
+                  <a
+                    href={`https://achordion.xyz/user/${encodeURIComponent(owner)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={linkClass}
+                  >
+                    {chunks}
+                  </a>
+                ) : null,
             })}
           </span>
           <a

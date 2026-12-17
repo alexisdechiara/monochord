@@ -76,6 +76,7 @@ export async function UserPageHeader({ name }: { name: string }) {
   const tabs: SectionTab[] = PROFILE_TABS.map((tab) => ({
     href: tab.href,
     label: t(`Tabs.${tab.key}`),
+    short: t(`Tabs.short.${tab.key}`),
   }));
   const initialPlaying = await withLookupDeadline(
     getPlayingNow(name),
@@ -84,18 +85,20 @@ export async function UserPageHeader({ name }: { name: string }) {
 
   return (
     <header className="border-border/60 border-b">
-      <div className="mx-auto max-w-7xl px-4 pt-10 pb-0 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 pt-6 pb-0 sm:px-6 sm:pt-10">
         <div className="relative flex flex-col items-start gap-4 pb-6 sm:flex-row sm:flex-wrap sm:items-start sm:gap-6">
           <UserAvatar
             username={name}
-            className="size-16 sm:mt-5 sm:size-20"
+            className="hidden size-20 sm:mt-5 sm:block"
             fallbackClassName="text-xl"
           />
           <div className="w-full min-w-0 sm:w-auto sm:flex-[1_1_420px]">
             <p className="text-muted-foreground text-xs tracking-wide uppercase">{eyebrow}</p>
-            <h1 className="truncate text-3xl font-semibold tracking-tight sm:text-4xl">
-              {name}
-            </h1>
+            {/* Below 640 px the avatar shrinks onto the name line. */}
+            <div className="flex min-w-0 items-center gap-3">
+              <UserAvatar username={name} className="size-12 shrink-0 sm:hidden" fallbackClassName="text-base" />
+              <h1 className="min-w-0 truncate text-3xl font-semibold tracking-tight sm:text-4xl">{name}</h1>
+            </div>
             <Suspense fallback={null}>
               <ListenerBioRow name={name} artists={portrait?.spinning} />
             </Suspense>

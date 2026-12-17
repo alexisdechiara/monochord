@@ -7,6 +7,7 @@ import {
 import { getTranslations } from "next-intl/server";
 import { ownerUsername } from "@/lib/owner-name";
 import { OwnerDataWarning } from "@/components/achordion/owner-data-warning";
+import { StatErrorScope } from "@/components/achordion/stat-error-scope";
 
 export async function generateMetadata() {
   const name = ownerUsername();
@@ -35,7 +36,7 @@ export default function ProfileLayout({ children }: { children: ReactNode }) {
       <Suspense fallback={<UserPageHeaderSkeleton />}>
         <UserPageHeader name={name} />
       </Suspense>
-      {children}
+      <StatErrorScope>{children}</StatErrorScope>
     </>
   );
 }

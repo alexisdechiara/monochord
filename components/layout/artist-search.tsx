@@ -118,6 +118,20 @@ export function ArtistSearch() {
     if (mobileOpen) inputRef.current?.focus();
   }, [mobileOpen]);
 
+  // "/" focuses the search from anywhere, unless the visitor is typing.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      e.preventDefault();
+      if (window.matchMedia("(min-width: 768px)").matches) inputRef.current?.focus();
+      else setMobileOpen(true);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   const shown = ready && results && results.q === query ? results : null;
   const options = shown?.options ?? [];
   const expanded = open && ready;
@@ -181,6 +195,7 @@ export function ArtistSearch() {
             type="search"
             role="combobox"
             aria-label={t("label")}
+            aria-keyshortcuts="/"
             aria-autocomplete="list"
             aria-expanded={expanded}
             aria-controls={listId}
@@ -198,6 +213,14 @@ export function ArtistSearch() {
             onKeyDown={onKeyDown}
             className="border-input bg-muted/40 focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-lg border pr-8 pl-8 text-base outline-none focus-visible:ring-3 md:text-sm pointer-coarse:h-11 [&::-webkit-search-cancel-button]:hidden"
           />
+          {!q && (
+            <kbd
+              aria-hidden
+              className="border-border text-muted-foreground pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border px-1.5 font-mono text-[11px] leading-4 md:block pointer-coarse:hidden"
+            >
+              /
+            </kbd>
+          )}
           {q && (
             <button
               type="button"

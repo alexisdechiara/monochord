@@ -12,12 +12,11 @@
     "signedInAs": "Signed in · {name}",
     "signOut": "Sign out",
     "toggleTheme": "Toggle theme",
-    "viewOnAchordion": "View on Achordion",
     "elsewhere": "This profile elsewhere"
   },
   "Footer": {
     "builtOn": "Built on <lb>ListenBrainz</lb> and <mb>MusicBrainz</mb>.",
-    "fork": "Fork of <link>Achordion</link> (MIT)",
+    "fork": "Fork of <link>Achordion</link> · <profile>see this profile on Achordion</profile>",
     "source": "Source code",
     "madeBy": "Made with <heart></heart> by <link>Alexis De Chiara</link>",
     "love": "love"
@@ -27,7 +26,13 @@
     "overview": "Overview",
     "listens": "Listens",
     "stats": "Stats",
-    "loves": "Loved tracks"
+    "loves": "Loved tracks",
+    "short": {
+      "overview": "Overview",
+      "listens": "Listens",
+      "stats": "Stats",
+      "loves": "Loves"
+    }
   },
   "Profile": {
     "eyebrow": "ListenBrainz profile",
@@ -171,7 +176,8 @@
     "capped": "The {count} most recent loves are grouped here.",
     "topArtists": "Most loved artists",
     "topArtistsOf": "Out of {count, plural, one {# loved track} other {# loved tracks}}",
-    "artistShare": "{count, plural, one {# track} other {# tracks}} · {pct}"
+    "artistShare": "{count, plural, one {# track} other {# tracks}} · {pct}",
+    "topArtistsOfLatest": "From your {count, plural, one {latest love} other {# latest loves}}"
   },
   "Entity": {
     "track": "Track",
@@ -439,7 +445,10 @@
     "noneBody": "ListenBrainz has no data for this period.",
     "errorTitle": "Couldn't load these stats",
     "retry": "Try again",
-    "freshness": "Stats computed <time></time>"
+    "freshness": "Stats computed <time></time>",
+    "bannerTitle": "ListenBrainz isn’t responding",
+    "bannerBody": "Some cards can’t load right now. Everything computed from the listening history is still here.",
+    "unavailable": "Unavailable for now."
   },
   "History": {
     "building": "Fetching the full listening history: {count, plural, one {# listen} other {# listens}} so far.",

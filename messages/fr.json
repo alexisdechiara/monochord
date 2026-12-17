@@ -12,12 +12,11 @@
     "signedInAs": "Connecté · {name}",
     "signOut": "Se déconnecter",
     "toggleTheme": "Changer de thème",
-    "viewOnAchordion": "Voir sur Achordion",
     "elsewhere": "Ce profil ailleurs"
   },
   "Footer": {
     "builtOn": "Construit sur <lb>ListenBrainz</lb> et <mb>MusicBrainz</mb>.",
-    "fork": "Fork d’<link>Achordion</link> (MIT)",
+    "fork": "Fork d’<link>Achordion</link> · <profile>voir ce profil sur Achordion</profile>",
     "source": "Code source",
     "madeBy": "Réalisé avec <heart></heart> par <link>Alexis De Chiara</link>",
     "love": "amour"
@@ -27,7 +26,13 @@
     "overview": "Vue d’ensemble",
     "listens": "Écoutes",
     "stats": "Stats",
-    "loves": "Coups de cœur"
+    "loves": "Coups de cœur",
+    "short": {
+      "overview": "Aperçu",
+      "listens": "Écoutes",
+      "stats": "Stats",
+      "loves": "Cœurs"
+    }
   },
   "Profile": {
     "eyebrow": "Profil ListenBrainz",
@@ -170,8 +175,9 @@
     "loadMore": "Charger plus",
     "capped": "Les {count} coups de cœur les plus récents sont regroupés ici.",
     "topArtists": "Artistes les plus aimés",
-    "topArtistsOf": "Sur les {count, plural, one {# coup de cœur} other {# coups de cœur}}",
-    "artistShare": "{count, plural, one {# titre} other {# titres}} · {pct}"
+    "topArtistsOf": "Sur tes {count, plural, one {# coup de cœur} other {# coups de cœur}}",
+    "artistShare": "{count, plural, one {# titre} other {# titres}} · {pct}",
+    "topArtistsOfLatest": "Sur tes {count, plural, one {dernier coup de cœur} other {# derniers coups de cœur}}"
   },
   "Entity": {
     "track": "Titre",
@@ -439,7 +445,10 @@
     "noneBody": "ListenBrainz n’a pas de données pour cette période.",
     "errorTitle": "Impossible de charger ces stats",
     "retry": "Réessayer",
-    "freshness": "Stats calculées <time></time>"
+    "freshness": "Stats calculées <time></time>",
+    "bannerTitle": "ListenBrainz ne répond pas",
+    "bannerBody": "Certaines cartes ne peuvent pas se charger pour le moment. Tout ce qui vient de l’historique d’écoutes reste affiché.",
+    "unavailable": "Indisponible pour le moment."
   },
   "History": {
     "building": "Récupération de l’historique complet : {count, plural, one {# écoute} other {# écoutes}} pour l’instant.",
