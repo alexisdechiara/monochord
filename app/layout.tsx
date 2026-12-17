@@ -16,6 +16,8 @@ import { Providers } from "@/components/providers";
 import { Toaster } from "@/components/ui/sonner";
 import { DEFAULT_THEME_COOKIE, getActiveTheme } from "@/lib/theme-server";
 import { themeCss } from "@/lib/theme";
+import { artistColorScript } from "@/lib/artist-color";
+import { artistColorsForClient } from "@/lib/artist-color-server";
 import { globalLayoutCss } from "@/lib/page-layout";
 import { getGlobalLayout } from "@/lib/page-layout-server";
 import "./globals.css";
@@ -134,6 +136,9 @@ export default async function RootLayout({
           footer flowing right after content reads cleaner across the
           range of page lengths we have. */}
       <body className="bg-background text-foreground">
+        {/* Artists' own colours (lib/artist-color.ts), set before React
+            starts so the browser paints what the server rendered. */}
+        <script dangerouslySetInnerHTML={{ __html: artistColorScript(artistColorsForClient()) }} />
         <NextIntlClientProvider>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>
