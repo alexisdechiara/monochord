@@ -9,7 +9,7 @@ import { displayTimeZone } from "@/lib/display-timezone";
 import { ownerUsername } from "@/lib/owner-name";
 import { artistChartColor } from "@/lib/appearance";
 import { getAppearance } from "@/lib/appearance-server";
-import { ownColorOf } from "@/lib/artist-own-color";
+import { ownArtistColor } from "@/lib/artist-color";
 import { recordingHref } from "@/lib/entity-links";
 import { HistoryStatusNote } from "./history-status";
 import { RelativeTime } from "./relative-time";
@@ -65,7 +65,7 @@ export async function ArtistOwnerStats({ mbid, name }: { mbid: string; name: str
   const first = new Date(stats.firstTs * 1000);
   const max = Math.max(1, ...stats.months.map((m) => m.count));
   // Adaptive mode: the artist's own colour when known, else the primary.
-  const color = artistChartColor(getAppearance().adaptive, ownColorOf(mbid));
+  const color = artistChartColor(getAppearance().adaptive, ownArtistColor(mbid)?.bg);
   const monthsSummary = t("monthsSummary", {
     values: format.list(
       stats.months.map((m) => `${monthLabel(m.year, m.month, "long")} (${format.number(m.count)})`),
