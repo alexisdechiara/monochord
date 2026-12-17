@@ -49,10 +49,14 @@ test.describe("phone width", () => {
 });
 
 test("stats: a period link changes the URL and keeps one h1", async ({ page }) => {
+  // The client router only updates the URL once the new page's server
+  // render arrives; in CI that render waits on live ListenBrainz calls
+  // (genres, countries) and can take longer than the default 10 s.
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await assertCleanRoute(page, "/stats");
   await page.getByRole("link", { name: "All time" }).first().click();
-  await expect(page).toHaveURL(/period=all_time/);
+  await expect(page).toHaveURL(/period=all_time/, { timeout: 40_000 });
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 });
 
