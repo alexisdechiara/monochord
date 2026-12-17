@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { getArtist } from "@/lib/clients/musicbrainz";
-import { resolveArtistImage } from "@/components/achordion/artist-avatar";
+import { resolveArtistImage } from "@/lib/artist-image";
 import { dicebearShapesPngUrl } from "@/lib/dicebear-shapes";
 import { OgBrand } from "@/app/_og-brand";
 import { getTranslations } from "next-intl/server";

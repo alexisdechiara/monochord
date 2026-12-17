@@ -1,0 +1,49 @@
+import "server-only";
+
+import { inBackground } from "@/lib/background-work";
+import { resolveArtistImage } from "@/lib/artist-image";
+import { artistsToWarm } from "@/lib/cache-warmup-core";
+import { getListenHistory } from "@/lib/listen-history";
+
+/**
+ * Resolves the photos of the owner's most played artists in the
+ * background, so the overview and the stats show them without waiting
+ * for MusicBrainz's one-request-per-second queue. Every MusicBrainz call
+ * it makes goes in the queue's background lane, behind visitors' calls.
+ * Already cached photos cost a disk read and no request.
+ */
+const FIRST_RUN_DELAY_MS = 60_000;
+const EVERY_MS = 6 * 60 * 60_000;
+
+const KEY = Symbol.for("monochord.cache-warmup");
+const g = globalThis as unknown as { [KEY]?: { timer: ReturnType<typeof setInterval> | null; running: boolean } };
+const rt = (g[KEY] ??= { timer: null, running: false });
+
+export async function warmCaches(): Promise<void> {
+  if (rt.running) return;
+  rt.running = true;
+  try {
+    const { listens } = await getListenHistory();
+    const artists = artistsToWarm(listens, Math.floor(Date.now() / 1000));
+    let found = 0;
+    for (const a of artists) {
+      const { url } = await inBackground(() => resolveArtistImage(a.mbid, undefined, undefined, a.name)).catch(
+        () => ({ url: null }),
+      );
+      if (url) found++;
+    }
+    if (artists.length) console.info(`[warmup] artist photos: ${found}/${artists.length}`);
+  } catch (err) {
+    console.warn("[warmup] stopped:", err instanceof Error ? err.message : err);
+  } finally {
+    rt.running = false;
+  }
+}
+
+/** From `instrumentation.ts`. Idempotent. */
+export function startCacheWarmup(): void {
+  if (rt.timer || process.env.CACHE_WARMUP === "off") return;
+  setTimeout(() => void warmCaches(), FIRST_RUN_DELAY_MS).unref?.();
+  rt.timer = setInterval(() => void warmCaches(), EVERY_MS);
+  rt.timer.unref?.();
+}

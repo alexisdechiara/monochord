@@ -1,6 +1,7 @@
 /**
  * Runs once when the Next.js server starts. Starts the background sync
- * of the owner's full listening history (`lib/listen-history.ts`).
+ * of the owner's full listening history (`lib/listen-history.ts`) and
+ * the warm-up of artist photos (`lib/cache-warmup.ts`).
  * Skipped during `next build` and on the edge runtime.
  */
 export async function register() {
@@ -12,4 +13,6 @@ export async function register() {
   ensureInstanceEnv();
   const { startHistorySync } = await import("./lib/listen-history");
   startHistorySync();
+  const { startCacheWarmup } = await import("./lib/cache-warmup");
+  startCacheWarmup();
 }

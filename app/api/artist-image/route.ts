@@ -1,7 +1,4 @@
-import {
-  cachedArtistImageByName,
-  resolveArtistImage,
-} from "@/components/achordion/artist-avatar";
+import { cachedArtistImageByName, resolveArtistImage } from "@/lib/artist-image";
 import { resolveArtistMbidByName } from "@/lib/clients/musicbrainz";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getDeezerArtistPicture } from "@/lib/clients/deezer";
