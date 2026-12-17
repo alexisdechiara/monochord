@@ -68,7 +68,9 @@ export default function AppError({
       const last = Number(window.sessionStorage.getItem(KEY) ?? "0");
       if (Date.now() - last > 15000) {
         window.sessionStorage.setItem(KEY, String(Date.now()));
-        timer = setTimeout(() => handleRetry(), 1000);
+        // Three seconds: past MusicBrainz's busy window and the retry
+        // in mbFetch, so the second render usually succeeds.
+        timer = setTimeout(() => handleRetry(), 3000);
       }
     } catch {
       /* no sessionStorage (private mode) → skip auto-retry, show manual UI */

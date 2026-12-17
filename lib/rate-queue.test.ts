@@ -61,3 +61,30 @@ test("each lane has its own cap", async () => {
   void q.slot("foreground");
   await assert.rejects(q.slot("foreground"), QueueFullError);
 });
+
+test("a background hold lets visitors through and delays background work", async () => {
+  const time = fakeTime();
+  const q = createRateQueue({ intervalMs: 1000, maxForeground: 10, maxBackground: 10, ...time });
+  const order: string[] = [];
+  q.holdBackground(5000);
+  void q.slot("background").then(() => order.push(`bg@${time.now()}`));
+  void q.slot("foreground").then(() => order.push(`fg@${time.now()}`));
+  await time.advance(0);
+  assert.deepEqual(order, ["fg@0"]);
+  await time.advance(3000);
+  assert.deepEqual(order, ["fg@0"]);
+  await time.advance(3000);
+  assert.deepEqual(order, ["fg@0", "bg@5000"]);
+});
+
+test("a hold with only background work waiting still wakes up", async () => {
+  const time = fakeTime();
+  const q = createRateQueue({ intervalMs: 1000, maxForeground: 10, maxBackground: 10, ...time });
+  const order: string[] = [];
+  q.holdBackground(2000);
+  void q.slot("background").then(() => order.push(`bg@${time.now()}`));
+  await time.advance(1999);
+  assert.deepEqual(order, []);
+  await time.advance(1);
+  assert.deepEqual(order, ["bg@2000"]);
+});
