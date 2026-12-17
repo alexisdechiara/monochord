@@ -28,6 +28,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BlockGrid } from "@/components/achordion/block-grid";
 import { ConcertsCard } from "@/components/achordion/overview/concerts-card";
 import { getConcertSettings } from "@/lib/concerts-server";
+import { artistAnniversaries, onThisDay, rediscoveries } from "@/lib/listening-memories";
+import { MemoriesBody } from "@/components/achordion/overview/memories-card";
+import { RediscoverBody } from "@/components/achordion/overview/rediscover-card";
 import { getPageLayout } from "@/lib/page-layout-server";
 import { profileMetadata } from "@/lib/profile-metadata";
 import { CardShareButton } from "@/components/achordion/share-button";
@@ -126,7 +129,8 @@ async function HistoryCards() {
   ]);
   const now = nowSeconds();
   const tz = displayTimeZone();
-  const local = makeLocalizer(tz)(now);
+  const localize = makeLocalizer(tz);
+  const local = localize(now);
   const stats: OverviewStats = overviewStats(listens, now, tz);
   const empty = status.state === "empty" || listens.length === 0;
   const notice = <CardNotice>{t("historyEmptyCard")}</CardNotice>;
@@ -244,6 +248,23 @@ async function HistoryCards() {
         share={empty ? undefined : <CardShareButton card="top-artists" name={t("topArtistsTitle")} />}
       >
         {empty ? notice : <TopArtistsList artists={stats.topArtists} bare />}
+      </OverviewCard>
+    ),
+    memories: (
+      <OverviewCard id="memories" title={t("memories.title")} subtitle={t("memories.subtitle")}>
+        {empty ? (
+          notice
+        ) : (
+          <MemoriesBody
+            days={onThisDay(listens, now, localize)}
+            anniversaries={artistAnniversaries(listens, now, localize)}
+          />
+        )}
+      </OverviewCard>
+    ),
+    rediscover: (
+      <OverviewCard id="rediscover" title={t("rediscover.title")} subtitle={t("rediscover.subtitle")}>
+        {empty ? notice : <RediscoverBody artists={rediscoveries(listens, now)} />}
       </OverviewCard>
     ),
     "top-albums": (
