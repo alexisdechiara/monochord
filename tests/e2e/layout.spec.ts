@@ -54,6 +54,8 @@ test.describe("layout editor", () => {
   });
 
   test("a block can stay off phones", async ({ page }) => {
+    // Three page loads; the overview waits on ListenBrainz when it is slow.
+    test.slow();
     await page.goto("/admin/layout");
     await page.locator("li", { hasText: "Listening calendar" }).getByLabel("On phones").uncheck();
     await page.getByRole("button", { name: "Save the layout" }).click();
