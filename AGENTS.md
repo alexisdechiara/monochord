@@ -71,6 +71,12 @@ What was removed from Achordion and must not come back without the owner asking:
 - `deriveTheme()` builds a full theme from one accent colour and a grey tone, adjusting lightness until every pair in `CONTRAST_PAIRS` passes WCAG AA; `contrastIssues()` lists failures and the editor asks for confirmation before applying a theme that has some. Import accepts Monochord JSON or shadcn / tweakcn CSS blocks (old bare HSL triplets included).
 - `?default-theme=1` (handled in `proxy.ts`: request header + cookie) shows the default look to that browser; `?default-theme=0` stops it.
 
+### Page layout
+
+- `lib/page-layout.ts` (pure, tested) lists each arrangeable page's blocks (`PAGE_BLOCKS`, only the overview for now) and the default arrangement. The owner's arrangement is the `layout.<page>` setting; `resolveLayout()` drops unknown blocks and appends new ones, so **adding a block to a page means adding its id to `PAGE_BLOCKS` and `DEFAULT_LAYOUTS`**, plus a name in `Admin.layout.blocks.names`.
+- Pages render blocks through `<BlockGrid layout blocks>` (`components/achordion/block-grid.tsx`): one column on phones, a 6-column grid from `lg`, widths full / two-thirds / half / third, a block can be kept off phones.
+- Site-wide settings (`layout.global`): content width and spacing are the CSS variables `--page-max` / `--page-gap` (defaults in `globals.css`, overrides injected as `<style id="monochord-layout">`); use `max-w-(--page-max)` and `gap-(--page-gap)` instead of fixed values in page shells. Hidden tabs only leave the profile menu.
+
 ### Public URL
 
 - Anything that needs an absolute URL (canonical links, sitemap, robots, embeds, share cards) uses `siteUrl()` from `lib/site-url.ts`, which reads `SITE_URL` (then `AUTH_URL`, then localhost) at runtime so one Docker image serves any domain. Routes using it must render dynamically. Client code uses `window.location.origin`. No `NEXT_PUBLIC_*` variable is needed, and none should be added: it would be frozen into the image at build time. Never hard-code a domain.

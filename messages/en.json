@@ -652,6 +652,7 @@
     "sectionsLabel": "Admin sections",
     "sections": {
       "appearance": "Appearance",
+      "layout": "Layout",
       "instance": "Instance",
       "data": "Data"
     },
@@ -662,7 +663,8 @@
       "badFanartKey": "This fanart.tv key doesn’t look right: letters and digits only.",
       "saveFailed": "Couldn’t save. Check that the data volume is writable.",
       "noDatabase": "The database isn’t available on this server.",
-      "badTheme": "This theme can’t be used: one of its values isn’t a colour."
+      "badTheme": "This theme can’t be used: one of its values isn’t a colour.",
+      "badLayout": "This layout can’t be used."
     },
     "instance": {
       "title": "Instance",
@@ -862,6 +864,68 @@
         "chart-4": "Chart 4",
         "chart-5": "Chart 5"
       }
+    },
+    "layout": {
+      "title": "Layout",
+      "intro": "How the site is laid out: page width, spacing, which tabs show, and the order and size of the overview’s blocks. Phones always show one block per row.",
+      "global": {
+        "title": "Whole site",
+        "width": "Page width",
+        "widths": {
+          "narrow": "Narrow",
+          "normal": "Normal",
+          "wide": "Wide"
+        },
+        "density": "Spacing",
+        "densities": {
+          "comfortable": "Comfortable",
+          "compact": "Compact"
+        },
+        "tabs": "Tabs shown",
+        "tabNames": {
+          "listens": "Listens",
+          "stats": "Stats",
+          "loves": "Loves"
+        },
+        "tabsHelp": "A hidden tab only leaves the menu: its page stays reachable by its address."
+      },
+      "blocks": {
+        "title": "Overview blocks",
+        "intro": "Drag a block, or use the arrows, to change the order. On a large screen a row holds up to a full width.",
+        "visible": "Shown",
+        "mobile": "On phones",
+        "widthOf": "Width of {name}",
+        "up": "Move {name} up",
+        "down": "Move {name} down",
+        "widths": {
+          "full": "Full width",
+          "two-thirds": "Two thirds",
+          "half": "Half",
+          "third": "One third"
+        },
+        "names": {
+          "kpis": "Key numbers",
+          "recent": "Recent listens",
+          "loves": "Latest loves",
+          "calendar": "Listening calendar",
+          "months": "Listens per month",
+          "hours": "Time of day",
+          "genres": "Genres",
+          "top-artists": "Top artists",
+          "top-albums": "Top albums"
+        }
+      },
+      "preview": {
+        "title": "Preview",
+        "large": "Large screen",
+        "phone": "Phone"
+      },
+      "save": "Save the layout",
+      "saving": "Saving…",
+      "saved": "Layout saved",
+      "discard": "Undo my changes",
+      "reset": "Go back to the default layout",
+      "resetDone": "Default layout restored"
     }
   }
 }

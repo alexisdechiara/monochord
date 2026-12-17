@@ -10,6 +10,14 @@ import { requestFullResync, syncHistory } from "@/lib/listen-history";
 import { requireOwner } from "@/lib/owner";
 import { completeTheme } from "@/lib/theme";
 import { saveTheme } from "@/lib/theme-server";
+import {
+  LAYOUT_PAGES,
+  globalLayoutSchema,
+  pageLayoutSchema,
+  resolveLayout,
+  type LayoutPage,
+} from "@/lib/page-layout";
+import { saveGlobalLayout, savePageLayout } from "@/lib/page-layout-server";
 
 /** Error codes, rendered through the `Admin.errors` messages. */
 export type AdminErrorCode =
@@ -19,7 +27,8 @@ export type AdminErrorCode =
   | "badFanartKey"
   | "saveFailed"
   | "noDatabase"
-  | "badTheme";
+  | "badTheme"
+  | "badLayout";
 
 export type AdminResult<T = undefined> =
   | ({ ok: true } & (T extends undefined ? object : { value: T }))
@@ -114,6 +123,37 @@ export async function saveThemeAction(input: unknown): Promise<AdminResult> {
     if (!theme) return { ok: false, error: "badTheme" };
   }
   if (!saveTheme(theme)) return { ok: false, error: "noDatabase" };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Arrange a profile page's blocks; `null` restores Monochord's arrangement. */
+export async function savePageLayoutAction(page: string, input: unknown): Promise<AdminResult> {
+  const owner = await requireOwner();
+  if (!owner.ok) return notOwner;
+  if (!(LAYOUT_PAGES as readonly string[]).includes(page)) return { ok: false, error: "badLayout" };
+  let layout = null;
+  if (input !== null) {
+    const parsed = pageLayoutSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: "badLayout" };
+    layout = resolveLayout(page as LayoutPage, parsed.data);
+  }
+  if (!savePageLayout(page as LayoutPage, layout)) return { ok: false, error: "noDatabase" };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Site-wide width, spacing and tabs; `null` restores the defaults. */
+export async function saveGlobalLayoutAction(input: unknown): Promise<AdminResult> {
+  const owner = await requireOwner();
+  if (!owner.ok) return notOwner;
+  let layout = null;
+  if (input !== null) {
+    const parsed = globalLayoutSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: "badLayout" };
+    layout = parsed.data;
+  }
+  if (!saveGlobalLayout(layout)) return { ok: false, error: "noDatabase" };
   revalidatePath("/", "layout");
   return { ok: true };
 }

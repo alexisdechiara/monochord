@@ -16,6 +16,8 @@ import { Providers } from "@/components/providers";
 import { Toaster } from "@/components/ui/sonner";
 import { DEFAULT_THEME_COOKIE, getActiveTheme } from "@/lib/theme-server";
 import { themeCss } from "@/lib/theme";
+import { globalLayoutCss } from "@/lib/page-layout";
+import { getGlobalLayout } from "@/lib/page-layout-server";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -107,15 +109,21 @@ export default async function RootLayout({
     (headerStore.get("x-monochord-default-theme") !== "0" &&
       cookieStore.get(DEFAULT_THEME_COOKIE)?.value === "1");
   const theme = forceDefault ? null : getActiveTheme();
+  const layoutCss = globalLayoutCss(getGlobalLayout());
   return (
     <html
       lang={locale}
       suppressHydrationWarning
       className={`${fontVariables} ${geistMono.variable} h-full antialiased`}
     >
-      {theme ? (
+      {theme || layoutCss ? (
         <head>
-          <style id="monochord-theme" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
+          {theme ? (
+            <style id="monochord-theme" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
+          ) : null}
+          {layoutCss ? (
+            <style id="monochord-layout" dangerouslySetInnerHTML={{ __html: layoutCss }} />
+          ) : null}
         </head>
       ) : null}
       {/* Body uses natural document flow — no sticky-footer pattern.

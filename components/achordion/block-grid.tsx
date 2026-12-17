@@ -1,0 +1,35 @@
+import type { ReactNode } from "react";
+
+import { WIDTH_CLASS, visibleBlocks, type PageLayout } from "@/lib/page-layout";
+import { cn } from "@/lib/utils";
+
+/**
+ * Lays out a profile page's blocks in the order and widths the owner
+ * chose (Admin › Layout): one column on phones, a 6-column grid from
+ * the large breakpoint. Blocks without content are skipped.
+ */
+export function BlockGrid({
+  layout,
+  blocks,
+}: {
+  layout: PageLayout;
+  blocks: Partial<Record<string, ReactNode>>;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-(--page-gap) lg:grid-cols-6">
+      {visibleBlocks(layout).map((b) => {
+        const content = blocks[b.id];
+        if (content == null || content === false) return null;
+        return (
+          <div
+            key={b.id}
+            data-block={b.id}
+            className={cn("min-w-0 [&>section]:h-full", WIDTH_CLASS[b.width], !b.mobile && "hidden lg:block")}
+          >
+            {content}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

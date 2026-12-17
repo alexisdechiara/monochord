@@ -652,6 +652,7 @@
     "sectionsLabel": "Sections de l’administration",
     "sections": {
       "appearance": "Apparence",
+      "layout": "Disposition",
       "instance": "Instance",
       "data": "Données"
     },
@@ -662,7 +663,8 @@
       "badFanartKey": "Cette clé fanart.tv n’a pas la bonne forme : lettres et chiffres seulement.",
       "saveFailed": "Impossible d’enregistrer. Vérifie que le volume de données est accessible en écriture.",
       "noDatabase": "La base de données n’est pas disponible sur ce serveur.",
-      "badTheme": "Ce thème est inutilisable : une de ses valeurs n’est pas une couleur."
+      "badTheme": "Ce thème est inutilisable : une de ses valeurs n’est pas une couleur.",
+      "badLayout": "Cette disposition est inutilisable."
     },
     "instance": {
       "title": "Instance",
@@ -862,6 +864,68 @@
         "chart-4": "Graphique 4",
         "chart-5": "Graphique 5"
       }
+    },
+    "layout": {
+      "title": "Disposition",
+      "intro": "La mise en page du site : largeur, espacement, onglets affichés, et l’ordre et la taille des blocs de la vue d’ensemble. Sur téléphone, les blocs s’empilent toujours un par ligne.",
+      "global": {
+        "title": "Tout le site",
+        "width": "Largeur des pages",
+        "widths": {
+          "narrow": "Étroite",
+          "normal": "Normale",
+          "wide": "Large"
+        },
+        "density": "Espacement",
+        "densities": {
+          "comfortable": "Aéré",
+          "compact": "Compact"
+        },
+        "tabs": "Onglets affichés",
+        "tabNames": {
+          "listens": "Écoutes",
+          "stats": "Stats",
+          "loves": "Coups de cœur"
+        },
+        "tabsHelp": "Un onglet masqué quitte seulement le menu : sa page reste accessible par son adresse."
+      },
+      "blocks": {
+        "title": "Blocs de la vue d’ensemble",
+        "intro": "Fais glisser un bloc, ou utilise les flèches, pour changer l’ordre. Sur grand écran, une ligne contient au plus une pleine largeur.",
+        "visible": "Affiché",
+        "mobile": "Sur téléphone",
+        "widthOf": "Largeur de {name}",
+        "up": "Monter {name}",
+        "down": "Descendre {name}",
+        "widths": {
+          "full": "Pleine largeur",
+          "two-thirds": "Deux tiers",
+          "half": "Moitié",
+          "third": "Un tiers"
+        },
+        "names": {
+          "kpis": "Chiffres clés",
+          "recent": "Écoutes récentes",
+          "loves": "Derniers coups de cœur",
+          "calendar": "Calendrier d’écoute",
+          "months": "Écoutes par mois",
+          "hours": "Heures de la journée",
+          "genres": "Genres",
+          "top-artists": "Top artistes",
+          "top-albums": "Top albums"
+        }
+      },
+      "preview": {
+        "title": "Aperçu",
+        "large": "Grand écran",
+        "phone": "Téléphone"
+      },
+      "save": "Enregistrer la disposition",
+      "saving": "Enregistrement…",
+      "saved": "Disposition enregistrée",
+      "discard": "Annuler mes changements",
+      "reset": "Revenir à la disposition par défaut",
+      "resetDone": "Disposition par défaut rétablie"
     }
   }
 }

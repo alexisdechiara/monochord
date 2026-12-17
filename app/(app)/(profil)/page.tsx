@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getRecentListens, type Listen } from "@/lib/clients/listenbrainz";
@@ -25,6 +25,8 @@ import { GenreBar } from "@/components/achordion/overview/genre-bar";
 import { TopAlbumsBars } from "@/components/achordion/overview/top-albums-bars";
 import { LatestLoves } from "@/components/achordion/overview/latest-loves";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BlockGrid } from "@/components/achordion/block-grid";
+import { getPageLayout } from "@/lib/page-layout-server";
 import { profileMetadata } from "@/lib/profile-metadata";
 import { CardShareButton } from "@/components/achordion/share-button";
 
@@ -151,39 +153,32 @@ async function HistoryCards() {
       })
     : null;
 
-  return (
-    <>
-      {empty ? (
-        <HistoryStatusNote status={status} />
-      ) : (
-        <>
-          <KpiRow stats={stats} currentMonth={{ year: local.y, month: local.m }} />
-          {status.state !== "ready" && <HistoryStatusNote status={status} className="-mt-2" />}
-        </>
-      )}
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <OverviewCard
-          id="recent"
-          title={t("recentTitle")}
-          subtitle={t("recentSubtitle")}
-          share={<CardShareButton card="recent" name={t("recentTitle")} />}
-        >
-          <Suspense fallback={<ListSkeleton />}>
-            <RecentListens name={ownerUsername()} />
-          </Suspense>
-        </OverviewCard>
-        <Suspense
-          fallback={
-            <OverviewCard id="loves" title={t("lovesTitle")}>
-              <ListSkeleton rows={LOVES_COUNT} />
-            </OverviewCard>
-          }
-        >
-          <LatestLovesCard name={ownerUsername()} />
+  const blocks: Record<string, ReactNode> = {
+    kpis: empty ? null : <KpiRow stats={stats} currentMonth={{ year: local.y, month: local.m }} />,
+    recent: (
+      <OverviewCard
+        id="recent"
+        title={t("recentTitle")}
+        subtitle={t("recentSubtitle")}
+        share={<CardShareButton card="recent" name={t("recentTitle")} />}
+      >
+        <Suspense fallback={<ListSkeleton />}>
+          <RecentListens name={ownerUsername()} />
         </Suspense>
-      </div>
-
+      </OverviewCard>
+    ),
+    loves: (
+      <Suspense
+        fallback={
+          <OverviewCard id="loves" title={t("lovesTitle")}>
+            <ListSkeleton rows={LOVES_COUNT} />
+          </OverviewCard>
+        }
+      >
+        <LatestLovesCard name={ownerUsername()} />
+      </Suspense>
+    ),
+    calendar: (
       <OverviewCard
         id="calendar"
         title={t("calendarTitle")}
@@ -204,51 +199,62 @@ async function HistoryCards() {
           />
         )}
       </OverviewCard>
+    ),
+    months: (
+      <OverviewCard
+        id="months"
+        title={t("monthsTitle")}
+        share={empty ? undefined : <CardShareButton card="months" name={t("monthsTitle")} />}
+        subtitle={t("monthsSubtitle", {
+          from: monthLabel(first.year, first.month),
+          to: monthLabel(last.year, last.month),
+        })}
+      >
+        {empty ? notice : <MonthlyListensChart months={stats.months} summary={monthsSummary} />}
+      </OverviewCard>
+    ),
+    hours: (
+      <OverviewCard id="hours" title={t("hoursTitle")} subtitle={t("hoursSubtitle")}>
+        {empty ? notice : <HourClock hours={stats.hours} />}
+      </OverviewCard>
+    ),
+    genres: (
+      <Suspense
+        fallback={
+          <OverviewCard id="genres" title={t("genresTitle")} subtitle={t("genresSubtitle")}>
+            <Skeleton className="h-24 w-full" />
+          </OverviewCard>
+        }
+      >
+        <GenresCard name={ownerUsername()} />
+      </Suspense>
+    ),
+    "top-artists": (
+      <OverviewCard
+        id="top-artists"
+        title={t("topArtistsTitle")}
+        subtitle={t("last12Months")}
+        share={empty ? undefined : <CardShareButton card="top-artists" name={t("topArtistsTitle")} />}
+      >
+        {empty ? notice : <TopArtistsList artists={stats.topArtists} bare />}
+      </OverviewCard>
+    ),
+    "top-albums": (
+      <OverviewCard
+        id="top-albums"
+        title={t("topAlbumsTitle")}
+        subtitle={t("last12Months")}
+        share={empty ? undefined : <CardShareButton card="top-albums" name={t("topAlbumsTitle")} />}
+      >
+        {empty ? notice : <TopAlbumsBars albums={stats.topAlbums} />}
+      </OverviewCard>
+    ),
+  };
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <OverviewCard
-          id="months"
-          title={t("monthsTitle")}
-          share={empty ? undefined : <CardShareButton card="months" name={t("monthsTitle")} />}
-          subtitle={t("monthsSubtitle", {
-            from: monthLabel(first.year, first.month),
-            to: monthLabel(last.year, last.month),
-          })}
-        >
-          {empty ? notice : <MonthlyListensChart months={stats.months} summary={monthsSummary} />}
-        </OverviewCard>
-        <OverviewCard id="hours" title={t("hoursTitle")} subtitle={t("hoursSubtitle")}>
-          {empty ? notice : <HourClock hours={stats.hours} />}
-        </OverviewCard>
-        <Suspense
-          fallback={
-            <OverviewCard id="genres" title={t("genresTitle")} subtitle={t("genresSubtitle")}>
-              <Skeleton className="h-24 w-full" />
-            </OverviewCard>
-          }
-        >
-          <GenresCard name={ownerUsername()} />
-        </Suspense>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <OverviewCard
-          id="top-artists"
-          title={t("topArtistsTitle")}
-          subtitle={t("last12Months")}
-          share={empty ? undefined : <CardShareButton card="top-artists" name={t("topArtistsTitle")} />}
-        >
-          {empty ? notice : <TopArtistsList artists={stats.topArtists} bare />}
-        </OverviewCard>
-        <OverviewCard
-          id="top-albums"
-          title={t("topAlbumsTitle")}
-          subtitle={t("last12Months")}
-          share={empty ? undefined : <CardShareButton card="top-albums" name={t("topAlbumsTitle")} />}
-        >
-          {empty ? notice : <TopAlbumsBars albums={stats.topAlbums} />}
-        </OverviewCard>
-      </div>
+  return (
+    <>
+      {status.state !== "ready" && <HistoryStatusNote status={status} />}
+      <BlockGrid layout={getPageLayout("overview")} blocks={blocks} />
     </>
   );
 }
@@ -263,7 +269,7 @@ export async function generateMetadata({
 
 export default function OverviewPage() {
   return (
-    <PageShell className="space-y-4 pt-8">
+    <PageShell className="flex flex-col gap-(--page-gap) pt-8">
       <HistoryCards />
     </PageShell>
   );

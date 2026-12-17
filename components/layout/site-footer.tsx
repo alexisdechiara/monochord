@@ -6,7 +6,7 @@ export async function SiteFooter() {
   const t = await getTranslations("Footer");
   return (
     <footer className="border-border/60 mt-16 border-t">
-      <div className="text-muted-foreground mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 text-center text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:text-left">
+      <div className="text-muted-foreground mx-auto flex max-w-(--page-max) flex-col gap-3 px-4 py-8 text-center text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:text-left">
         <p>
           {t.rich("builtOn", {
             lb: (chunks) => (
