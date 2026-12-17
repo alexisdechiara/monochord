@@ -651,5 +651,9 @@
     "empty": "Nothing to show for this period.",
     "building": "The listening history is still loading.",
     "listens": "{count, plural, one {# listen} other {# listens}}"
+  },
+  "DataWarning": {
+    "title": "The data folder can’t be written.",
+    "body": "Your listening history and your sign-in won’t survive a restart. Check the Docker volume mounted on DATA_DIR."
   }
 }

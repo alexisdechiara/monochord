@@ -651,5 +651,9 @@
     "empty": "Rien à afficher pour cette période.",
     "building": "L’historique d’écoutes est encore en cours de chargement.",
     "listens": "{count, plural, one {# écoute} other {# écoutes}}"
+  },
+  "DataWarning": {
+    "title": "Le dossier de données n’est pas inscriptible.",
+    "body": "Ton historique et ta connexion ne seront pas gardés au redémarrage. Vérifie le volume Docker monté sur DATA_DIR."
   }
 }

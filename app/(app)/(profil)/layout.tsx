@@ -6,6 +6,7 @@ import {
 } from "@/components/achordion/user-page-header";
 import { getTranslations } from "next-intl/server";
 import { ownerUsername } from "@/lib/owner-name";
+import { OwnerDataWarning } from "@/components/achordion/owner-data-warning";
 
 export async function generateMetadata() {
   const name = ownerUsername();
@@ -28,6 +29,7 @@ export default function ProfileLayout({ children }: { children: ReactNode }) {
   const name = ownerUsername();
   return (
     <>
+      <OwnerDataWarning />
       {/* Own Suspense boundary so the header's upstream call streams
           independently and never gates the tab content below. */}
       <Suspense fallback={<UserPageHeaderSkeleton />}>
