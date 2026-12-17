@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Disc3 } from "lucide-react";
+import { cachedImageSrc } from "@/lib/image-proxy";
 import { cn } from "@/lib/utils";
 
 interface CoverArtProps {
@@ -202,11 +203,16 @@ export function CoverArt({
   // Past the early return at least one of `fallbackSrc` / `src` is set.
   // Prefer the resolved catalog fallback; otherwise the CAA src, cache-
   // busted on retry so the browser re-resolves the redirect to a fresh node.
-  const effectiveSrc: string =
-    fallbackSrc ??
-    (retry > 0 && src
+  // First attempts go through Monochord's AVIF cache (/img, which sends
+  // the browser to the original until the conversion is done); the
+  // retry asks the original host directly.
+  const effectiveSrc: string = fallbackSrc
+    ? cachedImageSrc(fallbackSrc, size)
+    : retry > 0 && src
       ? `${src}${src.includes("?") ? "&" : "?"}cb=${retry}`
-      : (src ?? ""));
+      : src
+        ? cachedImageSrc(src, size)
+        : "";
 
   // Layer the placeholder BEHIND the image. While the image's bytes are
   // still loading it sits at `opacity-0`, so the Disc3 placeholder shows

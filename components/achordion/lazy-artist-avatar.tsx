@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { artistColor, artistInitial, type ArtistColor } from "@/lib/artist-color";
+import { cachedImageSrc } from "@/lib/image-proxy";
 import { cn } from "@/lib/utils";
 
 /**
@@ -70,7 +71,8 @@ export function LazyArtistAvatar({
         <AvatarImage
           // Remount on retry so the image is requested again.
           key={attempt}
-          src={imageUrl}
+          // First try from Monochord's AVIF cache, the retry from the source.
+          src={attempt === 0 ? cachedImageSrc(imageUrl, 48) : imageUrl}
           alt={name}
           onLoadingStatusChange={(status) => {
             // Image hosts (Wikimedia above all) throttle bursts with a 429;

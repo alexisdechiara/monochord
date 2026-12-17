@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Ellipsis, LogOut } from "lucide-react";
+import { ArrowUpRight, Ellipsis, LogOut, Settings2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
@@ -32,7 +32,7 @@ export function SiteHeader({ owner }: { owner: string }) {
 
   return (
     <header className="border-border/60 bg-background/80 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-40 w-full border-b backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:gap-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-(--page-max) items-center gap-2 px-4 sm:gap-4 sm:px-6">
         <Wordmark owner={owner} />
         <div className="ml-auto md:mx-auto">
           <ArtistSearch />
@@ -80,6 +80,17 @@ export function SiteHeader({ owner }: { owner: string }) {
           <ThemeToggle />
           {showAuthed ? (
             <>
+              {session?.user?.isOwner ? (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => router.push("/admin")}
+                  aria-label={t("admin")}
+                  className="pointer-coarse:size-11"
+                >
+                  <Settings2 aria-hidden className="size-4" />
+                </Button>
+              ) : null}
               <span className="text-muted-foreground hidden max-w-[220px] truncate text-sm sm:inline">
                 {t("signedInAs", { name: username })}
               </span>

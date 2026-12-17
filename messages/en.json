@@ -12,7 +12,8 @@
     "signedInAs": "Signed in · {name}",
     "signOut": "Sign out",
     "toggleTheme": "Toggle theme",
-    "elsewhere": "This profile elsewhere"
+    "elsewhere": "This profile elsewhere",
+    "admin": "Customize"
   },
   "Footer": {
     "builtOn": "Built on <lb>ListenBrainz</lb> and <mb>MusicBrainz</mb>.",
@@ -676,6 +677,327 @@
     "empty": "Nothing to show for this period.",
     "building": "The listening history is still loading.",
     "listens": "{count, plural, one {# listen} other {# listens}}"
+  },
+  "Admin": {
+    "metaTitle": "Admin",
+    "eyebrow": "Admin",
+    "title": "Customize your Monochord",
+    "sectionsLabel": "Admin sections",
+    "sections": {
+      "appearance": "Appearance",
+      "layout": "Layout",
+      "instance": "Instance",
+      "data": "Data"
+    },
+    "errors": {
+      "notOwner": "Only the owner can change this. Sign in again.",
+      "badTimezone": "This time zone is unknown.",
+      "badLocale": "This language isn’t available.",
+      "badFanartKey": "This fanart.tv key doesn’t look right: letters and digits only.",
+      "saveFailed": "Couldn’t save. Check that the data volume is writable.",
+      "noDatabase": "The database isn’t available on this server.",
+      "badTheme": "This theme can’t be used: one of its values isn’t a colour.",
+      "badLayout": "This layout can’t be used."
+    },
+    "instance": {
+      "title": "Instance",
+      "intro": "Settings of the dashboard of {owner}. They apply to every visitor.",
+      "timezoneLabel": "Time zone",
+      "timezoneHelp": "Used to sort your listens by day, month and hour.",
+      "localeLabel": "Default language",
+      "localeHelp": "Used when a visitor’s browser language isn’t available.",
+      "fanartLabel": "fanart.tv key (optional)",
+      "fanartHelp": "Finds more artist photos and covers. Free key on fanart.tv. Leave empty to keep the current key.",
+      "fanartSet": "A key is set",
+      "fanartRemove": "Remove the key",
+      "fromEnv": "Set by the environment variable {name}",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Settings saved"
+    },
+    "data": {
+      "history": {
+        "title": "Listening history",
+        "intro": "Your full history, kept on this server and topped up from ListenBrainz.",
+        "listens": "Listens",
+        "state": "State",
+        "syncing": "Syncing…",
+        "states": {
+          "empty": "Empty",
+          "building": "Downloading",
+          "ready": "Complete"
+        },
+        "lastSync": "Last sync",
+        "never": "Never",
+        "range": "From – to"
+      },
+      "storage": {
+        "title": "Storage",
+        "intro": "Everything lives in one SQLite file on the data volume.",
+        "noDatabase": "The database couldn’t be opened: caches only live in memory until the next restart.",
+        "database": "Database",
+        "cache": "Cache {name}",
+        "entries": "{count, plural, one {# entry} other {# entries}}",
+        "images": "Converted pictures",
+        "imagesValue": "{count, plural, one {# picture} other {# pictures}} · {size} of {budget}"
+      },
+      "backups": {
+        "title": "Backups",
+        "intro": "A copy of the database is made every day; the 7 most recent are kept on the data volume.",
+        "none": "No backup yet.",
+        "download": "Download"
+      },
+      "actions": {
+        "title": "Actions",
+        "sync": {
+          "title": "Sync now",
+          "body": "Fetch your newest listens from ListenBrainz without waiting for the next run.",
+          "button": "Sync",
+          "done": "Sync started"
+        },
+        "resync": {
+          "title": "Full sync",
+          "body": "Walk your whole history again, one page per second. Catches listens imported later with old dates.",
+          "button": "Start",
+          "done": "Full sync started"
+        },
+        "backup": {
+          "title": "Back up now",
+          "body": "Make a copy of the database right away, then download it from the list above.",
+          "button": "Back up",
+          "done": "Backup made"
+        },
+        "clear": {
+          "title": "Clear the image caches",
+          "body": "Forget the artist photos and covers found so far, and their AVIF copies. They are looked up and converted again on the next visits.",
+          "button": "Clear",
+          "done": "Caches cleared"
+        }
+      }
+    },
+    "appearance": {
+      "title": "Appearance",
+      "intro": "Colours, corners and font of the whole site. Pick a preset, start from one colour, or adjust every token. Nothing changes for visitors until you apply.",
+      "tabsLabel": "Ways to edit the theme",
+      "tabs": {
+        "presets": "Presets",
+        "simple": "Simple",
+        "advanced": "Advanced",
+        "share": "Import / export"
+      },
+      "presets": {
+        "monochord": "Monochord",
+        "violet": "Violet",
+        "ocean": "Ocean",
+        "forest": "Forest",
+        "vinyl": "Vinyl",
+        "rose": "Rose",
+        "slate": "Slate"
+      },
+      "simple": {
+        "intro": "Choose one colour: the rest of the palette, light and dark, is worked out from it and kept readable.",
+        "accent": "Main colour",
+        "accentText": "Main colour, as a CSS value",
+        "neutral": "Greys",
+        "neutrals": {
+          "neutral": "Neutral",
+          "warm": "Warm",
+          "cool": "Cool"
+        },
+        "note": "Switching to the advanced editor keeps these colours as a starting point."
+      },
+      "advanced": {
+        "intro": "Every colour of the light or dark mode. Any CSS colour works: hex, rgb(), hsl() or oklch().",
+        "groups": {
+          "surfaces": "Surfaces",
+          "actions": "Buttons and highlights",
+          "quiet": "Quiet details",
+          "charts": "Charts"
+        }
+      },
+      "general": {
+        "title": "Name, font and corners",
+        "name": "Theme name",
+        "font": "Font",
+        "radius": "Corner radius"
+      },
+      "modes": {
+        "label": "Mode shown",
+        "light": "Light",
+        "dark": "Dark"
+      },
+      "preview": {
+        "title": "Preview",
+        "label": "Preview of the theme on a profile page",
+        "button": "Share",
+        "tabOverview": "Overview",
+        "tabListens": "Listens",
+        "tabStats": "Stats",
+        "kpiLabel": "Listens",
+        "mutedLabel": "Artists",
+        "secondary": "Secondary",
+        "accent": "Highlight",
+        "input": "Field",
+        "destructive": "Delete",
+        "body": "Secondary text, like dates and help notes, has to stay readable too."
+      },
+      "contrast": {
+        "allGood": "All text stays readable (WCAG AA) in both modes.",
+        "title": "{count, plural, one {# pair is hard to read} other {# pairs are hard to read}}",
+        "item": "{fg} on {bg} ({mode}): {ratio}:1, needs {min}:1",
+        "accept": "Apply anyway, I know some text will be hard to read"
+      },
+      "apply": "Apply to the whole site",
+      "applying": "Applying…",
+      "applied": "Theme applied",
+      "discard": "Undo my changes",
+      "reset": "Go back to the Monochord theme",
+      "resetDone": "Monochord theme restored",
+      "safety": "If a theme ever makes the site unreadable, add <code>?default-theme=1</code> to the address to see the default theme in your browser (<code>?default-theme=0</code> to stop).",
+      "share": {
+        "exportTitle": "Export",
+        "exportBody": "Keep this theme as a file, or copy it as CSS for another shadcn project.",
+        "downloadJson": "Download (JSON)",
+        "copyCss": "Copy the CSS",
+        "copied": "CSS copied",
+        "copyFailed": "Couldn’t copy. Your browser blocked the clipboard.",
+        "importTitle": "Import",
+        "importBody": "Paste a Monochord theme (JSON) or a CSS block from shadcn or tweakcn (:root and .dark). It opens in the editor; nothing is applied until you click Apply.",
+        "importLabel": "Theme to import",
+        "importButton": "Open in the editor",
+        "importFile": "Choose a file",
+        "imported": "Theme opened in the editor",
+        "errors": {
+          "empty": "Paste a theme first.",
+          "invalid": "This isn’t a theme Monochord can read.",
+          "noTokens": "No colour variable found (like --background or --primary).",
+          "tooBig": "This file is too big to be a theme."
+        }
+      },
+      "tokens": {
+        "background": "Background",
+        "foreground": "Text",
+        "card": "Card",
+        "card-foreground": "Card text",
+        "popover": "Menu",
+        "popover-foreground": "Menu text",
+        "primary": "Primary",
+        "primary-foreground": "Text on primary",
+        "secondary": "Secondary",
+        "secondary-foreground": "Text on secondary",
+        "muted": "Muted background",
+        "muted-foreground": "Secondary text",
+        "accent": "Highlight",
+        "accent-foreground": "Text on highlight",
+        "destructive": "Danger",
+        "border": "Border",
+        "input": "Field border",
+        "ring": "Focus ring",
+        "chart-1": "Chart 1",
+        "chart-2": "Chart 2",
+        "chart-3": "Chart 3",
+        "chart-4": "Chart 4",
+        "chart-5": "Chart 5"
+      }
+    },
+    "layout": {
+      "title": "Layout",
+      "intro": "How the site is laid out: page width, spacing, which tabs show, and the order and size of the overview’s blocks. Phones always show one block per row.",
+      "global": {
+        "title": "Whole site",
+        "width": "Page width",
+        "widths": {
+          "narrow": "Narrow",
+          "normal": "Normal",
+          "wide": "Wide"
+        },
+        "density": "Spacing",
+        "densities": {
+          "comfortable": "Comfortable",
+          "compact": "Compact"
+        },
+        "tabs": "Tabs shown",
+        "tabNames": {
+          "listens": "Listens",
+          "stats": "Stats",
+          "loves": "Loves"
+        },
+        "tabsHelp": "A hidden tab only leaves the menu: its page stays reachable by its address."
+      },
+      "blocks": {
+        "title": "Overview blocks",
+        "intro": "Drag a block, or use the arrows, to change the order. On a large screen a row holds up to a full width.",
+        "visible": "Shown",
+        "mobile": "On phones",
+        "widthOf": "Width of {name}",
+        "up": "Move {name} up",
+        "down": "Move {name} down",
+        "widths": {
+          "full": "Full width",
+          "two-thirds": "Two thirds",
+          "half": "Half",
+          "third": "One third"
+        },
+        "names": {
+          "kpis": "Key numbers",
+          "recent": "Recent listens",
+          "loves": "Latest loves",
+          "calendar": "Listening calendar",
+          "months": "Listens per month",
+          "hours": "Time of day",
+          "genres": "Genres",
+          "top-artists": "Top artists",
+          "top-albums": "Top albums"
+        }
+      },
+      "preview": {
+        "title": "Preview",
+        "large": "Large screen",
+        "phone": "Phone"
+      },
+      "save": "Save the layout",
+      "saving": "Saving…",
+      "saved": "Layout saved",
+      "discard": "Undo my changes",
+      "reset": "Go back to the default layout",
+      "resetDone": "Default layout restored",
+      "custom": {
+        "addText": "Add a note",
+        "addImage": "Add a picture",
+        "limit": "Up to {max} notes and pictures.",
+        "textName": "Note",
+        "imageName": "Picture",
+        "untitled": "Untitled",
+        "edit": "Edit {name}",
+        "close": "Done",
+        "remove": "Remove {name}",
+        "title": "Title",
+        "body": "Text",
+        "bodyHelp": "Plain text. Leave a blank line between paragraphs.",
+        "file": "Picture",
+        "choose": "Choose a picture",
+        "replace": "Replace the picture",
+        "uploading": "Converting to AVIF…",
+        "alt": "Description for screen readers",
+        "altHelp": "Say what the picture shows. Leave empty only if it's decoration.",
+        "caption": "Caption",
+        "noPicture": "No picture yet",
+        "uploadErrors": {
+          "tooBig": "This file is over 8 MB.",
+          "notImage": "This file isn't a picture Monochord can read (JPEG, PNG, WebP, AVIF, GIF).",
+          "notOwner": "Only the owner can upload. Sign in again.",
+          "failed": "The upload failed. Try again."
+        }
+      },
+      "versions": {
+        "title": "Earlier versions",
+        "intro": "Each save keeps the arrangement it replaced (the last {max}). Loading one puts it in the editor; save to apply it.",
+        "empty": "No earlier version yet.",
+        "load": "Load",
+        "loaded": "Version loaded in the editor. Save to apply it.",
+        "blocks": "{count, plural, one {# block} other {# blocks}}"
+      }
+    }
   },
   "DataWarning": {
     "title": "The data folder can’t be written.",

@@ -1,16 +1,58 @@
 import type { Metadata } from "next";
 import { siteUrl } from "@/lib/site-url";
-import { Geist, Geist_Mono } from "next/font/google";
+import {
+  DM_Sans,
+  Geist,
+  Geist_Mono,
+  IBM_Plex_Sans,
+  Inter,
+  Source_Serif_4,
+  Space_Grotesk,
+} from "next/font/google";
+import { cookies, headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Providers } from "@/components/providers";
 import { Toaster } from "@/components/ui/sonner";
+import { DEFAULT_THEME_COOKIE, getActiveTheme } from "@/lib/theme-server";
+import { themeCss } from "@/lib/theme";
+import { globalLayoutCss } from "@/lib/page-layout";
+import { getGlobalLayout } from "@/lib/page-layout-server";
 import "./globals.css";
 
 const geistSans = Geist({
-  variable: "--font-sans",
+  variable: "--font-geist",
   subsets: ["latin"],
 });
+
+// Fonts a theme can pick (lib/theme.ts THEME_FONTS). Not preloaded: the
+// browser only downloads the one the active theme uses.
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], preload: false });
+const ibmPlexSans = IBM_Plex_Sans({
+  variable: "--font-ibm-plex-sans",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  preload: false,
+});
+const dmSans = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin"], preload: false });
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
+  subsets: ["latin"],
+  preload: false,
+});
+const sourceSerif = Source_Serif_4({
+  variable: "--font-source-serif",
+  subsets: ["latin"],
+  preload: false,
+});
+const fontVariables = [
+  geistSans.variable,
+  inter.variable,
+  ibmPlexSans.variable,
+  dmSans.variable,
+  spaceGrotesk.variable,
+  sourceSerif.variable,
+].join(" ");
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -55,13 +97,35 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const locale = await getLocale();
+  const [locale, cookieStore, headerStore] = await Promise.all([
+    getLocale(),
+    cookies(),
+    headers(),
+  ]);
+  // `?default-theme=1` (see proxy.ts) shows Monochord's own look to this
+  // browser, a way back if a theme ever made the admin unreadable.
+  const forceDefault =
+    headerStore.get("x-monochord-default-theme") === "1" ||
+    (headerStore.get("x-monochord-default-theme") !== "0" &&
+      cookieStore.get(DEFAULT_THEME_COOKIE)?.value === "1");
+  const theme = forceDefault ? null : getActiveTheme();
+  const layoutCss = globalLayoutCss(getGlobalLayout());
   return (
     <html
       lang={locale}
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${fontVariables} ${geistMono.variable} h-full antialiased`}
     >
+      {theme || layoutCss ? (
+        <head>
+          {theme ? (
+            <style id="monochord-theme" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
+          ) : null}
+          {layoutCss ? (
+            <style id="monochord-layout" dangerouslySetInnerHTML={{ __html: layoutCss }} />
+          ) : null}
+        </head>
+      ) : null}
       {/* Body uses natural document flow — no sticky-footer pattern.
           Content-shorter-than-viewport pages would otherwise inflate
           the main column with `flex-1` to push the footer to the

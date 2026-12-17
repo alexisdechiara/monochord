@@ -16,7 +16,7 @@ Monochord is a fork of [Achordion](https://github.com/jherskowitz/achordion) by 
 - **Embeds and share cards**: iframe widgets for tracks and albums, Open Graph images for every page.
 - **Languages**: the interface follows the visitor's browser language (English and French today). See [Adding a language](#adding-a-language).
 - **Light theme by default**, dark theme available.
-- **No database**: data comes from the ListenBrainz, MusicBrainz and Cover Art Archive APIs; a few caches are kept as JSON files.
+- **No database server**: data comes from the ListenBrainz, MusicBrainz and Cover Art Archive APIs; the listening history and caches are kept in one SQLite file on the data volume, backed up daily.
 
 ## Run it locally
 
@@ -65,8 +65,9 @@ Environment variables are optional and always win over what the wizard saved; [`
 | `AUTH_MUSICBRAINZ_ID` / `AUTH_MUSICBRAINZ_SECRET` | MusicBrainz OAuth application, for the optional MetaBrainz sign-in |
 | `DEFAULT_LOCALE` | Fallback interface language (`en` or `fr`) |
 | `DISPLAY_TIMEZONE` | Time zone for dates and listening hours (default `Europe/Paris`) |
-| `DATA_DIR` | Directory for the settings, JSON caches and the listening-history file (mount a volume here) |
+| `DATA_DIR` | Directory for the settings, the SQLite database (`monochord.db`) and its daily backups (mount a volume here) |
 | `HISTORY_SYNC_INTERVAL_MINUTES` | Minutes between background refreshes of the cached listening history (default 10, `0` disables the timer) |
+| `IMAGE_CACHE_MB` | Disk budget for the AVIF / WebP copies of covers and artist photos in `DATA_DIR/images` (default 1000); least recently viewed go first |
 | `FANART_API_KEY` | fanart.tv key, artist photo and album cover fallback (Wikidata, then fanart.tv, then Deezer for photos; Cover Art Archive, then fanart.tv, iTunes, Deezer for covers) |
 | `TRUST_PROXY_HEADER` | Header carrying the visitor's IP for rate limiting: `x-forwarded-for` (default), `x-real-ip` or `none` |
 

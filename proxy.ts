@@ -63,8 +63,29 @@ export async function proxy(request: NextRequest) {
       } catch (err) {
         console.error("[proxy] rate-limit check failed — allowing:", err);
       }
-      return NextResponse.next();
+      return passThrough(request);
   }
+}
+
+/**
+ * `?default-theme=1` / `=0`: show (or stop showing) Monochord's own theme
+ * to this browser. The header covers this very request, the cookie the
+ * next ones.
+ */
+function passThrough(request: NextRequest): NextResponse {
+  const defaultTheme = request.nextUrl.searchParams.get("default-theme");
+  if (defaultTheme === "1" || defaultTheme === "0") {
+    const headers = new Headers(request.headers);
+    headers.set("x-monochord-default-theme", defaultTheme);
+    const res = NextResponse.next({ request: { headers } });
+    res.cookies.set("monochord-default-theme", defaultTheme, {
+      path: "/",
+      sameSite: "lax",
+      maxAge: defaultTheme === "1" ? 60 * 60 * 24 * 30 : 0,
+    });
+    return res;
+  }
+  return NextResponse.next();
 }
 
 // Plain HTML (no React, no next-intl): this runs before any page code.
@@ -156,8 +177,10 @@ function rateLimitedResponse(locale: Locale): NextResponse {
 export const config = {
   // Skip Next internals, static assets and the cover / artist-image
   // lookups (a grid page fires dozens of those; each route carries its
-  // own per-IP limiter in lib/rate-limit.ts).
+  // own per-IP limiter in lib/rate-limit.ts), and the owner's uploaded
+  // pictures (/media/<id>: static files, cached a year), and the converted
+  // covers and photos (/img: disk reads; misses are rate-limited there).
   matcher: [
-    "/((?!_next/static|_next/image|_next/data|icon.svg|apple-icon.png|favicon.ico|robots.txt|sitemap.xml|api/album-cover|api/artist-image).*)",
+    "/((?!_next/static|_next/image|_next/data|icon.svg|apple-icon.png|favicon.ico|robots.txt|sitemap.xml|api/album-cover|api/artist-image|media/|img).*)",
   ],
 };
