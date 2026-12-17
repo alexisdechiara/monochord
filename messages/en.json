@@ -701,7 +701,8 @@
       "appearance": "Appearance",
       "layout": "Layout",
       "instance": "Instance",
-      "data": "Data"
+      "data": "Data",
+      "ai": "AI"
     },
     "errors": {
       "notOwner": "Only the owner can change this. Sign in again.",
@@ -711,7 +712,9 @@
       "saveFailed": "Couldn’t save. Check that the data volume is writable.",
       "noDatabase": "The database isn’t available on this server.",
       "badTheme": "This theme can’t be used: one of its values isn’t a colour.",
-      "badLayout": "This layout can’t be used."
+      "badLayout": "This layout can’t be used.",
+      "badAiSettings": "These AI settings are invalid.",
+      "badAiKey": "This key doesn't look right."
     },
     "instance": {
       "title": "Instance",
@@ -1025,6 +1028,139 @@
       "savedOn": "Adaptive colours on",
       "savedOff": "Adaptive colours off",
       "error": "Couldn't save this setting"
+    },
+    "ai": {
+      "counter": {
+        "title": "AI usage",
+        "intro": "Since {since}. The counter starts again on the 1st of each month.",
+        "cost": "Estimated cost",
+        "tokens": "Tokens",
+        "calls": "Calls",
+        "cached": "Cached answers",
+        "split": "{input} in (of which {cacheRead} read from cache) · {output} out",
+        "budgetLabel": "Share of the monthly budget used",
+        "budget": "{spent} of {budget} this month"
+      },
+      "provider": {
+        "title": "Provider",
+        "intro": "Optional: without a key Monochord works the same and the AI usages stay off. A visitor never triggers a call.",
+        "providerLabel": "Provider",
+        "providers": {
+          "anthropic": "Anthropic (Claude)",
+          "openai": "OpenAI",
+          "google": "Google (Gemini)",
+          "mistral": "Mistral",
+          "gateway": "Vercel AI Gateway",
+          "openai-compatible": "OpenAI-compatible (Ollama, LM Studio, OpenRouter…)"
+        },
+        "providerHelp": {
+          "anthropic": "Create a key at console.anthropic.com.",
+          "openai": "Create a key at platform.openai.com. Type the exact model name.",
+          "google": "Create a key at aistudio.google.com. Type the exact model name.",
+          "mistral": "Create a key at console.mistral.ai. Type the exact model name.",
+          "gateway": "One key for every provider; models as provider/model.",
+          "openai-compatible": "A server speaking OpenAI's API: a local Ollama is free and keeps everything at home."
+        },
+        "baseUrlLabel": "Server address",
+        "keyLabel": "API key",
+        "keyOptionalLabel": "API key (optional)",
+        "keySet": "Key saved: type another to replace it",
+        "keyRemove": "Remove the key",
+        "keyHelp": "Kept in instance.json on the server, never sent to the browser.",
+        "keyFromEnv": "Set by the {name} environment variable.",
+        "modelLabel": "Default model",
+        "modelRequired": "model name",
+        "modelHelp": "Unknown price for this model: enter it below, otherwise only tokens are counted.",
+        "modelPrice": "${input} / ${output} per million tokens (in / out).",
+        "budgetLabel": "Monthly budget ($)",
+        "budgetHelp": "Everything stops when it's reached, until next month. Empty: no dollar cap.",
+        "tokenCapLabel": "Monthly cap (tokens)",
+        "tokenCapHelp": "Useful when the price is unknown. Empty: no cap.",
+        "none": "none",
+        "customPriceLabel": "This model's price",
+        "customPriceInput": "$ per million in",
+        "customPriceOutput": "$ per million out",
+        "customPriceHelp": "Used by the counter and the budget. 0 for a local model.",
+        "save": "Save",
+        "saved": "AI settings saved.",
+        "test": "Test the connection",
+        "testOk": "Connection OK: the model answers."
+      },
+      "usagesTitle": "Usages",
+      "usagesIntro": "Each usage turns on separately, with its own model, cap and frequency. Answers are cached: the same question is never paid for twice.",
+      "planned": "Coming",
+      "enable": "Turn on {name}",
+      "usageMonth": "{tokens} tokens of {cap} this month · {cost} · {calls, plural, one {# call} other {# calls}}",
+      "lastRun": "last run",
+      "settingsToggle": "Settings",
+      "usageModel": "Model (empty: default model)",
+      "usageCap": "Monthly cap (tokens)",
+      "usagePerRun": "Max calls per run",
+      "usageFrequency": "Frequency",
+      "frequencies": {
+        "manual": "By hand",
+        "daily": "Every day",
+        "weekly": "Every week",
+        "monthly": "Every month"
+      },
+      "usageSave": "Save",
+      "usageSaved": "Usage saved.",
+      "run": {
+        "now": "Run now",
+        "running": "Running…",
+        "started": "Started: the run goes on in the background.",
+        "noJob": "This usage has no job yet.",
+        "disabled": "Turn this usage on first.",
+        "notConfigured": "Set up the provider first."
+      },
+      "budget": {
+        "globalBudget": "Monthly budget reached: no more calls until next month.",
+        "globalTokens": "Monthly token cap reached.",
+        "usageTokens": "This usage's cap is reached for this month."
+      },
+      "errors": {
+        "noKey": "No key: add one to turn AI on.",
+        "noModel": "Choose a model for this provider.",
+        "noBaseUrl": "Enter the OpenAI-compatible server's address.",
+        "disabled": "This usage is off.",
+        "unknownUsage": "Unknown usage.",
+        "noDatabase": "The database isn't available: without it the budget can't be kept, so AI stays off.",
+        "auth": "The provider refused the key.",
+        "rateLimit": "The provider is limiting calls: try again later.",
+        "badOutput": "The model answered in an unexpected format.",
+        "timeout": "The provider didn't answer in time.",
+        "upstream": "The provider returned an error."
+      },
+      "usages": {
+        "lyricsThemes": {
+          "name": "Lyric themes",
+          "description": "Reads the lyrics of each artist's most played tracks on the server, draws themes from them for the Relations page, then throws the text away. Lyrics are never shown or kept."
+        },
+        "clusterNames": {
+          "name": "Galaxy names",
+          "description": "Gives a short name to each group of artists on the Relations graph."
+        },
+        "artistBio": {
+          "name": "Artist bio in the visitor's language",
+          "description": "Summarises and translates the Wikipedia bio when it only exists in another language."
+        },
+        "historySearch": {
+          "name": "Natural-language search",
+          "description": "Turns a question (\"what I listened to at night in March 2023\") into filters on the history. Owner only."
+        },
+        "albumMood": {
+          "name": "Album mood",
+          "description": "Sorts each album by mood (calm, energetic…) for a \"mood of the week\" stat."
+        },
+        "discoveryWhy": {
+          "name": "Why this discovery",
+          "description": "One line explaining each ListenBrainz recommendation (\"because you listen to…\")."
+        },
+        "listenerPortrait": {
+          "name": "Listener portrait",
+          "description": "A short written portrait each month, next to the archetypes."
+        }
+      }
     }
   },
   "DataWarning": {

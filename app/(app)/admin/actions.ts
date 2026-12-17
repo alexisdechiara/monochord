@@ -1,6 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
+
+import { aiSettingsSchema, aiUsageSettingsSchema, usageDef, type AiTestOutcome } from "@/lib/ai/core";
+import { runAi, saveAiSettings, saveUsageSettings } from "@/lib/ai";
+import { startAiJob, type StartJobResult } from "@/lib/ai/jobs";
 
 import { getDb } from "@/lib/db";
 import { backupDatabase } from "@/lib/db/backup";
@@ -31,7 +36,9 @@ export type AdminErrorCode =
   | "saveFailed"
   | "noDatabase"
   | "badTheme"
-  | "badLayout";
+  | "badLayout"
+  | "badAiSettings"
+  | "badAiKey";
 
 export type AdminResult<T = undefined> =
   | ({ ok: true } & (T extends undefined ? object : { value: T }))
@@ -182,4 +189,73 @@ export async function finishOnboardingAction(): Promise<AdminResult> {
   if (!owner.ok) return notOwner;
   if (!markOnboardingDone()) return { ok: false, error: "noDatabase" };
   return { ok: true };
+}
+
+// ── Optional AI (/admin/ai) ────────────────────────────────────────────
+
+/** Provider, base URL, default model, monthly caps. Values are checked again here. */
+export async function saveAiSettingsAction(input: unknown): Promise<AdminResult> {
+  const owner = await requireOwner();
+  if (!owner.ok) return notOwner;
+  const parsed = aiSettingsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "badAiSettings" };
+  if (!saveAiSettings(parsed.data)) return { ok: false, error: "noDatabase" };
+  revalidatePath("/admin/ai");
+  return { ok: true };
+}
+
+/** The provider key, kept in instance.json (never in the database or the browser). `null` removes it. */
+export async function saveAiKeyAction(key: string | null): Promise<AdminResult> {
+  const owner = await requireOwner();
+  if (!owner.ok) return notOwner;
+  if (isSetByEnv("AI_API_KEY")) return { ok: false, error: "saveFailed" };
+  const value = typeof key === "string" ? key.trim() : "";
+  if (value && !/^[\x21-\x7e]{8,300}$/.test(value)) return { ok: false, error: "badAiKey" };
+  try {
+    saveInstanceConfig({ aiKey: value || undefined });
+  } catch (err) {
+    console.warn("[admin] couldn't save the AI key:", err);
+    return { ok: false, error: "saveFailed" };
+  }
+  revalidatePath("/admin/ai");
+  return { ok: true };
+}
+
+/** One usage's switch, model, monthly cap, calls per run and frequency. */
+export async function saveAiUsageAction(id: string, input: unknown): Promise<AdminResult> {
+  const owner = await requireOwner();
+  if (!owner.ok) return notOwner;
+  const def = usageDef(String(id));
+  const parsed = aiUsageSettingsSchema.safeParse(input);
+  if (!def || !parsed.success) return { ok: false, error: "badAiSettings" };
+  const value = def.planned ? { ...parsed.data, enabled: false } : parsed.data;
+  if (!saveUsageSettings(def.id, value)) return { ok: false, error: "noDatabase" };
+  revalidatePath("/admin/ai");
+  return { ok: true };
+}
+
+/** A tiny call to check the key and the model (logged as usage `test`, a few dozen tokens). */
+export async function testAiAction(): Promise<AdminResult<AiTestOutcome>> {
+  const owner = await requireOwner();
+  if (!owner.ok) return notOwner;
+  const res = await runAi({
+    usage: "test",
+    promptVersion: 1,
+    system: "You are a connection test. Answer with the JSON asked for, nothing else.",
+    prompt: 'Return {"ok": true}.',
+    schema: z.object({ ok: z.boolean() }),
+  });
+  revalidatePath("/admin/ai");
+  if (res.status === "ok") return { ok: true, value: { status: "ok" } };
+  if (res.status === "budget") return { ok: true, value: { status: "budget", reason: res.reason } };
+  return { ok: true, value: { status: "error", error: res.error } };
+}
+
+/** Run a usage's background job now. */
+export async function runAiJobAction(id: string): Promise<AdminResult<StartJobResult>> {
+  const owner = await requireOwner();
+  if (!owner.ok) return notOwner;
+  const result = startAiJob(String(id));
+  revalidatePath("/admin/ai");
+  return { ok: true, value: result };
 }

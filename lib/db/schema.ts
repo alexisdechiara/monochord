@@ -65,3 +65,24 @@ export const images = sqliteTable("images", {
   /** Last served, unix ms (updated at most once an hour): least recent go first. */
   accessedAt: integer("accessed_at").notNull(),
 });
+
+/** One row per optional AI call (`lib/ai/`), for the budget and the admin counter. */
+export const aiUsage = sqliteTable("ai_usage", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  /** Unix ms. */
+  ts: integer("ts").notNull(),
+  /** Usage id from `AI_USAGES` (`lib/ai/usages.ts`), or `test`. */
+  usage: text("usage").notNull(),
+  provider: text("provider").notNull(),
+  model: text("model").notNull(),
+  inputTokens: integer("input_tokens").notNull(),
+  outputTokens: integer("output_tokens").notNull(),
+  cacheReadTokens: integer("cache_read_tokens").notNull(),
+  /** Millionths of a US dollar. */
+  costMicroUsd: integer("cost_micro_usd").notNull(),
+  ok: integer("ok", { mode: "boolean" }).notNull(),
+  /** Error code when `ok` is false. */
+  error: text("error"),
+  /** Answered from the response cache: no tokens spent. */
+  cached: integer("cached", { mode: "boolean" }).notNull(),
+});

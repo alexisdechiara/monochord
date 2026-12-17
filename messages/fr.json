@@ -701,7 +701,8 @@
       "appearance": "Apparence",
       "layout": "Disposition",
       "instance": "Instance",
-      "data": "Données"
+      "data": "Données",
+      "ai": "IA"
     },
     "errors": {
       "notOwner": "Seul le propriétaire peut modifier ceci. Reconnecte-toi.",
@@ -711,7 +712,9 @@
       "saveFailed": "Impossible d’enregistrer. Vérifie que le volume de données est accessible en écriture.",
       "noDatabase": "La base de données n’est pas disponible sur ce serveur.",
       "badTheme": "Ce thème est inutilisable : une de ses valeurs n’est pas une couleur.",
-      "badLayout": "Cette disposition est inutilisable."
+      "badLayout": "Cette disposition est inutilisable.",
+      "badAiSettings": "Ces réglages IA sont invalides.",
+      "badAiKey": "Cette clé n'a pas la bonne forme."
     },
     "instance": {
       "title": "Instance",
@@ -1025,6 +1028,139 @@
       "savedOn": "Couleurs adaptatives activées",
       "savedOff": "Couleurs adaptatives désactivées",
       "error": "Impossible d’enregistrer ce réglage"
+    },
+    "ai": {
+      "counter": {
+        "title": "Consommation IA",
+        "intro": "Depuis le {since}. Le compteur repart à zéro le 1er de chaque mois.",
+        "cost": "Coût estimé",
+        "tokens": "Tokens",
+        "calls": "Appels",
+        "cached": "Réponses en cache",
+        "split": "{input} en entrée (dont {cacheRead} lus en cache) · {output} en sortie",
+        "budgetLabel": "Part du budget mensuel utilisée",
+        "budget": "{spent} sur {budget} ce mois-ci"
+      },
+      "provider": {
+        "title": "Fournisseur",
+        "intro": "Facultatif : sans clé, Monochord marche pareil et les usages IA restent éteints. Aucun appel n'est jamais déclenché par un visiteur.",
+        "providerLabel": "Fournisseur",
+        "providers": {
+          "anthropic": "Anthropic (Claude)",
+          "openai": "OpenAI",
+          "google": "Google (Gemini)",
+          "mistral": "Mistral",
+          "gateway": "Vercel AI Gateway",
+          "openai-compatible": "Compatible OpenAI (Ollama, LM Studio, OpenRouter…)"
+        },
+        "providerHelp": {
+          "anthropic": "Clé à créer sur console.anthropic.com.",
+          "openai": "Clé à créer sur platform.openai.com. Tape le nom exact du modèle.",
+          "google": "Clé à créer sur aistudio.google.com. Tape le nom exact du modèle.",
+          "mistral": "Clé à créer sur console.mistral.ai. Tape le nom exact du modèle.",
+          "gateway": "Une clé pour tous les fournisseurs ; modèles au format fournisseur/modèle.",
+          "openai-compatible": "Un serveur qui parle l'API d'OpenAI : Ollama en local est gratuit et garde tout chez toi."
+        },
+        "baseUrlLabel": "Adresse du serveur",
+        "keyLabel": "Clé d'API",
+        "keyOptionalLabel": "Clé d'API (facultative)",
+        "keySet": "Clé enregistrée : tape-en une autre pour la remplacer",
+        "keyRemove": "Retirer la clé",
+        "keyHelp": "Gardée dans instance.json sur le serveur, jamais envoyée au navigateur.",
+        "keyFromEnv": "Fixée par la variable d'environnement {name}.",
+        "modelLabel": "Modèle par défaut",
+        "modelRequired": "nom du modèle",
+        "modelHelp": "Prix inconnu pour ce modèle : indique-le plus bas, sinon seuls les tokens sont comptés.",
+        "modelPrice": "{input} $ / {output} $ par million de tokens (entrée / sortie).",
+        "budgetLabel": "Budget mensuel ($)",
+        "budgetHelp": "Tout s'arrête quand il est atteint, jusqu'au mois suivant. Vide : pas de plafond en dollars.",
+        "tokenCapLabel": "Plafond mensuel (tokens)",
+        "tokenCapHelp": "Utile quand le prix est inconnu. Vide : pas de plafond.",
+        "none": "aucun",
+        "customPriceLabel": "Prix de ce modèle",
+        "customPriceInput": "$ par million en entrée",
+        "customPriceOutput": "$ par million en sortie",
+        "customPriceHelp": "Sert au compteur et au budget. 0 pour un modèle local.",
+        "save": "Enregistrer",
+        "saved": "Réglages IA enregistrés.",
+        "test": "Tester la connexion",
+        "testOk": "Connexion OK : le modèle répond."
+      },
+      "usagesTitle": "Usages",
+      "usagesIntro": "Chaque usage s'allume à part, avec son modèle, son plafond et sa fréquence. Les résultats sont gardés en cache : une même question n'est jamais payée deux fois.",
+      "planned": "À venir",
+      "enable": "Activer {name}",
+      "usageMonth": "{tokens} tokens sur {cap} ce mois · {cost} · {calls, plural, one {# appel} other {# appels}}",
+      "lastRun": "dernier passage",
+      "settingsToggle": "Réglages",
+      "usageModel": "Modèle (vide : modèle par défaut)",
+      "usageCap": "Plafond mensuel (tokens)",
+      "usagePerRun": "Appels max par passage",
+      "usageFrequency": "Fréquence",
+      "frequencies": {
+        "manual": "À la main",
+        "daily": "Chaque jour",
+        "weekly": "Chaque semaine",
+        "monthly": "Chaque mois"
+      },
+      "usageSave": "Enregistrer",
+      "usageSaved": "Usage enregistré.",
+      "run": {
+        "now": "Lancer maintenant",
+        "running": "En cours…",
+        "started": "C'est parti : le passage tourne en arrière-plan.",
+        "noJob": "Cet usage n'a pas encore de tâche.",
+        "disabled": "Active d'abord cet usage.",
+        "notConfigured": "Configure d'abord le fournisseur."
+      },
+      "budget": {
+        "globalBudget": "Budget mensuel atteint : plus d'appel avant le mois prochain.",
+        "globalTokens": "Plafond mensuel de tokens atteint.",
+        "usageTokens": "Plafond de cet usage atteint pour ce mois."
+      },
+      "errors": {
+        "noKey": "Aucune clé : ajoute-en une pour activer l'IA.",
+        "noModel": "Choisis un modèle pour ce fournisseur.",
+        "noBaseUrl": "Indique l'adresse du serveur compatible OpenAI.",
+        "disabled": "Cet usage est éteint.",
+        "unknownUsage": "Usage inconnu.",
+        "noDatabase": "La base de données n'est pas disponible : sans elle, impossible de tenir le budget, donc l'IA reste éteinte.",
+        "auth": "Clé refusée par le fournisseur.",
+        "rateLimit": "Le fournisseur limite les appels : réessaie plus tard.",
+        "badOutput": "Le modèle a répondu dans un format inattendu.",
+        "timeout": "Le fournisseur n'a pas répondu à temps.",
+        "upstream": "Le fournisseur a renvoyé une erreur."
+      },
+      "usages": {
+        "lyricsThemes": {
+          "name": "Thèmes des paroles",
+          "description": "Lit les paroles des titres les plus écoutés de chaque artiste côté serveur, en tire des thèmes pour la page Relations, puis jette le texte. Les paroles ne sont ni affichées ni gardées."
+        },
+        "clusterNames": {
+          "name": "Noms des galaxies",
+          "description": "Donne un nom court à chaque groupe d'artistes du graphe Relations."
+        },
+        "artistBio": {
+          "name": "Bio d'artiste en français",
+          "description": "Résume et traduit la bio Wikipédia quand elle n'existe qu'en anglais."
+        },
+        "historySearch": {
+          "name": "Recherche en langage naturel",
+          "description": "Transforme une question (« ce que j'écoutais le soir en mars 2023 ») en filtres sur l'historique. Réservée au propriétaire."
+        },
+        "albumMood": {
+          "name": "Humeur des albums",
+          "description": "Classe chaque album par ambiance (calme, énergique…) pour une stat « humeur de la semaine »."
+        },
+        "discoveryWhy": {
+          "name": "Pourquoi cette découverte",
+          "description": "Une ligne qui explique chaque recommandation ListenBrainz (« parce que tu écoutes… »)."
+        },
+        "listenerPortrait": {
+          "name": "Portrait d'auditeur",
+          "description": "Un court portrait écrit chaque mois, à côté des archétypes."
+        }
+      }
     }
   },
   "DataWarning": {

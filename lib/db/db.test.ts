@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { MIGRATIONS } from "./migrations.ts";
 import { migrate, openDatabase } from "./open.ts";
 import { createKvStore } from "./kv-store.ts";
+import { AI_USAGE_KEEP_MS, aiLastCall, aiTotalsByUsage, aiTotalsSince, logAiUsage, pruneAiUsage, aiCachedHitsSince } from "./ai-usage-store.ts";
 import { readHistory, writeHistory } from "./history-store.ts";
 import { backupFileName, backupsToDrop, isBackupDue } from "./backup-core.ts";
 import type { HistoryFile, StoredListen } from "../listen-history-core.ts";
@@ -184,4 +185,25 @@ test("image rows: totals, touch throttling and least-recently-served eviction", 
   assert.deepEqual(imageTotals(db), { count: 1, bytes: 100 });
   assert.deepEqual(evictOverBudget(db, 150), []);
   assert.equal(clearImages(db), 1);
+});
+
+test("ai usage log sums tokens and cost per month and usage, cached answers apart", () => {
+  const db = fresh();
+  const row = { provider: "anthropic", model: "claude-haiku-5-5", cacheReadTokens: 0, ok: true };
+  logAiUsage(db, { ...row, ts: 100, usage: "a", inputTokens: 10, outputTokens: 5, costMicroUsd: 7 });
+  logAiUsage(db, { ...row, ts: 200, usage: "a", inputTokens: 20, outputTokens: 5, costMicroUsd: 3 });
+  logAiUsage(db, { ...row, ts: 300, usage: "b", inputTokens: 1, outputTokens: 1, costMicroUsd: 1 });
+  logAiUsage(db, { ...row, ts: 400, usage: "a", inputTokens: 0, outputTokens: 0, costMicroUsd: 0, cached: true });
+  logAiUsage(db, { ...row, ts: 500, usage: "a", inputTokens: 0, outputTokens: 0, costMicroUsd: 0, ok: false, error: "auth" });
+  const all = aiTotalsSince(db, 0);
+  assert.equal(all.calls, 4);
+  assert.equal(all.inputTokens, 31);
+  assert.equal(all.costMicroUsd, 11);
+  assert.equal(aiTotalsSince(db, 150, "a").inputTokens, 20);
+  assert.equal(aiCachedHitsSince(db, 0), 1);
+  assert.deepEqual(aiTotalsByUsage(db, 0).map((r) => r.usage), ["a", "b"]);
+  assert.deepEqual(aiLastCall(db, "a"), { ts: 500, ok: false, error: "auth" });
+  assert.equal(aiLastCall(db, "zzz"), null);
+  assert.equal(pruneAiUsage(db, 250 + AI_USAGE_KEEP_MS), 2);
+  assert.equal(aiTotalsSince(db, 0).calls, 2);
 });
