@@ -565,6 +565,24 @@
       "distance": "{km} km",
       "tickets": "Billets pour {artist}",
       "details": "Détails du concert de {artist}"
+    },
+    "memories": {
+      "title": "Souvenirs",
+      "subtitle": "Ce jour-là les années précédentes, et les anniversaires de la semaine",
+      "onThisDay": "Ce jour-là",
+      "yearsAgo": "{years, plural, one {Il y a un an} other {Il y a # ans}} ({year})",
+      "listens": "{count, plural, one {# écoute} other {# écoutes}}",
+      "anniversaries": "Anniversaires",
+      "anniversary": "{inDays, plural, =0 {{years, plural, one {# an aujourd’hui} other {# ans aujourd’hui}}} one {{years, plural, one {# an demain} other {# ans demain}}} other {{years, plural, one {# an} other {# ans}} dans # jours}}",
+      "since": "1re écoute le {date}",
+      "empty": "Rien ce jour-là les années précédentes, et pas d’anniversaire cette semaine."
+    },
+    "rediscover": {
+      "title": "À réécouter",
+      "subtitle": "Des artistes que tu as beaucoup écoutés, pas entendus depuis 6 mois",
+      "listens": "{count, plural, one {# écoute} other {# écoutes}}",
+      "lastPlayed": "dernière écoute en {date}",
+      "empty": "Aucun artiste délaissé : tout ce que tu as beaucoup écouté est revenu ces 6 derniers mois."
     }
   },
   "Setup": {
@@ -1010,7 +1028,9 @@
           "genres": "Genres",
           "top-artists": "Top artistes",
           "top-albums": "Top albums",
-          "concerts": "Concerts près de chez toi"
+          "concerts": "Concerts près de chez toi",
+          "memories": "Souvenirs",
+          "rediscover": "À réécouter"
         }
       },
       "preview": {

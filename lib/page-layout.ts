@@ -20,6 +20,8 @@ export const PAGE_BLOCKS = {
     "genres",
     "top-artists",
     "top-albums",
+    "memories",
+    "rediscover",
     "concerts",
   ],
 } as const satisfies Record<LayoutPage, readonly string[]>;
@@ -98,6 +100,8 @@ export const DEFAULT_LAYOUTS: Record<LayoutPage, PageLayout> = {
       { id: "genres", visible: true, width: "third", mobile: true },
       { id: "top-artists", visible: true, width: "half", mobile: true },
       { id: "top-albums", visible: true, width: "half", mobile: true },
+      { id: "memories", visible: true, width: "half", mobile: true },
+      { id: "rediscover", visible: true, width: "half", mobile: true },
       { id: "concerts", visible: true, width: "full", mobile: true },
     ],
   },

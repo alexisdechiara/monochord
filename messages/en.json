@@ -565,6 +565,24 @@
       "distance": "{km} km",
       "tickets": "Tickets for {artist}",
       "details": "{artist} concert details"
+    },
+    "memories": {
+      "title": "Memories",
+      "subtitle": "This day in earlier years, and this week's anniversaries",
+      "onThisDay": "On this day",
+      "yearsAgo": "{years, plural, one {A year ago} other {# years ago}} ({year})",
+      "listens": "{count, plural, one {# listen} other {# listens}}",
+      "anniversaries": "Anniversaries",
+      "anniversary": "{inDays, plural, =0 {{years, plural, one {# year today} other {# years today}}} one {{years, plural, one {# year tomorrow} other {# years tomorrow}}} other {{years, plural, one {# year} other {# years}} in # days}}",
+      "since": "first listen {date}",
+      "empty": "Nothing on this day in earlier years, and no anniversary this week."
+    },
+    "rediscover": {
+      "title": "To rediscover",
+      "subtitle": "Artists you played a lot, not heard for 6 months",
+      "listens": "{count, plural, one {# listen} other {# listens}}",
+      "lastPlayed": "last played in {date}",
+      "empty": "No artist left aside: everything you played a lot came back in the last 6 months."
     }
   },
   "Setup": {
@@ -1010,7 +1028,9 @@
           "genres": "Genres",
           "top-artists": "Top artists",
           "top-albums": "Top albums",
-          "concerts": "Concerts near you"
+          "concerts": "Concerts near you",
+          "memories": "Memories",
+          "rediscover": "To rediscover"
         }
       },
       "preview": {
