@@ -6,6 +6,7 @@ import path from "node:path";
 
 import { getListensPage, getUserListenCount, ListenBrainzError } from "@/lib/clients/listenbrainz";
 import { dataDir } from "@/lib/json-kv";
+import { unifyIdentities } from "@/lib/listen-identity";
 import { dedupeListens } from "@/lib/listen-dedupe";
 import { ownerUsername } from "@/lib/owner-name";
 import {
@@ -208,7 +209,9 @@ let visibleFor: StoredListen[] | null = null;
 let visible: StoredListen[] = [];
 function visibleListens(file: HistoryFile): StoredListen[] {
   if (visibleFor !== file.listens) {
-    visible = dedupeListens(file.listens, (l) => l);
+    // One identity per artist / album / track (MBID-less copies joined
+    // to the MBID their name carries elsewhere), see lib/listen-identity.
+    visible = unifyIdentities(dedupeListens(file.listens, (l) => l));
     visibleFor = file.listens;
   }
   return visible;
