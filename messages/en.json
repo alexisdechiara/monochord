@@ -258,7 +258,10 @@
       "Remix": "Remixes",
       "Studio": "Albums + EPs"
     },
-    "readOn": "Read on {source}"
+    "readOn": "Read on {source}",
+    "bannerAlt": "{name} banner",
+    "logoAlt": "{name} logo",
+    "imagesByAudioDb": "Images: TheAudioDB"
   },
   "Actions": {
     "menu": "Track actions",
