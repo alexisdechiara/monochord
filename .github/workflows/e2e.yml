@@ -84,6 +84,8 @@ jobs:
           CI: "true"
           OWNER_USERNAME: alexisdechiara
           AUTH_SECRET: ci-smoke-secret-not-used-anywhere-real
+          # Password sign-in spec (welcome.spec.ts). Test value only.
+          ADMIN_PASSWORD: ci-smoke-password-not-real
           AUTH_TRUST_HOST: "true"
           AUTH_MUSICBRAINZ_ID: ci-smoke-no-oauth-flow-tested
           AUTH_MUSICBRAINZ_SECRET: ci-smoke-no-oauth-flow-tested

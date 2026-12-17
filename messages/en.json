@@ -363,7 +363,13 @@
     "retry": "Try again with MetaBrainz",
     "deniedTitle": "Sign-in wasn't authorized",
     "deniedBody": "Sign-in was canceled, or access wasn't granted on MetaBrainz. Try again and approve access.",
-    "notOwnerBody": "Only the account that owns this dashboard can sign in. You can keep browsing without an account."
+    "notOwnerBody": "Only the account that owns this dashboard can sign in. You can keep browsing without an account.",
+    "usernameLabel": "User name",
+    "passwordLabel": "Password",
+    "passwordSubmit": "Sign in",
+    "otherWays": "Other ways to sign in",
+    "passwordInvalidTitle": "Wrong name or password",
+    "passwordInvalidBody": "The user name or the password doesn't match."
   },
   "Common": {
     "loading": "Loading…",
@@ -567,6 +573,7 @@
     "stepsLabel": "Setup steps",
     "steps": {
       "account": "Account",
+      "password": "Password",
       "token": "Token",
       "preferences": "Preferences",
       "done": "Done"
@@ -574,13 +581,14 @@
     "stepOf": "Step {current} of {total}",
     "account": {
       "title": "Welcome to Monochord",
-      "intro": "This dashboard has no owner yet. The first ListenBrainz account to finish the setup becomes its owner, and from then on is the only one who can sign in.",
+      "intro": "This dashboard has no owner yet. Prove which ListenBrainz account is yours: it becomes the administrator, and only it can sign in.",
       "tokenLabel": "ListenBrainz token",
       "tokenHelp": "You'll find it in <link>your ListenBrainz settings</link>. It also powers loves and deleting listens, and stays on this server.",
       "verify": "Check",
       "verifying": "Checking…",
       "verified": "ListenBrainz account: {name}",
-      "introOwner": "This dashboard is reserved for the {name} account. Paste its ListenBrainz token to finish the setup."
+      "introOwner": "This dashboard is reserved for the {name} account. Paste its ListenBrainz token to finish the setup.",
+      "or": "or"
     },
     "preferences": {
       "title": "Your preferences",
@@ -612,21 +620,27 @@
       "badLocale": "This language isn't available.",
       "badFanartKey": "This fanart.tv key doesn't have the right format.",
       "saveFailed": "Couldn't save the configuration on the server. Check that the data folder is writable.",
-      "signInFailed": "Setup is done, but signing in failed. Sign in with your token.",
-      "tokenNotOwner": "This token belongs to a different ListenBrainz account than yours."
+      "signInFailed": "Setup is done, but signing in failed. Sign in with your name and password.",
+      "tokenNotOwner": "This token belongs to a different ListenBrainz account than yours.",
+      "passwordShort": "Password too short.",
+      "passwordLong": "Password too long (256 characters at most).",
+      "passwordMismatch": "The two passwords don't match."
     },
     "accountMb": {
-      "intro": "This dashboard hasn't been set up yet. Sign in with the owner's MetaBrainz account to begin.",
+      "intro": "MetaBrainz confirms your user name, so nobody can claim someone else's.",
       "button": "Sign in with MetaBrainz"
+    },
+    "password": {
+      "title": "Your password",
+      "intro": "You'll sign in with the name {name} and this password from now on.",
+      "label": "Password",
+      "help": "At least {min} characters. It is stored hashed (scrypt) on this server.",
+      "confirm": "Confirm the password"
     },
     "token": {
       "title": "ListenBrainz token (optional)",
       "intro": "Signed in as {name}. The token lets you love tracks and delete listens from Monochord. Add it now or later.",
       "skip": "Skip"
-    },
-    "missingOwner": {
-      "title": "OWNER_USERNAME is missing",
-      "body": "MetaBrainz sign-in is configured (<code>AUTH_MUSICBRAINZ_ID</code> and <code>AUTH_MUSICBRAINZ_SECRET</code>), but MusicBrainz can't tell who created the application. Add your username to the <code>OWNER_USERNAME</code> environment variable, restart the container, and only that account will be able to finish the setup."
     },
     "configBroken": {
       "title": "Monochord can’t read its configuration",
@@ -1074,10 +1088,41 @@
         "geocodeFailed": "Town search failed, try again later.",
         "noGeolocation": "Position unavailable in this browser."
       }
+    },
+    "swatches": {
+      "label": "Colour swatches",
+      "swatch": "Colour {hex}",
+      "monochord": "Monochord violet ({hex}), default",
+      "custom": "Another colour…",
+      "legend": "Each dot shows the colour in light mode (top left) and dark mode (bottom right)."
+    },
+    "adaptive": {
+      "label": "Adaptive colours",
+      "help": "On an artist's page, charts take the artist's own colour. Off, they keep the main colour.",
+      "savedOn": "Adaptive colours on",
+      "savedOff": "Adaptive colours off",
+      "error": "Couldn't save this setting"
     }
   },
   "DataWarning": {
     "title": "The data folder can’t be written.",
     "body": "Your listening history and your sign-in won’t survive a restart. Check the Docker volume mounted on DATA_DIR."
+  },
+  "Welcome": {
+    "metaTitle": "Personalise",
+    "stepOf": "Step {current} of {total}",
+    "title": "Make it yours",
+    "intro": "Pick how your dashboard looks. Everything stays editable later.",
+    "theme": "Theme",
+    "accent": "Main colour",
+    "preview": "Light and dark preview",
+    "next": "Continue",
+    "skip": "Skip",
+    "back": "Back to the theme",
+    "finish": "Finish",
+    "error": "Couldn't save. Try again in a moment.",
+    "layoutTitle": "Overview layout",
+    "layoutIntro": "Put the blocks in the order that suits you, set their width or hide them. Remember to save before finishing.",
+    "later": "Everything is in Customize (Appearance and Layout)."
   }
 }

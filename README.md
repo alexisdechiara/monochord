@@ -34,23 +34,27 @@ Open http://localhost:3000.
 
 A fresh instance needs no configuration at all. On the first visit, every page leads to a short setup wizard:
 
-1. **Account**: paste your ListenBrainz user token (from https://listenbrainz.org/settings/). ListenBrainz says whose token it is, and that account becomes the owner.
-2. **Preferences**: time zone, default language, optional fanart.tv key.
-3. **Done**: you're signed in, and the listening history starts downloading in the background.
+1. **Account**: prove which account is yours, by pasting your ListenBrainz user token (from https://listenbrainz.org/settings/; ListenBrainz says whose token it is) or, when this instance has a MetaBrainz app, by signing in with MetaBrainz. Nobody can claim someone else's name.
+2. **Password**: the admin password you sign in with afterwards (at least 10 characters, stored as a scrypt hash). Skipped when `ADMIN_PASSWORD` is set.
+3. **Token** (only after MetaBrainz): optional, it enables loves and deleting listens.
+4. **Preferences**: time zone, default language, optional fanart.tv key.
+5. **Done**: you're signed in, and the listening history starts downloading in the background. A one-time welcome screen then lets you pick a theme, a main colour, adaptive artist colours and the overview's layout (all editable later under **Customize**).
 
-Everything is saved in `DATA_DIR/instance.json` (readable by the server only), together with a generated session secret. Afterwards, the owner signs in by pasting the same token.
+Everything is saved in `DATA_DIR/instance.json` (readable by the server only), together with a generated session secret. Afterwards, the owner signs in at `/login` with their name and password; the token and MetaBrainz stay available under "Other ways to sign in".
 
 > **Who becomes the owner?** Like Ghost or Plausible, whoever finishes the wizard first. If your instance is reachable by others before you set it up, set `OWNER_USERNAME`: the wizard then only accepts that account.
 
+**Configured by the environment only**: set `OWNER_USERNAME` (or `ADMIN_USERNAME`) and `ADMIN_PASSWORD`, and there is no wizard: the owner just signs in. Add `LISTENBRAINZ_TOKEN` for loves and deletions.
+
 ### Sign in with MetaBrainz (optional)
 
-Instead of pasting the token, the owner can sign in with the MetaBrainz redirect. This needs a MusicBrainz OAuth application registered for your domain:
+The MetaBrainz redirect needs a MusicBrainz OAuth application registered for your domain:
 
 1. Sign in at https://musicbrainz.org and open **Account → Applications**.
 2. Register a **web application**. Callback URL: `<your site URL>/api/auth/callback/musicbrainz` (for local development, `http://localhost:3000/api/auth/callback/musicbrainz`).
-3. Put the client ID and secret in `AUTH_MUSICBRAINZ_ID` and `AUTH_MUSICBRAINZ_SECRET`, and **set `OWNER_USERNAME`** to your username: MusicBrainz can't tell who created the application, so this is what keeps anyone else from signing in first.
+3. Put the client ID and secret in `AUTH_MUSICBRAINZ_ID` and `AUTH_MUSICBRAINZ_SECRET`.
 
-The wizard then starts with "Sign in with MetaBrainz" and asks for the ListenBrainz token afterwards, as an optional step: MetaBrainz sign-in can't write to ListenBrainz, so loves and deleting listens still need the token.
+The wizard then offers "Sign in with MetaBrainz" next to the token: on a fresh instance, the account MetaBrainz returns is the one that becomes the owner. MetaBrainz sign-in can't write to ListenBrainz, so the wizard asks for the token afterwards, as an optional step.
 
 ### Configuration
 
@@ -58,7 +62,8 @@ Environment variables are optional and always win over what the wizard saved; [`
 
 | Variable | Purpose |
 | --- | --- |
-| `OWNER_USERNAME` | ListenBrainz / MusicBrainz username shown by this instance. Set it to reserve the instance for that account (required with MetaBrainz sign-in) |
+| `OWNER_USERNAME` | ListenBrainz / MusicBrainz username shown by this instance. Set it to reserve the instance for that account (`ADMIN_USERNAME` works too) |
+| `ADMIN_PASSWORD` | Owner's password (plain, or a `scrypt$…` hash). With `OWNER_USERNAME`, the wizard is skipped and the owner just signs in |
 | `LISTENBRAINZ_TOKEN` | Owner's ListenBrainz token, for loves and deleting listens; only used server-side for the owner. With both this and `OWNER_USERNAME` set, the wizard is skipped |
 | `SITE_URL` | Public URL, read at runtime; used for canonical links, sitemap, embeds and share cards (falls back to `AUTH_URL`) |
 | `AUTH_SECRET` | Session secret; generated and stored in `DATA_DIR` when unset |

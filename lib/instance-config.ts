@@ -51,6 +51,9 @@ const rt: ConfigRuntime = (g[KEY] ??= { envKeys: null, cached: null, unreadable:
 // never mistaken for env ones.
 function realEnvKeys(): Set<string> {
   if (!rt.envKeys) {
+    // ADMIN_USERNAME is accepted as another name for OWNER_USERNAME.
+    const alias = process.env.ADMIN_USERNAME?.trim();
+    if (alias && !process.env.OWNER_USERNAME?.trim()) process.env.OWNER_USERNAME = alias;
     rt.envKeys = new Set(CONFIG_ENV_KEYS.filter((k) => !!process.env[k]?.trim()));
   }
   return rt.envKeys;
@@ -147,7 +150,15 @@ export function isSetupFinished(): boolean {
   if (rt.unreadable) return true;
   if (readInstanceConfig().configuredAt) return true;
   const env = realEnvKeys();
-  return env.has("OWNER_USERNAME") && env.has("LISTENBRAINZ_TOKEN");
+  // Owner and password (or token) from the environment: nothing to ask,
+  // the owner just signs in.
+  return env.has("OWNER_USERNAME") && (env.has("LISTENBRAINZ_TOKEN") || env.has("ADMIN_PASSWORD"));
+}
+
+/** Whether the owner can sign in with a password (environment or wizard). */
+export function hasOwnerPassword(): boolean {
+  ensureInstanceEnv();
+  return !!process.env.ADMIN_PASSWORD?.trim();
 }
 
 /** True once an owner is known, from the environment or the wizard. */

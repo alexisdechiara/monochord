@@ -2,7 +2,14 @@ import NextAuth, { CredentialsSignin, type NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import MusicBrainz from "@/lib/auth/musicbrainz";
 import { isOwnerName } from "@/lib/owner-name";
-import { ensureInstanceEnv, isSetByEnv, saveInstanceConfig } from "@/lib/instance-config";
+import {
+  ensureInstanceEnv,
+  isInstanceConfigured,
+  isSetByEnv,
+  isSetupFinished,
+  saveInstanceConfig,
+} from "@/lib/instance-config";
+import { verifyPassword } from "@/lib/password";
 import { looksLikeLbToken } from "@/lib/instance-config-core";
 import { validateLbToken } from "@/lib/clients/listenbrainz";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -12,7 +19,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
  * the kind of failure only, never the token.
  */
 export class TokenSignInError extends CredentialsSignin {
-  constructor(code: "invalid" | "not_owner" | "unreachable" | "rate_limited") {
+  constructor(code: "invalid" | "not_owner" | "unreachable" | "rate_limited" | "bad_password") {
     super();
     this.code = code;
   }
@@ -62,6 +69,30 @@ const listenBrainzToken = Credentials({
   },
 });
 
+/**
+ * Password sign-in: the owner's name (OWNER_USERNAME, or ADMIN_USERNAME)
+ * and the password from ADMIN_PASSWORD or the setup wizard. Both failures
+ * give the same code, so the form never tells which half was wrong.
+ */
+const ownerPassword = Credentials({
+  id: "password",
+  name: "Password",
+  credentials: { username: { type: "text" }, password: { type: "password" } },
+  async authorize(credentials, request) {
+    const username = typeof credentials?.username === "string" ? credentials.username.trim() : "";
+    const password = typeof credentials?.password === "string" ? credentials.password : "";
+    const limit = await checkRateLimit("auth", request);
+    if (!limit.ok) throw new TokenSignInError("rate_limited");
+    const owner = process.env.OWNER_USERNAME;
+    // Always run the hash, so a wrong name takes as long as a wrong password.
+    const passwordOk = verifyPassword(password, process.env.ADMIN_PASSWORD);
+    if (!owner || !passwordOk || !isOwnerName(username, owner)) {
+      throw new TokenSignInError("bad_password");
+    }
+    return { id: owner, name: owner };
+  },
+});
+
 function authConfig(): NextAuthConfig {
   // Fills AUTH_SECRET and the owner from DATA_DIR/instance.json when the
   // environment doesn't set them (the secret is generated on first run).
@@ -70,26 +101,35 @@ function authConfig(): NextAuthConfig {
     secret: process.env.AUTH_SECRET,
     // Always behind a reverse proxy (Docker): trust its Host header.
     trustHost: true,
-    providers: musicBrainzSignInEnabled()
-      ? [
-          MusicBrainz({
-            clientId: process.env.AUTH_MUSICBRAINZ_ID,
-            clientSecret: process.env.AUTH_MUSICBRAINZ_SECRET,
-          }),
-        ]
-      : [listenBrainzToken],
+    // Password, ListenBrainz token and (when configured) MetaBrainz: the
+    // login page and the setup wizard offer whichever apply.
+    providers: [
+      ownerPassword,
+      listenBrainzToken,
+      ...(musicBrainzSignInEnabled()
+        ? [
+            MusicBrainz({
+              clientId: process.env.AUTH_MUSICBRAINZ_ID,
+              clientSecret: process.env.AUTH_MUSICBRAINZ_SECRET,
+            }),
+          ]
+        : []),
+    ],
     callbacks: {
       async signIn({ account, profile }) {
-        // The token provider already checked the owner in authorize().
-        if (account?.provider === "listenbrainz") return true;
+        // The credentials providers already checked the owner in authorize().
+        if (account?.provider === "listenbrainz" || account?.provider === "password") return true;
         const name =
           profile && "sub" in profile && typeof profile.sub === "string"
             ? profile.sub.trim()
             : null;
-        // MetaBrainz sign-in needs OWNER_USERNAME (the setup wizard
-        // insists on it): MusicBrainz can't tell us who created the OAuth
-        // app, so the environment names the one account allowed in.
-        return isOwnerName(name, process.env.OWNER_USERNAME) ? true : "/login?error=NotOwner";
+        // Once there is an owner, only that account gets in.
+        if (isOwnerName(name, process.env.OWNER_USERNAME)) return true;
+        // A fresh instance with no owner yet: MetaBrainz proves which
+        // account the person signing in holds, and the setup wizard makes
+        // it the owner (the first to finish wins, as with a token).
+        if (name && !isInstanceConfigured() && !isSetupFinished()) return true;
+        return "/login?error=NotOwner";
       },
       async jwt({ token, user, profile }) {
         if (profile && "sub" in profile && typeof profile.sub === "string") {

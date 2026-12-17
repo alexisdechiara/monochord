@@ -13,6 +13,8 @@ export interface InstanceConfig {
   defaultLocale?: string;
   fanartKey?: string;
   authSecret?: string;
+  /** The owner's password, as a scrypt hash (`lib/password.ts`). */
+  passwordHash?: string;
   configuredAt?: string;
 }
 
@@ -24,6 +26,7 @@ export const CONFIG_ENV_KEYS = [
   "DEFAULT_LOCALE",
   "FANART_API_KEY",
   "AUTH_SECRET",
+  "ADMIN_PASSWORD",
 ] as const;
 
 export type ConfigEnvKey = (typeof CONFIG_ENV_KEYS)[number];
@@ -36,6 +39,7 @@ export function envOverrides(c: InstanceConfig): Record<ConfigEnvKey, string | u
     DEFAULT_LOCALE: c.defaultLocale,
     FANART_API_KEY: c.fanartKey,
     AUTH_SECRET: c.authSecret,
+    ADMIN_PASSWORD: c.passwordHash,
   };
 }
 
@@ -60,6 +64,7 @@ export function parseInstanceConfig(raw: string): InstanceConfig {
     "defaultLocale",
     "fanartKey",
     "authSecret",
+    "passwordHash",
     "configuredAt",
   ] as const) {
     const v = str(d[key]);

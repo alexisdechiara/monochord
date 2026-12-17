@@ -15,6 +15,7 @@ import {
   isCssColor,
   parseColor,
   rgbToOklch,
+  toHex,
   type Oklch,
 } from "./color.ts";
 
@@ -119,7 +120,7 @@ export const DEFAULT_LIGHT: TokenSet = {
   "card-foreground": "oklch(0.145 0 0)",
   popover: "oklch(1 0 0)",
   "popover-foreground": "oklch(0.145 0 0)",
-  primary: "oklch(0.205 0 0)",
+  primary: "oklch(0.5659 0.1885 292.5)",
   "primary-foreground": "oklch(0.985 0 0)",
   secondary: "oklch(0.97 0 0)",
   "secondary-foreground": "oklch(0.205 0 0)",
@@ -130,7 +131,7 @@ export const DEFAULT_LIGHT: TokenSet = {
   destructive: "oklch(0.577 0.245 27.325)",
   border: "oklch(0.922 0 0)",
   input: "oklch(0.922 0 0)",
-  ring: "oklch(0.708 0 0)",
+  ring: "oklch(0.72 0.132 292.5)",
   "chart-1": "#7c3aed",
   "chart-2": "#10b981",
   "chart-3": "#f59e0b",
@@ -146,8 +147,8 @@ export const DEFAULT_DARK: TokenSet = {
   "card-foreground": "oklch(0.985 0 0)",
   popover: "oklch(0.205 0 0)",
   "popover-foreground": "oklch(0.985 0 0)",
-  primary: "oklch(0.922 0 0)",
-  "primary-foreground": "oklch(0.205 0 0)",
+  primary: "oklch(0.7 0.1885 292.5)",
+  "primary-foreground": "oklch(0.18 0 0)",
   secondary: "oklch(0.269 0 0)",
   "secondary-foreground": "oklch(0.985 0 0)",
   muted: "oklch(0.269 0 0)",
@@ -157,7 +158,7 @@ export const DEFAULT_DARK: TokenSet = {
   destructive: "oklch(0.704 0.191 22.216)",
   border: "oklch(1 0 0 / 10%)",
   input: "oklch(1 0 0 / 15%)",
-  ring: "oklch(0.556 0 0)",
+  ring: "oklch(0.55 0.132 292.5)",
 };
 
 export const DEFAULT_THEME: Theme = {
@@ -301,6 +302,55 @@ export function deriveTheme(source: SimpleSource, base: Pick<Theme, "name" | "ra
   };
 
   return { version: 1, name: base.name, radius: base.radius, font: base.font, light, dark, simple: source };
+}
+
+// ---------------------------------------------------------------------------
+// Primary colour picker (Material-style swatches)
+
+/** The violet of the Monochord logo: the default primary colour. */
+export const MONOCHORD_ACCENT = "#9d7bff";
+
+/** Swatches offered by the primary colour picker, the logo's violet first. */
+export const ACCENT_SWATCHES = [
+  MONOCHORD_ACCENT,
+  "#5b6cff",
+  "#1d8fe1",
+  "#0f9d9a",
+  "#2f8f5b",
+  "#7cb342",
+  "#e0a100",
+  "#f2711c",
+  "#e5484d",
+  "#d4307a",
+  "#a64fc9",
+  "#64748b",
+] as const;
+
+/**
+ * The primary each mode would get from `accent`: what a swatch shows,
+ * light half over dark half.
+ */
+export function accentPreview(accent: string): { light: string; dark: string } {
+  const t = deriveTheme({ accent, neutral: "neutral" }, { name: "", radius: 0, font: "geist" });
+  return { light: t.light.primary, dark: t.dark.primary };
+}
+
+/** Same colour, compared as sRGB hex (case and format insensitive). */
+export function sameColor(a: string, b: string): boolean {
+  const x = parseColor(a);
+  const y = parseColor(b);
+  return !!x && !!y && toHex(x) === toHex(y);
+}
+
+/**
+ * The accent a light-mode primary came from: the swatch whose derived primary matches it
+ * (so the default theme shows the Monochord violet as picked), else the primary itself.
+ */
+export function accentOfPrimary(lightPrimary: string): string {
+  const swatch = ACCENT_SWATCHES.find((c) => sameColor(accentPreview(c).light, lightPrimary));
+  if (swatch) return swatch;
+  const parsed = parseColor(lightPrimary);
+  return parsed ? toHex(parsed) : MONOCHORD_ACCENT;
 }
 
 // ---------------------------------------------------------------------------
