@@ -8,6 +8,8 @@ import { checkSettings } from "@/lib/instance-config-core";
 import { isSetByEnv, saveInstanceConfig } from "@/lib/instance-config";
 import { requestFullResync, syncHistory } from "@/lib/listen-history";
 import { requireOwner } from "@/lib/owner";
+import { completeTheme } from "@/lib/theme";
+import { saveTheme } from "@/lib/theme-server";
 
 /** Error codes, rendered through the `Admin.errors` messages. */
 export type AdminErrorCode =
@@ -16,7 +18,8 @@ export type AdminErrorCode =
   | "badLocale"
   | "badFanartKey"
   | "saveFailed"
-  | "noDatabase";
+  | "noDatabase"
+  | "badTheme";
 
 export type AdminResult<T = undefined> =
   | ({ ok: true } & (T extends undefined ? object : { value: T }))
@@ -95,4 +98,22 @@ export async function clearCachesAction(): Promise<AdminResult<number>> {
     console.warn("[admin] couldn't clear the caches:", err);
     return { ok: false, error: "saveFailed" };
   }
+}
+
+/**
+ * Apply a theme for every visitor. The input is checked again here
+ * (only plain colours reach the page's <style>); `null` goes back to
+ * Monochord's own look.
+ */
+export async function saveThemeAction(input: unknown): Promise<AdminResult> {
+  const owner = await requireOwner();
+  if (!owner.ok) return notOwner;
+  let theme = null;
+  if (input !== null) {
+    theme = completeTheme(input);
+    if (!theme) return { ok: false, error: "badTheme" };
+  }
+  if (!saveTheme(theme)) return { ok: false, error: "noDatabase" };
+  revalidatePath("/", "layout");
+  return { ok: true };
 }

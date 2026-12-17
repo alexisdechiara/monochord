@@ -78,6 +78,22 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  // `?default-theme=1` / `=0`: show (or stop showing) Monochord's own
+  // theme to this browser. The header covers this very request, the
+  // cookie the next ones.
+  const defaultTheme = request.nextUrl.searchParams.get("default-theme");
+  if (defaultTheme === "1" || defaultTheme === "0") {
+    const headers = new Headers(request.headers);
+    headers.set("x-monochord-default-theme", defaultTheme);
+    const res = NextResponse.next({ request: { headers } });
+    res.cookies.set("monochord-default-theme", defaultTheme, {
+      path: "/",
+      sameSite: "lax",
+      maxAge: defaultTheme === "1" ? 60 * 60 * 24 * 30 : 0,
+    });
+    return res;
+  }
+
   return NextResponse.next();
 }
 

@@ -58,6 +58,8 @@
 }
 
 :root {
+  /* Overridden by the owner's theme (lib/theme.ts themeCss). */
+  --font-sans: var(--font-geist);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);

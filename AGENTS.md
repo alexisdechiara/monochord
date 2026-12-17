@@ -63,6 +63,14 @@ What was removed from Achordion and must not come back without the owner asking:
 - Backups download from `/admin/backups/<name>` (owner-only, file name checked against the backup pattern, 404 otherwise).
 - e2e specs sign in as the owner with `signInAsOwner()` (`tests/e2e/_owner.ts`), which mints the Auth.js session cookie from `AUTH_SECRET`; they skip when it isn't set.
 
+### Themes
+
+- A theme (`lib/theme.ts`, pure, tested in `lib/theme.test.ts`) is the shadcn colour tokens for light and dark, a radius and a font id. The owner's theme is the `theme` setting (`lib/theme-server.ts`); the root layout injects it as one `<style id="monochord-theme">` with `html:root` / `html.dark` selectors (one step more specific than `globals.css`, so stylesheet order doesn't matter; embed `.embed-theme-*` wrappers get it too). No theme saved = `globals.css` untouched.
+- **Only plain colours reach that `<style>`**: every token goes through `isCssColor()` (`lib/color.ts`) in the Zod schema, again in `themeCss()`, and the save action re-validates. Never loosen that regex.
+- Fonts a theme can pick are declared in `app/layout.tsx` with `preload: false` (downloaded only when used) and listed in `THEME_FONTS` / `FONT_VARIABLES`. `--font-sans` points at `--font-geist` by default.
+- `deriveTheme()` builds a full theme from one accent colour and a grey tone, adjusting lightness until every pair in `CONTRAST_PAIRS` passes WCAG AA; `contrastIssues()` lists failures and the editor asks for confirmation before applying a theme that has some. Import accepts Monochord JSON or shadcn / tweakcn CSS blocks (old bare HSL triplets included).
+- `?default-theme=1` (handled in `proxy.ts`: request header + cookie) shows the default look to that browser; `?default-theme=0` stops it.
+
 ### Public URL
 
 - Anything that needs an absolute URL (canonical links, sitemap, robots, embeds, share cards) uses `siteUrl()` from `lib/site-url.ts`, which reads `SITE_URL` (then `AUTH_URL`, then localhost) at runtime so one Docker image serves any domain. Routes using it must render dynamically. Client code uses `window.location.origin`. No `NEXT_PUBLIC_*` variable is needed, and none should be added: it would be frozen into the image at build time. Never hard-code a domain.
