@@ -20,6 +20,13 @@ test.describe("admin, as a visitor", () => {
     expect(res.status()).toBe(404);
   });
 
+  test("the history can't be exported", async ({ request }) => {
+    for (const f of ["csv", "json"]) {
+      const res = await request.get(`/admin/export/${f}`, { maxRedirects: 0 });
+      expect(res.status()).toBe(404);
+    }
+  });
+
   test("the header has no admin button", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("button", { name: "Customize" })).toHaveCount(0);
@@ -44,6 +51,33 @@ test.describe("admin, as the owner", () => {
     await expect(page.getByLabel("Time zone")).toBeVisible();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Settings saved")).toBeVisible();
+  });
+
+  test("the history exports as CSV and JSON", async ({ page }) => {
+    const csv = await page.request.get("/admin/export/csv");
+    expect(csv.status()).toBe(200);
+    expect(csv.headers()["content-type"]).toContain("text/csv");
+    expect(csv.headers()["content-disposition"]).toMatch(/attachment; filename="monochord-.+-listens-\d{4}-\d{2}-\d{2}\.csv"/);
+    expect((await csv.text()).replace(/^\uFEFF/, "")).toMatch(/^listened_at,listened_at_unix,artist,track/);
+    const json = await page.request.get("/admin/export/json");
+    expect(json.status()).toBe(200);
+    expect(Array.isArray(JSON.parse(await json.text()))).toBe(true);
+    expect((await page.request.get("/admin/export/xml")).status()).toBe(404);
+  });
+
+  test("the artists followed for new releases can be set", async ({ page }) => {
+    await page.goto("/admin/data");
+    await page.getByLabel("Follow").selectOption("min");
+    await page.getByLabel("Minimum listens (all time)").fill("25");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText(/Saved: the releases/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("Follow")).toHaveValue("min");
+    // Back to the default so other specs see the usual setup.
+    await page.getByLabel("Follow").selectOption("top");
+    await page.getByLabel("How many artists").fill("50");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText(/Saved: the releases/)).toBeVisible();
   });
 
   test("a backup can be made and downloaded", async ({ page }) => {

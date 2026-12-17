@@ -14,6 +14,7 @@ const STATIC_PAGES: Array<{
   { path: "/listens", expectedText: /Monochord/i },
   { path: "/stats", expectedText: /Monochord/i },
   { path: "/loves", expectedText: /Monochord/i },
+  { path: "/relations", expectedText: /Monochord/i },
   { path: "/login", expectedText: /Sign in/i },
 ];
 

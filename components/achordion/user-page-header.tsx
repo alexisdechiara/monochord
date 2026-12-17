@@ -32,6 +32,7 @@ export const PROFILE_TABS = [
   { href: "/listens", key: "listens" },
   { href: "/stats", key: "stats" },
   { href: "/loves", key: "loves" },
+  { href: "/relations", key: "relations" },
 ] as const;
 
 /**

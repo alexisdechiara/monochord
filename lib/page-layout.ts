@@ -15,11 +15,16 @@ export const PAGE_BLOCKS = {
     "recent",
     "loves",
     "calendar",
+    "records",
     "months",
     "hours",
     "genres",
     "top-artists",
     "top-albums",
+    "world-map",
+    "releases",
+    "memories",
+    "rediscover",
     "concerts",
   ],
 } as const satisfies Record<LayoutPage, readonly string[]>;
@@ -93,11 +98,16 @@ export const DEFAULT_LAYOUTS: Record<LayoutPage, PageLayout> = {
       { id: "recent", visible: true, width: "half", mobile: true },
       { id: "loves", visible: true, width: "half", mobile: true },
       { id: "calendar", visible: true, width: "full", mobile: true },
+      { id: "records", visible: true, width: "full", mobile: true },
       { id: "months", visible: true, width: "third", mobile: true },
       { id: "hours", visible: true, width: "third", mobile: true },
       { id: "genres", visible: true, width: "third", mobile: true },
       { id: "top-artists", visible: true, width: "half", mobile: true },
       { id: "top-albums", visible: true, width: "half", mobile: true },
+      { id: "world-map", visible: true, width: "full", mobile: true },
+      { id: "releases", visible: true, width: "full", mobile: true },
+      { id: "memories", visible: true, width: "half", mobile: true },
+      { id: "rediscover", visible: true, width: "half", mobile: true },
       { id: "concerts", visible: true, width: "full", mobile: true },
     ],
   },
@@ -173,13 +183,13 @@ export function packRows(blocks: Block[]): Block[][] {
 
 export const CONTENT_WIDTHS = ["narrow", "normal", "wide"] as const;
 export const DENSITIES = ["comfortable", "compact"] as const;
-export const OPTIONAL_TABS = ["listens", "stats", "loves"] as const;
+export const OPTIONAL_TABS = ["listens", "stats", "loves", "relations"] as const;
 export type OptionalTab = (typeof OPTIONAL_TABS)[number];
 
 export const globalLayoutSchema = z.object({
   width: z.enum(CONTENT_WIDTHS).default("normal"),
   density: z.enum(DENSITIES).default("comfortable"),
-  hiddenTabs: z.array(z.enum(OPTIONAL_TABS)).max(3).default([]),
+  hiddenTabs: z.array(z.enum(OPTIONAL_TABS)).max(OPTIONAL_TABS.length).default([]),
 });
 export type GlobalLayout = z.output<typeof globalLayoutSchema>;
 

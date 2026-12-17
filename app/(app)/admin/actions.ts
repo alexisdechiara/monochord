@@ -16,8 +16,10 @@ import { backupDatabase } from "@/lib/db/backup";
 import { checkSettings } from "@/lib/instance-config-core";
 import { isSetByEnv, saveInstanceConfig } from "@/lib/instance-config";
 import { clearImageCache } from "@/lib/image-cache";
-import { requestFullResync, syncHistory } from "@/lib/listen-history";
+import { getListenHistory, requestFullResync, syncHistory } from "@/lib/listen-history";
 import { requireOwner } from "@/lib/owner";
+import { followRuleSchema } from "@/lib/recent-releases-core";
+import { refreshRecentReleases, saveFollowRule } from "@/lib/recent-releases";
 import { completeTheme } from "@/lib/theme";
 import { appearanceSchema } from "@/lib/appearance";
 import { markOnboardingDone, saveAppearance } from "@/lib/appearance-server";
@@ -42,7 +44,8 @@ export type AdminErrorCode =
   | "badTheme"
   | "badLayout"
   | "badAiSettings"
-  | "badAiKey";
+  | "badAiKey"
+  | "badSetting";
 
 export type AdminResult<T = undefined> =
   | ({ ok: true } & (T extends undefined ? object : { value: T }))
@@ -304,4 +307,21 @@ export async function runAiJobAction(id: string): Promise<AdminResult<StartJobRe
   const result = startAiJob(String(id));
   revalidatePath("/admin/ai");
   return { ok: true, value: result };
+}
+
+/**
+ * Which artists the new-releases card follows. Saving starts a fresh
+ * lookup in the background (MusicBrainz, about a second per artist).
+ */
+export async function saveReleasesFollowAction(input: unknown): Promise<AdminResult> {
+  const owner = await requireOwner();
+  if (!owner.ok) return notOwner;
+  const parsed = followRuleSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "badSetting" };
+  if (!saveFollowRule(parsed.data)) return { ok: false, error: "noDatabase" };
+  void getListenHistory()
+    .then(({ listens }) => refreshRecentReleases(listens, true))
+    .catch(() => {});
+  revalidatePath("/admin/data");
+  return { ok: true };
 }

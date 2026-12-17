@@ -5,7 +5,7 @@ import { assertCleanRoute } from "./_helpers";
  * Phone pass and the Stats period picker. The history may be empty on a
  * fresh CI boot, so this checks layout and navigation, not numbers.
  */
-const PROFILE_ROUTES = ["/", "/listens", "/stats", "/loves"];
+const PROFILE_ROUTES = ["/", "/listens", "/stats", "/loves", "/relations"];
 
 test.describe("phone width", () => {
   test.use({ viewport: { width: 360, height: 800 } });

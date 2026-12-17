@@ -8,6 +8,7 @@ import { getGenreActivityStat } from "@/lib/lb-stats";
 import { loadLoves } from "@/lib/loves";
 import { overviewStats, makeLocalizer, type OverviewStats } from "@/lib/overview-stats";
 import { nowSeconds } from "@/lib/listen-aggregate";
+import { listeningRecords } from "@/lib/listening-records";
 import { displayTimeZone } from "@/lib/display-timezone";
 import { ownerUsername } from "@/lib/owner-name";
 import { statFromError, statOk } from "@/lib/stat-result";
@@ -24,10 +25,16 @@ import { HourClock } from "@/components/achordion/overview/hour-clock";
 import { GenreBar } from "@/components/achordion/overview/genre-bar";
 import { TopAlbumsBars } from "@/components/achordion/overview/top-albums-bars";
 import { LatestLoves } from "@/components/achordion/overview/latest-loves";
+import { RecordsGrid } from "@/components/achordion/overview/records-grid";
+import { WorldMapCard } from "@/components/achordion/overview/world-map-card";
+import { RecentReleasesCard } from "@/components/achordion/overview/recent-releases-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BlockGrid } from "@/components/achordion/block-grid";
 import { ConcertsCard } from "@/components/achordion/overview/concerts-card";
 import { getConcertSettings } from "@/lib/concerts-server";
+import { artistAnniversaries, onThisDay, rediscoveries } from "@/lib/listening-memories";
+import { MemoriesBody } from "@/components/achordion/overview/memories-card";
+import { RediscoverBody } from "@/components/achordion/overview/rediscover-card";
 import { getPageLayout } from "@/lib/page-layout-server";
 import { profileMetadata } from "@/lib/profile-metadata";
 import { CardShareButton } from "@/components/achordion/share-button";
@@ -117,6 +124,13 @@ async function GenresCard({ name }: { name: string }) {
   );
 }
 
+/** Release groups the owner has listened to, to mark new releases already heard. */
+function heardReleaseGroups(listens: readonly { releaseGroupMbid: string | null }[]): Set<string> {
+  const out = new Set<string>();
+  for (const l of listens) if (l.releaseGroupMbid) out.add(l.releaseGroupMbid);
+  return out;
+}
+
 /** Everything computed from the cached history, in one pass. */
 async function HistoryCards() {
   const [{ listens, status }, t, format] = await Promise.all([
@@ -126,7 +140,8 @@ async function HistoryCards() {
   ]);
   const now = nowSeconds();
   const tz = displayTimeZone();
-  const local = makeLocalizer(tz)(now);
+  const localize = makeLocalizer(tz);
+  const local = localize(now);
   const stats: OverviewStats = overviewStats(listens, now, tz);
   const empty = status.state === "empty" || listens.length === 0;
   const notice = <CardNotice>{t("historyEmptyCard")}</CardNotice>;
@@ -156,6 +171,9 @@ async function HistoryCards() {
         count: cal.biggestDay.count,
       })
     : null;
+
+  const records = empty ? null : listeningRecords(listens, now, tz);
+  const recordMonth = records?.biggestMonth;
 
   const blocks: Record<string, ReactNode> = {
     // Only once the owner set a place (Admin › Instance); the island then
@@ -207,6 +225,26 @@ async function HistoryCards() {
         )}
       </OverviewCard>
     ),
+    records: (
+      <OverviewCard
+        id="records"
+        title={t("records.title")}
+        subtitle={
+          records
+            ? [
+                t("records.activeDays", { count: records.activeDays }),
+                recordMonth
+                  ? t("records.biggestMonth", { month: monthLabel(recordMonth.year, recordMonth.month), count: recordMonth.count })
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : undefined
+        }
+      >
+        {records ? <RecordsGrid records={records} /> : notice}
+      </OverviewCard>
+    ),
     months: (
       <OverviewCard
         id="months"
@@ -236,6 +274,28 @@ async function HistoryCards() {
         <GenresCard name={ownerUsername()} />
       </Suspense>
     ),
+    releases: (
+      <Suspense
+        fallback={
+          <OverviewCard id="releases" title={t("releases.title")} subtitle={t("releases.subtitle")}>
+            <Skeleton className="h-48 w-full" />
+          </OverviewCard>
+        }
+      >
+        <RecentReleasesCard heard={heardReleaseGroups(listens)} />
+      </Suspense>
+    ),
+    "world-map": (
+      <Suspense
+        fallback={
+          <OverviewCard id="world-map" title={t("map.title")} subtitle={t("map.subtitle")}>
+            <Skeleton className="aspect-[960/422] w-full" />
+          </OverviewCard>
+        }
+      >
+        <WorldMapCard name={ownerUsername()} />
+      </Suspense>
+    ),
     "top-artists": (
       <OverviewCard
         id="top-artists"
@@ -244,6 +304,23 @@ async function HistoryCards() {
         share={empty ? undefined : <CardShareButton card="top-artists" name={t("topArtistsTitle")} />}
       >
         {empty ? notice : <TopArtistsList artists={stats.topArtists} bare />}
+      </OverviewCard>
+    ),
+    memories: (
+      <OverviewCard id="memories" title={t("memories.title")} subtitle={t("memories.subtitle")}>
+        {empty ? (
+          notice
+        ) : (
+          <MemoriesBody
+            days={onThisDay(listens, now, localize)}
+            anniversaries={artistAnniversaries(listens, now, localize)}
+          />
+        )}
+      </OverviewCard>
+    ),
+    rediscover: (
+      <OverviewCard id="rediscover" title={t("rediscover.title")} subtitle={t("rediscover.subtitle")}>
+        {empty ? notice : <RediscoverBody artists={rediscoveries(listens, now)} />}
       </OverviewCard>
     ),
     "top-albums": (

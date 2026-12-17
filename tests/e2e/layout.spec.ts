@@ -29,9 +29,9 @@ test.describe("layout editor", () => {
   test("order, visibility, width and tabs reach the site", async ({ page }) => {
     await page.goto("/admin/layout");
     // Top albums to the top, three clicks at a time would be slow: use the arrows.
-    for (let i = 0; i < 8; i++) {
-      await page.getByRole("button", { name: "Move Top albums up" }).click();
-    }
+    // Click until it's first (the up arrow turns off there), so adding a block doesn't break this.
+    const up = page.getByRole("button", { name: "Move Top albums up" });
+    for (let i = 0; i < 20 && (await up.isEnabled()); i++) await up.click();
     const hours = page.locator("li", { hasText: "Time of day" });
     await hours.getByLabel("Shown").uncheck();
     await page.getByLabel("Width of Top albums").selectOption("full");
