@@ -78,7 +78,7 @@ export function NowPlayingDisc({
   return (
     <div
       className={cn(
-        "border-border/60 bg-card/40 flex w-full min-w-0 items-center gap-3 rounded-xl border p-3 sm:w-80",
+        "border-border/60 bg-card/40 flex w-full min-w-0 items-center gap-3 rounded-xl border p-2.5 sm:w-80 sm:p-3",
         className,
       )}
       aria-live="polite"
@@ -86,7 +86,7 @@ export function NowPlayingDisc({
       <div
         aria-hidden
         className={cn(
-          "grid size-14 shrink-0 place-items-center rounded-full transition-opacity duration-300 motion-reduce:transition-none",
+          "grid size-10 shrink-0 place-items-center rounded-full sm:size-14 transition-opacity duration-300 motion-reduce:transition-none",
           "bg-[repeating-radial-gradient(circle,#111_0_2px,#1b1b1d_2px_4px)]",
           live && "animate-[spin_3.6s_linear_infinite] motion-reduce:animate-none",
           idle && "opacity-60",
@@ -102,7 +102,7 @@ export function NowPlayingDisc({
       <div className="min-w-0 flex-1">
         {showUnavailable ? (
           <>
-            <p className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
+            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
               {t("playback")}
             </p>
             <p className="text-muted-foreground mt-0.5 truncate text-sm font-medium">
@@ -111,7 +111,7 @@ export function NowPlayingDisc({
           </>
         ) : shown ? (
           <>
-            <p className="text-muted-foreground flex items-center gap-1.5 text-[11px] font-medium tracking-wide uppercase">
+            <p className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium tracking-wide uppercase">
               {live && (
                 <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-emerald-500" aria-hidden />
               )}

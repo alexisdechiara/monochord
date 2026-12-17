@@ -97,7 +97,7 @@ export default async function EmbedCardPage({ params, searchParams }: PageProps)
           )}
         </div>
 
-        <footer className="text-muted-foreground border-border/60 mt-3 flex items-center justify-between gap-3 border-t pt-2 text-[11px]">
+        <footer className="text-muted-foreground border-border/60 mt-3 flex items-center justify-between gap-3 border-t pt-2 text-xs">
           <a
             href={site}
             target="_top"

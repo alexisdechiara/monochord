@@ -208,25 +208,3 @@ export function getGenreActivityStat(user: string, range: StatRange) {
   }));
 }
 
-const ArtistEvolution = z.object({
-  payload: z.object({
-    ...meta,
-    artist_evolution_activity: z.array(
-      z.object({
-        time_unit: z.union([z.string(), z.number()]),
-        artist_mbid: z.string().nullish(),
-        artist_name: z.string(),
-        listen_count: z.number(),
-      }),
-    ),
-  }),
-});
-export type ArtistEvolutionEntry =
-  z.infer<typeof ArtistEvolution>["payload"]["artist_evolution_activity"][number];
-
-export function getArtistEvolutionStat(user: string, range: StatRange) {
-  return stat(user, `artist-evolution-activity?${q(range)}`, ArtistEvolution, (p) => ({
-    data: p.payload.artist_evolution_activity,
-    lastUpdated: p.payload.last_updated,
-  }));
-}

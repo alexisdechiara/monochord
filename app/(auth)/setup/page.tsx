@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Wordmark } from "@/components/layout/wordmark";
 import { SetupWizard } from "@/components/setup/setup-wizard";
 import { musicBrainzSignInEnabled } from "@/auth";
 import type { SetupErrorCode } from "./actions";
-import { isSetByEnv, isSetupFinished } from "@/lib/instance-config";
+import { instanceConfigProblem, isSetByEnv, isSetupFinished } from "@/lib/instance-config";
 import { currentViewer } from "@/lib/owner";
 import { isOwnerName, ownerUsername } from "@/lib/owner-name";
 
@@ -26,7 +27,10 @@ export default async function SetupPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  if (isSetupFinished()) redirect("/");
+  // An instance.json that exists but can't be read: say so instead of
+  // reopening the wizard (nothing was erased, the owner fixes the file).
+  const configProblem = instanceConfigProblem();
+  if (!configProblem && isSetupFinished()) redirect("/");
   const viewer = await currentViewer();
   const signedInOwner = viewer && isOwnerName(viewer, ownerUsername()) ? viewer : null;
   const metaBrainz = musicBrainzSignInEnabled();
@@ -42,7 +46,23 @@ export default async function SetupPage({
         <div className="flex justify-center">
           <Wordmark owner="" className="text-2xl" />
         </div>
-        {missingOwner ? (
+        {configProblem ? (
+          <section className="bg-card rounded-2xl border p-6 shadow-sm sm:p-8" role="alert">
+            <h1 className="text-2xl font-semibold tracking-tight">{t("configBroken.title")}</h1>
+            <p className="text-muted-foreground mt-2 text-sm leading-6">
+              {t.rich("configBroken.body", {
+                code: (c) => <code className="bg-muted rounded px-1 py-0.5 text-xs">{c}</code>,
+              })}
+            </p>
+            <Link
+              href="/"
+              prefetch={false}
+              className="bg-primary text-primary-foreground mt-5 inline-flex h-10 items-center rounded-md px-4 text-sm font-medium pointer-coarse:h-11"
+            >
+              {t("configBroken.retry")}
+            </Link>
+          </section>
+        ) : missingOwner ? (
           <section className="bg-card rounded-2xl border p-6 shadow-sm sm:p-8">
             <h1 className="text-2xl font-semibold tracking-tight">{t("missingOwner.title")}</h1>
             <p className="text-muted-foreground mt-2 text-sm leading-6">

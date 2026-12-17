@@ -1,4 +1,5 @@
 import { getListenerArchetypes } from "@/lib/listener-archetypes";
+import type { Archetype } from "@/lib/listener-portrait";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { IconTooltip } from "@/components/ui/icon-tooltip";
 
@@ -8,8 +9,15 @@ import { IconTooltip } from "@/components/ui/icon-tooltip";
  * explaining the signal behind it. Renders nothing when no archetype
  * qualifies.
  */
-export async function ListenerArchetypeChips({ name }: { name: string }) {
-  const archetypes = await getListenerArchetypes(name);
+export async function ListenerArchetypeChips({
+  name,
+  archetypes: given,
+}: {
+  name: string;
+  /** Computed from the history; ListenBrainz statistics otherwise. */
+  archetypes?: Archetype[];
+}) {
+  const archetypes = given ?? (await getListenerArchetypes(name));
   if (archetypes.length === 0) return null;
   const [t, format] = await Promise.all([
     getTranslations("Archetypes"),
@@ -43,15 +51,15 @@ export async function ListenerArchetypeChips({ name }: { name: string }) {
             label={
               <span className="block max-w-[260px] whitespace-normal text-left text-xs leading-snug normal-case tracking-normal">
                 <span className="block font-semibold">{label}</span>
-                <span className="text-background/70 mt-0.5 block text-[11px] leading-4">
+                <span className="text-background/70 mt-0.5 block text-xs leading-4">
                   {why}
                 </span>
               </span>
             }
             className={
               a.tone === "primary"
-                ? "bg-primary/15 text-primary h-6 items-center rounded-full px-2.5 text-[11px] font-medium"
-                : "bg-muted text-muted-foreground h-6 items-center rounded-full px-2.5 text-[11px] font-medium"
+                ? "bg-primary/15 text-primary h-6 items-center rounded-full px-2.5 text-xs font-medium"
+                : "bg-muted text-muted-foreground h-6 items-center rounded-full px-2.5 text-xs font-medium"
             }
           >
             {label}

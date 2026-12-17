@@ -3,12 +3,13 @@ import { profileMetadata } from "@/lib/profile-metadata";
 import { Suspense } from "react";
 import { loadAllLoves, type LovedTrack } from "@/lib/loves";
 import { groupLovesByArtist, mostLovedArtists, parseShow } from "@/lib/loves-stats";
-import { artistColor, artistInitial } from "@/lib/artist-color";
 import { FilterPills } from "@/components/achordion/filter-pills";
 import { OverviewCard } from "@/components/achordion/overview/overview-card";
 import { useFormatter } from "next-intl";
 import { listenBrainzErrorKey } from "@/lib/upstream-error";
 import { EmptyState } from "@/components/achordion/empty-state";
+import { StatErrorNotice } from "@/components/achordion/stat-error-scope";
+import { LazyArtistAvatar } from "@/components/achordion/lazy-artist-avatar";
 import { CoverArt } from "@/components/achordion/cover-art";
 import { PageShell } from "@/components/achordion/page-shell";
 import { TrackActionsMenuSlot } from "@/components/achordion/track-actions-menu-slot";
@@ -37,9 +38,7 @@ export async function generateMetadata() {
 function LoveItem({ t }: { t: LovedTrack }) {
   const format = useFormatter();
   return (
-    <li
-        className="group flex items-center gap-3 py-3"
-    >
+    <li className="group hover:bg-muted/40 relative flex items-center gap-3 py-3">
       <div className="relative shrink-0 overflow-hidden rounded-md">
         <CoverArt
           src={t.cover}
@@ -58,7 +57,8 @@ function LoveItem({ t }: { t: LovedTrack }) {
               artist: t.artistName,
               title: t.trackName,
             })}
-            className="hover:underline"
+            prefetch={false}
+            className="after:absolute after:inset-0 hover:underline"
           >
             {t.trackName}
           </Link>
@@ -69,7 +69,8 @@ function LoveItem({ t }: { t: LovedTrack }) {
               mbid: t.artistMbid,
               name: t.artistName,
             })}
-            className="hover:text-foreground"
+            prefetch={false}
+            className="hover:text-foreground relative z-10 pointer-coarse:inline-block pointer-coarse:px-1 pointer-coarse:py-1"
           >
             {t.artistName}
           </Link>
@@ -82,7 +83,8 @@ function LoveItem({ t }: { t: LovedTrack }) {
                   artist: t.artistName,
                   title: t.releaseName,
                 })}
-                className="italic hover:text-foreground"
+                prefetch={false}
+                className="hover:text-foreground relative z-10 italic pointer-coarse:inline-block pointer-coarse:px-1 pointer-coarse:py-1"
               >
                 {t.releaseName}
               </Link>
@@ -97,6 +99,7 @@ function LoveItem({ t }: { t: LovedTrack }) {
       >
         {format.dateTime(new Date(t.lovedAt * 1000), { year: "numeric", month: "short", day: "numeric" })}
       </time>
+      <div className="relative z-10 shrink-0">
       <TrackActionsMenuSlot
         track={{
           recordingMbid: t.recordingMbid,
@@ -105,6 +108,7 @@ function LoveItem({ t }: { t: LovedTrack }) {
           releaseMbid: t.releaseMbid,
         }}
       />
+      </div>
     </li>
   );
 }
@@ -119,8 +123,9 @@ async function LovesBody({ name, view, show }: { name: string; view: LovesView; 
     errorKey = listenBrainzErrorKey(err);
   }
   if (!loaded) {
-    const [tProfile, tErrors] = await Promise.all([getTranslations("Profile"), getTranslations("Errors")]);
-    return <EmptyState title={tProfile("listenBrainzDown")} description={tErrors(errorKey!)} />;
+    // Same banner as every other ListenBrainz card of the profile.
+    const tErrors = await getTranslations("Errors");
+    return <StatErrorNotice body={tErrors(errorKey!)} />;
   }
   const { tracks, total } = loaded;
   if (tracks.length === 0) {
@@ -195,17 +200,15 @@ async function LovesBody({ name, view, show }: { name: string; view: LovesView; 
       </div>
 
       <aside className="min-w-0">
-        <OverviewCard id="loved-artists" title={tr("topArtists")} subtitle={tr("topArtistsOf", { count: tracks.length })}>
+        <OverviewCard id="loved-artists" title={tr("topArtists")} subtitle={
+            total > tracks.length
+              ? tr("topArtistsOfLatest", { count: tracks.length })
+              : tr("topArtistsOf", { count: tracks.length })
+          }>
           <ol className="space-y-2.5">
             {artists.map((a) => (
               <li key={a.mbid ?? a.name} className="flex min-w-0 items-center gap-3">
-                <span
-                  className="flex size-8 shrink-0 items-center justify-center rounded-md text-xs font-semibold"
-                  style={{ background: artistColor(a).bg, color: artistColor(a).ink }}
-                  aria-hidden
-                >
-                  {artistInitial(a.name)}
-                </span>
+                <LazyArtistAvatar mbid={a.mbid} name={a.name} className="size-8 shrink-0" width={64} />
                 <Link
                   href={artistHref({ mbid: a.mbid, name: a.name })}
                   prefetch={false}

@@ -8,6 +8,7 @@
  */
 import type { StoredListen } from "./listen-history-core.ts";
 import { topsOf, type AlbumTop, type ArtistTop } from "./listen-aggregate.ts";
+import { artistKey } from "./listen-identity.ts";
 
 export interface LocalParts {
   y: number;
@@ -71,6 +72,12 @@ export interface CalendarDay {
 export interface OverviewStats {
   /** Listens in the 12-month window. */
   listenCount: number;
+  /**
+   * This week (local Monday to now) against the same stretch of the
+   * week before (Monday to the same weekday and hour), so a Tuesday
+   * isn't compared with a whole week.
+   */
+  week: { count: number; previous: number };
   /** Average listens per day over the days the window covers. */
   perDay: number;
   distinctArtists: number;
@@ -95,8 +102,6 @@ export interface OverviewStats {
   };
 }
 
-const artistKey = (l: StoredListen) =>
-  l.artistMbids[0] ?? `n:${l.artist.trim().toLowerCase()}`;
 
 export function overviewStats(
   listens: StoredListen[],
@@ -195,9 +200,27 @@ export function overviewStats(
     }
   }
 
+  // This week vs the same span of the week before, in local days.
+  const weekday = (new Date(today).getUTCDay() + 6) % 7;
+  const monday = new Date(today - weekday * DAY);
+  const prevMonday = new Date(today - (weekday + 7) * DAY);
+  const mondayKey = dayKey(monday.getUTCFullYear(), monday.getUTCMonth() + 1, monday.getUTCDate());
+  const prevMondayKey = dayKey(prevMonday.getUTCFullYear(), prevMonday.getUTCMonth() + 1, prevMonday.getUTCDate());
+  const week = { count: 0, previous: 0 };
+  for (const l of listens) {
+    if (l.ts > nowTs) continue;
+    const p = local(l.ts);
+    const key = dayKey(p.y, p.m, p.d);
+    if (key >= mondayKey) week.count++;
+    else if (key >= prevMondayKey) {
+      if (l.ts <= nowTs - 7 * 86_400) week.previous++;
+    } else break;
+  }
+
   const tops = topsOf(inWindow, limit);
   return {
     listenCount,
+    week,
     perDay: listenCount / windowDays,
     distinctArtists: artistCounts.size,
     distinctArtistsThisMonth: artistsThisMonth.size,

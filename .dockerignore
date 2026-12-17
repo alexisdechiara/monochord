@@ -14,3 +14,5 @@ docs
 !README.md
 Dockerfile
 .dockerignore
+
+.data

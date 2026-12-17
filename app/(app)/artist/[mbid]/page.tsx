@@ -44,7 +44,7 @@ import { SimilarArtists } from "@/components/achordion/similar-artists";
 import { ArtistOwnerStats } from "@/components/achordion/artist-owner-stats";
 import { TopTracksList } from "@/components/achordion/top-tracks-list";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 // Values only; labels come from the `Entity` messages at render time.
 const DISCOGRAPHY_TYPES = ["studio", "album", "ep", "single", "all"] as const;
@@ -83,7 +83,8 @@ async function BiographySection({
   // resolve) would otherwise keep this Suspense boundary — and thus the
   // whole function — alive until maxDuration, billing a timeout. The
   // deadline throws into the catch so the section degrades fast.
-  const bio = await withLookupDeadline(getBiography(source)).catch(
+  const lang = (await getLocale()).slice(0, 2);
+  const bio = await withLookupDeadline(getBiography(source, lang)).catch(
     () => null,
   );
   const footer =
@@ -114,7 +115,7 @@ async function ArtistBody({
   }
 
   const { urls } = partitionArtistRelations(artist);
-  const bioSource = findBioSource(urls);
+  const bioSource = findBioSource(urls, (await getLocale()).slice(0, 2));
   // External links split three ways:
   //   streaming → favicon row right under the artist name
   //   social    → favicon row inside the bio block
@@ -230,6 +231,12 @@ async function ArtistBody({
         <TagChips entity="artist" mbid={artist.id} initialTags={tags} />
       </div>
 
+      {/* The owner's listening of this artist, then the world's: a
+          full-width band right under the header. */}
+      <Suspense fallback={<Skeleton className="h-40 w-full rounded-xl" />}>
+        <ArtistOwnerStats mbid={mbid} name={artist.name} />
+      </Suspense>
+
       {/* Single grid that absorbs everything below the hero/tags so
           we can control mobile order independently from desktop
           placement. On lg+ the layout is the original 2-column
@@ -266,11 +273,6 @@ async function ArtistBody({
               <ExternalLinks links={socialWithMb} />
             </div>
           )}
-
-          {/* The owner's listening of this artist, then the world's. */}
-          <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
-            <ArtistOwnerStats mbid={mbid} name={artist.name} />
-          </Suspense>
 
           {/* No wrapping <section> here: TopTracksSection renders its own
               when it has tracks and returns null when it doesn't, so an

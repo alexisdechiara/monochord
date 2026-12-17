@@ -48,3 +48,25 @@ export function artistInitial(name: string): string {
   const ch = [...name.trim()][0];
   return ch ? ch.toLocaleUpperCase() : "?";
 }
+
+/**
+ * Colours for a list shown together (a top, a race): each artist keeps
+ * its hashed slot unless an earlier row already took it, then moves to
+ * the next free slot. Past the palette size, colours repeat. The result
+ * is in the input order.
+ */
+export function distinctArtistColors(
+  rows: readonly { mbid?: string | null; name: string }[],
+): ArtistColor[] {
+  const taken = new Set<number>();
+  const n = ARTIST_PALETTE.length;
+  return rows.map(({ mbid, name }) => {
+    const key = mbid ? mbid.toLowerCase() : name.trim().toLowerCase();
+    let slot = hash(key) % n;
+    if (taken.size < n) {
+      while (taken.has(slot)) slot = (slot + 1) % n;
+      taken.add(slot);
+    }
+    return ARTIST_PALETTE[slot];
+  });
+}

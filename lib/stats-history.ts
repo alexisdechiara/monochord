@@ -1,12 +1,12 @@
 /**
  * Stats computed from the cached history for the /stats page: the
  * calendar window of a ListenBrainz stat range, the hours histogram,
- * the artists played less than in the previous period, and the
- * cumulative "race" built from ListenBrainz's artist evolution.
+ * and the artists played less than in the previous period.
  * Pure, so the rules are unit-tested.
  */
 import type { StoredListen } from "./listen-history-core.ts";
 import type { StatRange } from "./types/stat-range.ts";
+import { artistKey } from "./listen-identity.ts";
 
 export interface StatWindow {
   start: number;
@@ -133,7 +133,6 @@ export function hourHistogram(listens: StoredListen[], hourOf: (ts: number) => n
   return hours;
 }
 
-const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 export interface FadingArtist {
   name: string;
@@ -154,7 +153,7 @@ export function fadingArtists(
 ): FadingArtist[] {
   const tally = new Map<string, FadingArtist>();
   const bump = (l: StoredListen, key: "before" | "after") => {
-    const k = fold(l.artist);
+    const k = artistKey(l);
     const row = tally.get(k) ?? { name: l.artist, mbid: l.artistMbids[0] ?? null, before: 0, after: 0 };
     row[key]++;
     tally.set(k, row);
@@ -170,63 +169,4 @@ export function fadingArtists(
     .filter((a) => a.before >= minBefore && a.after < a.before / 2)
     .sort((a, b) => b.before - b.after - (a.before - a.after) || b.before - a.before)
     .slice(0, limit);
-}
-
-export interface RaceSeries {
-  name: string;
-  mbid: string | null;
-  /** Cumulative listens at each unit. */
-  values: number[];
-}
-
-export interface Race {
-  units: string[];
-  series: RaceSeries[];
-  leader: { name: string; mbid: string | null; gap: number } | null;
-}
-
-export interface EvolutionEntry {
-  time_unit: string | number;
-  artist_mbid?: string | null;
-  artist_name: string;
-  listen_count: number;
-}
-
-/** Cumulative listens of the top artists over the range's time units. */
-export function artistRace(entries: EvolutionEntry[], top = 5): Race {
-  const unitKeys: string[] = [];
-  const seen = new Set<string>();
-  for (const e of entries) {
-    const u = String(e.time_unit);
-    if (!seen.has(u)) {
-      seen.add(u);
-      unitKeys.push(u);
-    }
-  }
-  if (unitKeys.every((u) => /^\d+$/.test(u))) unitKeys.sort((a, b) => Number(a) - Number(b));
-  const index = new Map(unitKeys.map((u, i) => [u, i]));
-
-  const byArtist = new Map<string, { name: string; mbid: string | null; per: number[]; total: number }>();
-  for (const e of entries) {
-    const k = e.artist_mbid || fold(e.artist_name);
-    const row = byArtist.get(k) ?? {
-      name: e.artist_name,
-      mbid: e.artist_mbid ?? null,
-      per: new Array<number>(unitKeys.length).fill(0),
-      total: 0,
-    };
-    row.per[index.get(String(e.time_unit))!] += e.listen_count;
-    row.total += e.listen_count;
-    byArtist.set(k, row);
-  }
-  const ranked = [...byArtist.values()].sort((a, b) => b.total - a.total).slice(0, top);
-  const series = ranked.map((r) => {
-    let sum = 0;
-    return { name: r.name, mbid: r.mbid, values: r.per.map((n) => (sum += n)) };
-  });
-  const leader =
-    ranked.length > 0
-      ? { name: ranked[0].name, mbid: ranked[0].mbid, gap: ranked[0].total - (ranked[1]?.total ?? 0) }
-      : null;
-  return { units: unitKeys, series, leader };
 }

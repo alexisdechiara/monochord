@@ -48,12 +48,12 @@ export async function ListenerMilestones({
             label={
               <span className="block max-w-[260px] whitespace-normal text-left text-xs leading-snug normal-case tracking-normal">
                 <span className="block font-semibold">{label}</span>
-                <span className="text-background/70 mt-0.5 block text-[11px] leading-4">
+                <span className="text-background/70 mt-0.5 block text-xs leading-4">
                   {why}
                 </span>
               </span>
             }
-            className="border-border/60 bg-card/40 text-foreground/90 h-6 items-center rounded-full border px-2.5 text-[11px] font-medium"
+            className="border-border/60 bg-card/40 text-foreground/90 h-6 items-center rounded-full border px-2.5 text-xs font-medium"
           >
             {label}
           </IconTooltip>

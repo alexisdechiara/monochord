@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   checkSettings,
+  classifyConfigRead,
   envOverrides,
   looksLikeLbToken,
   parseInstanceConfig,
@@ -39,4 +40,15 @@ test("looksLikeLbToken wants a UUID", () => {
   assert.equal(looksLikeLbToken("0b8e0b19-0b6c-4b4a-9d5c-6b1b2c7f6e2a"), true);
   assert.equal(looksLikeLbToken("hello"), false);
   assert.equal(looksLikeLbToken(undefined), false);
+});
+
+test("classifyConfigRead: only a missing file means a fresh instance", () => {
+  assert.deepEqual(classifyConfigRead({ error: { code: "ENOENT" } }), { kind: "missing" });
+  assert.equal(classifyConfigRead({ error: { code: "EACCES" } }).kind, "unreadable");
+  assert.equal(classifyConfigRead({ raw: "{not json" }).kind, "unreadable");
+  assert.equal(classifyConfigRead({ raw: "[]" }).kind, "unreadable");
+  assert.equal(classifyConfigRead({ raw: "null" }).kind, "unreadable");
+  const ok = classifyConfigRead({ raw: '{"owner":"a","configuredAt":"2026-01-01"}' });
+  assert.equal(ok.kind, "ok");
+  assert.equal(ok.kind === "ok" && ok.config.owner, "a");
 });

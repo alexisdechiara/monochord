@@ -47,9 +47,15 @@ export class MusicBrainzError extends Error {
 // work), new ones fail at once with a 503 instead of piling up behind a
 // flood and stalling every page for minutes.
 const MAX_PENDING = 120;
+let pending = 0;
+
+/** Calls waiting in the MusicBrainz queue right now (read-only). */
+export function musicBrainzQueueDepth(): number {
+  return pending;
+}
+
 const localQueue = (() => {
   let lastCallAt = 0;
-  let pending = 0;
   let chain: Promise<unknown> = Promise.resolve();
   return async function schedule<T>(fn: () => Promise<T>): Promise<T> {
     if (pending >= MAX_PENDING) {

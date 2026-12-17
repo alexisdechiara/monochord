@@ -12,12 +12,11 @@
     "signedInAs": "Connecté · {name}",
     "signOut": "Se déconnecter",
     "toggleTheme": "Changer de thème",
-    "viewOnAchordion": "Voir sur Achordion",
     "elsewhere": "Ce profil ailleurs"
   },
   "Footer": {
     "builtOn": "Construit sur <lb>ListenBrainz</lb> et <mb>MusicBrainz</mb>.",
-    "fork": "Fork d’<link>Achordion</link> (MIT)",
+    "fork": "Fork d’<link>Achordion</link> · <profile>voir ce profil sur Achordion</profile>",
     "source": "Code source",
     "madeBy": "Réalisé avec <heart></heart> par <link>Alexis De Chiara</link>",
     "love": "amour"
@@ -27,7 +26,13 @@
     "overview": "Vue d’ensemble",
     "listens": "Écoutes",
     "stats": "Stats",
-    "loves": "Coups de cœur"
+    "loves": "Coups de cœur",
+    "short": {
+      "overview": "Aperçu",
+      "listens": "Écoutes",
+      "stats": "Stats",
+      "loves": "Cœurs"
+    }
   },
   "Profile": {
     "eyebrow": "Profil ListenBrainz",
@@ -97,7 +102,10 @@
       "week": "Semaine dernière",
       "month": "Mois dernier",
       "year": "Année dernière",
-      "all_time": "Depuis toujours"
+      "all_time": "Tout",
+      "pick": "Période : {current}",
+      "other": "Autre période",
+      "12m": "12 mois"
     },
     "noActivity": "Aucune écoute sur cette période.",
     "listensUnit": "{count, plural, one {écoute} other {écoutes}}",
@@ -116,8 +124,7 @@
       "activity": "Activité",
       "tops": "Tops",
       "evolution": "Évolution",
-      "habits": "Habitudes",
-      "tastes": "Goûts"
+      "tastes": "Genres et pays"
     },
     "historyPending": "L’historique complet est en cours de récupération : cette carte s’affichera ensuite.",
     "when": {
@@ -137,13 +144,22 @@
       "subtitle": "Artistes beaucoup moins écoutés que sur la période d’avant",
       "allTimeNote": "« Tout » n’a pas de période d’avant : on compare les 12 derniers mois aux 12 d’avant.",
       "none": "Aucun artiste délaissé : tu restes fidèle.",
-      "change": "{before} → {after}"
+      "change": "{before} → {after}",
+      "noPrevious": "Pas assez d’historique sur la période d’avant pour comparer. Choisis une période plus récente.",
+      "newcomers": "Nouveaux venus",
+      "plays": "{count, plural, one {# écoute} other {# écoutes}}"
     },
     "origins": {
       "title": "D’où viennent tes artistes",
       "artists": "{count, plural, one {# artiste} other {# artistes}}",
       "total": "{count, plural, one {# artiste} other {# artistes}} dans {countries} pays"
-    }
+    },
+    "activityAria": "{count, plural, one {# écoute} other {# écoutes}} sur la période, en barres",
+    "legendPeriod": "Période choisie",
+    "legendPrevious": "Période d’avant ({label}) : {count, plural, one {# écoute} other {# écoutes}}{delta, select, none {} other { · {delta} %}}",
+    "summary": "{range} · {count, plural, one {# écoute} other {# écoutes}}",
+    "sourceHistory": "{range} · d’après l’historique d’écoutes",
+    "sourceLb": "Calculé par ListenBrainz · {period}"
   },
   "Loves": {
     "title": "Coups de cœur",
@@ -159,8 +175,9 @@
     "loadMore": "Charger plus",
     "capped": "Les {count} coups de cœur les plus récents sont regroupés ici.",
     "topArtists": "Artistes les plus aimés",
-    "topArtistsOf": "Sur les {count, plural, one {# coup de cœur} other {# coups de cœur}}",
-    "artistShare": "{count, plural, one {# titre} other {# titres}} · {pct}"
+    "topArtistsOf": "Sur tes {count, plural, one {# coup de cœur} other {# coups de cœur}}",
+    "artistShare": "{count, plural, one {# titre} other {# titres}} · {pct}",
+    "topArtistsOfLatest": "Sur tes {count, plural, one {dernier coup de cœur} other {# derniers coups de cœur}}"
   },
   "Entity": {
     "track": "Titre",
@@ -239,7 +256,8 @@
       "Soundtrack": "Bandes originales",
       "Remix": "Remixes",
       "Studio": "Albums + EP"
-    }
+    },
+    "readOn": "Lire sur {source}"
   },
   "Actions": {
     "menu": "Actions sur le titre",
@@ -263,7 +281,8 @@
       "noToken": "Le token ListenBrainz n'est pas configuré sur le serveur.",
       "failed": "ListenBrainz n'a pas accepté la modification. Réessaie.",
       "notOwner": "Seul le propriétaire de ce tableau de bord peut faire ça.",
-      "editPartial": "La version corrigée a été envoyée, mais l’ancienne écoute n’a pas pu être supprimée : les deux existent. Supprime l’ancienne depuis la liste."
+      "editPartial": "La version corrigée a été envoyée, mais l’ancienne écoute n’a pas pu être supprimée : les deux existent. Supprime l’ancienne depuis la liste.",
+      "editNoEffect": "ListenBrainz considère cette correction comme la même écoute : rien n’a été modifié ni supprimé."
     },
     "loveButton": "Coup de cœur : {track}",
     "edit": "Modifier",
@@ -280,7 +299,8 @@
     "edited": "Écoute corrigée",
     "editFailedTitle": "La correction n’a pas pu être envoyée.",
     "editFailedBody": "Rien n’a été supprimé et tes modifications sont gardées.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "caseOnly": "ListenBrainz verrait la même écoute. Pour changer seulement la casse, corrige le titre sur MusicBrainz."
   },
   "Login": {
     "title": "Se connecter",
@@ -350,11 +370,11 @@
     },
     "discoverer": {
       "label": "Défricheur",
-      "why": "{newCount} des {total} artistes les plus écoutés ce mois-ci n’étaient pas dans le top 100 de tous les temps : beaucoup de nouveautés."
+      "why": "{newCount} des {total} artistes les plus écoutés ces 30 derniers jours n’étaient pas dans le top 100 d’avant : beaucoup de nouveautés."
     },
     "habitualListener": {
       "label": "Fidèle",
-      "why": "Ce mois-ci, presque uniquement des favoris de toujours : de l’écoute réconfort plutôt que de la découverte."
+      "why": "Ces 30 derniers jours, presque uniquement des favoris de longue date : de l’écoute réconfort plutôt que de la découverte."
     }
   },
   "Milestones": {
@@ -426,7 +446,10 @@
     "noneBody": "ListenBrainz n’a pas de données pour cette période.",
     "errorTitle": "Impossible de charger ces stats",
     "retry": "Réessayer",
-    "freshness": "Stats calculées <time></time>"
+    "freshness": "Stats calculées <time></time>",
+    "bannerTitle": "ListenBrainz ne répond pas",
+    "bannerBody": "Certaines cartes ne peuvent pas se charger pour le moment. Tout ce qui vient de l’historique d’écoutes reste affiché.",
+    "unavailable": "Indisponible pour le moment."
   },
   "History": {
     "building": "Récupération de l’historique complet : {count, plural, one {# écoute} other {# écoutes}} pour l’instant.",
@@ -436,13 +459,7 @@
   "Overview": {
     "kpiListens": "Écoutes · 12 mois",
     "kpiPerDay": "≈ {count, number} par jour",
-    "kpiArtists": "Artistes différents",
-    "kpiArtistsThisMonth": "{count, plural, =0 {aucun en {month}} one {dont # en {month}} other {dont # en {month}}}",
     "kpiTop10": "Part du top 10",
-    "kpiTop10Rest": "{others, plural, =0 {aucun autre artiste} one {et {share} pour l’autre} other {et {share} pour les # autres}}",
-    "kpiRecord": "Mois record",
-    "kpiRecordValue": "{month} · {count, number}",
-    "kpiRecordChange": "{change} sur {month}",
     "kpiNone": "—",
     "recentTitle": "Écoutes récentes",
     "recentSubtitle": "En direct depuis ListenBrainz",
@@ -459,7 +476,7 @@
     "calendarLevelRange": "{from, number} à {to, number} écoutes",
     "calendarLevelTop": "{from, number} écoutes ou plus",
     "calendarHover": "{date} : {count, plural, =0 {aucune écoute} one {# écoute} other {# écoutes}}",
-    "calendarHint": "Survole un jour pour voir ses écoutes.",
+    "calendarHint": "Survole ou sélectionne un jour pour voir ses écoutes (flèches pour se déplacer).",
     "calendarSummary": "Écoutes par jour sur la dernière année : {active, plural, one {# jour} other {# jours}} avec écoute, plus longue série de {streak, plural, one {# jour} other {# jours}}.",
     "monthsTitle": "Tes écoutes, mois par mois",
     "monthsSubtitle": "{from} → {to}",
@@ -483,7 +500,17 @@
     "historyEmptyCard": "L’historique d’écoute est en cours de récupération : cette carte se remplira dès les premières écoutes enregistrées.",
     "listensCount": "{count, plural, one {# écoute} other {# écoutes}}",
     "listensLabel": "Écoutes",
-    "recentAll": "Tout l’historique"
+    "recentAll": "Tout l’historique",
+    "kpiWeek": "Cette semaine",
+    "kpiWeekValue": "{count, plural, one {# écoute} other {# écoutes}}",
+    "kpiWeekChange": "{change} sur la semaine d’avant",
+    "kpiWeekNoPrevious": "Rien à comparer la semaine d’avant",
+    "kpiWeekInfo": "Depuis lundi, comparé à la semaine d’avant, de lundi au même jour et à la même heure.",
+    "kpiArtistsMonth": "Artistes en {month}",
+    "kpiArtistsOf": "sur {total, number} en 12 mois",
+    "kpiTop10Hint": "des écoutes vont à 10 artistes",
+    "kpiTop10Info": "Part des écoutes des 12 derniers mois qui vont à tes 10 artistes les plus écoutés. Plus c’est haut, plus l’écoute est concentrée.",
+    "calendarHintTouch": "Touche un jour pour voir ses écoutes."
   },
   "Setup": {
     "metaTitle": "Installation",
@@ -551,6 +578,11 @@
     "missingOwner": {
       "title": "Il manque OWNER_USERNAME",
       "body": "La connexion MetaBrainz est configurée (<code>AUTH_MUSICBRAINZ_ID</code> et <code>AUTH_MUSICBRAINZ_SECRET</code>), mais MusicBrainz ne peut pas dire qui a créé l’application. Ajoute ton nom d’utilisateur dans la variable d’environnement <code>OWNER_USERNAME</code>, redémarre le conteneur, et seul ce compte pourra terminer l’installation."
+    },
+    "configBroken": {
+      "title": "Monochord ne peut pas lire sa configuration",
+      "body": "Rien n’a été effacé. Vérifie que <code>instance.json</code>, dans le dossier de données, est lisible par le conteneur et contient du JSON valide, puis redémarre-le.",
+      "retry": "Réessayer"
     }
   },
   "NowPlaying": {
@@ -591,7 +623,8 @@
     "none": "Aucun artiste trouvé.",
     "loading": "Recherche…",
     "catalogError": "MusicBrainz ne répond pas : seuls tes artistes sont listés.",
-    "count": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}"
+    "count": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}",
+    "catalogBusy": "Le catalogue MusicBrainz est occupé : seuls tes artistes sont listés. Réessaie dans quelques secondes."
   },
   "Share": {
     "pageButton": "Partager la page",
@@ -643,5 +676,9 @@
     "empty": "Rien à afficher pour cette période.",
     "building": "L’historique d’écoutes est encore en cours de chargement.",
     "listens": "{count, plural, one {# écoute} other {# écoutes}}"
+  },
+  "DataWarning": {
+    "title": "Le dossier de données n’est pas inscriptible.",
+    "body": "Ton historique et ta connexion ne seront pas gardés au redémarrage. Vérifie le volume Docker monté sur DATA_DIR."
   }
 }

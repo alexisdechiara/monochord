@@ -8,6 +8,7 @@ import { validateLbToken } from "@/lib/clients/listenbrainz";
 import { checkSettings, looksLikeLbToken } from "@/lib/instance-config-core";
 import {
   isInstanceConfigured,
+  isSetByEnv,
   isSetupFinished,
   saveInstanceConfig,
 } from "@/lib/instance-config";
@@ -115,6 +116,18 @@ export async function completeSetupAction(input: SetupInput): Promise<SetupResul
       return { ok: false, error: "tokenNotOwner" };
     }
     owner ||= verified.userName;
+  }
+
+  // A token set by the environment is the one used for writes: it must
+  // belong to the account becoming the owner, or the owner's loves and
+  // deletions would land on someone else's ListenBrainz account.
+  if (isSetByEnv("LISTENBRAINZ_TOKEN") && !isSetByEnv("OWNER_USERNAME")) {
+    const envToken = process.env.LISTENBRAINZ_TOKEN?.trim() ?? "";
+    const check = await validateLbToken(envToken);
+    if (check.status === "unreachable") return { ok: false, error: "unreachable" };
+    if (check.status !== "valid" || !isOwnerName(check.userName, owner)) {
+      return { ok: false, error: "tokenNotOwner" };
+    }
   }
 
   // Checked again right before the write, with no await in between: two

@@ -45,11 +45,11 @@ export function ScrobbleRow({
   const cover = caaUrlFromListen(meta, 250);
 
   return (
-    <li className="border-border/60 group flex items-center gap-3 border-b py-3 last:border-b-0">
+    <li className="border-border/60 group hover:bg-muted/40 relative flex items-center gap-3 border-b py-3 last:border-b-0">
       <CoverArt
         src={cover}
         alt={meta.release_name ?? meta.track_name}
-        size={48}
+        size={44}
         rounded="md"
         fallbackArtist={meta.artist_name}
         fallbackAlbum={meta.release_name ?? undefined}
@@ -67,7 +67,10 @@ export function ScrobbleRow({
               // ISRC resolver instead of the artist/title fuzzy search.
               isrc: meta.additional_info?.isrc,
             })}
-            className="hover:underline"
+            prefetch={false}
+            // Stretched: the whole row opens the track; the artist and
+            // album links sit above it.
+            className="after:absolute after:inset-0 hover:underline"
           >
             {meta.track_name}
           </Link>
@@ -75,7 +78,8 @@ export function ScrobbleRow({
         <p className="text-muted-foreground truncate text-xs">
           <Link
             href={artistHref({ mbid: artistMbid, name: meta.artist_name })}
-            className="hover:text-foreground"
+            prefetch={false}
+            className="hover:text-foreground relative z-10 pointer-coarse:inline-block pointer-coarse:px-1 pointer-coarse:py-1"
           >
             {meta.artist_name}
           </Link>
@@ -88,7 +92,8 @@ export function ScrobbleRow({
                   artist: meta.artist_name,
                   title: meta.release_name,
                 })}
-                className="italic hover:text-foreground"
+                prefetch={false}
+                className="hover:text-foreground relative z-10 italic pointer-coarse:inline-block pointer-coarse:px-1 pointer-coarse:py-1"
               >
                 {meta.release_name}
               </Link>
@@ -100,16 +105,16 @@ export function ScrobbleRow({
         <ListenClock
           ts={listen.listened_at}
           timeZone={clockTimeZone}
-          className="text-muted-foreground shrink-0 text-xs tabular-nums"
+          className="text-muted-foreground shrink-0 text-xs whitespace-nowrap tabular-nums"
         />
       ) : showRelative && (
         <RelativeTime
           value={listen.listened_at}
           asTime
-          className="text-muted-foreground shrink-0 text-xs tabular-nums"
+          className="text-muted-foreground shrink-0 text-xs whitespace-nowrap tabular-nums"
         />
       )}
-      {trailing}
+      {trailing && <div className="relative z-10 shrink-0">{trailing}</div>}
     </li>
   );
 }
