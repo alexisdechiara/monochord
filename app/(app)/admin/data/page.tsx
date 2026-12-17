@@ -5,6 +5,7 @@ import { RelativeTime } from "@/components/achordion/relative-time";
 import { adminData } from "@/lib/admin-data";
 import { displayTimeZone } from "@/lib/display-timezone";
 import { bytesUnit } from "@/lib/format-bytes";
+import { imageCacheStats } from "@/lib/image-cache";
 
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -19,6 +20,7 @@ export default async function AdminDataPage() {
   const t = await getTranslations("Admin.data");
   const format = await getFormatter();
   const data = await adminData();
+  const images = imageCacheStats();
   const bytes = (n: number) => {
     const { value, unit } = bytesUnit(n);
     return format.number(value, { style: "unit", unit, maximumFractionDigits: 1 });
@@ -66,6 +68,9 @@ export default async function AdminDataPage() {
               {t("storage.entries", { count: c.count })}
             </Stat>
           ))}
+          <Stat label={t("storage.images")}>
+            {t("storage.imagesValue", { count: images.count, size: bytes(images.bytes), budget: bytes(images.budget) })}
+          </Stat>
         </dl>
       </section>
 

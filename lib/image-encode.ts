@@ -1,12 +1,11 @@
-import "server-only";
-
 import sharp, { type Sharp } from "sharp";
 
 /**
  * One place that turns any picture into the two formats Monochord
  * serves: AVIF (smallest, for browsers that accept it) and WebP (the
  * fallback). Strips metadata, honours EXIF rotation, never enlarges.
- * Used by owner uploads and by the image cache.
+ * Used by owner uploads and by the image cache. No `server-only`
+ * marker so the unit tests can load it; sharp never builds for a browser.
  */
 
 export type EncodedFormat = "avif" | "webp";

@@ -704,7 +704,9 @@
         "noDatabase": "The database couldn’t be opened: caches only live in memory until the next restart.",
         "database": "Database",
         "cache": "Cache {name}",
-        "entries": "{count, plural, one {# entry} other {# entries}}"
+        "entries": "{count, plural, one {# entry} other {# entries}}",
+        "images": "Converted pictures",
+        "imagesValue": "{count, plural, one {# picture} other {# pictures}} · {size} of {budget}"
       },
       "backups": {
         "title": "Backups",
@@ -734,7 +736,7 @@
         },
         "clear": {
           "title": "Clear the image caches",
-          "body": "Forget the artist photos and covers found so far. They are looked up again on the next visits.",
+          "body": "Forget the artist photos and covers found so far, and their AVIF copies. They are looked up and converted again on the next visits.",
           "button": "Clear",
           "done": "Caches cleared"
         }

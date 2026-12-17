@@ -704,7 +704,9 @@
         "noDatabase": "La base n’a pas pu être ouverte : les caches ne vivent qu’en mémoire jusqu’au prochain redémarrage.",
         "database": "Base de données",
         "cache": "Cache {name}",
-        "entries": "{count, plural, one {# entrée} other {# entrées}}"
+        "entries": "{count, plural, one {# entrée} other {# entrées}}",
+        "images": "Images converties",
+        "imagesValue": "{count, plural, one {# image} other {# images}} · {size} sur {budget}"
       },
       "backups": {
         "title": "Sauvegardes",
@@ -734,7 +736,7 @@
         },
         "clear": {
           "title": "Vider les caches d’images",
-          "body": "Oublie les photos d’artistes et pochettes trouvées jusqu’ici. Elles seront recherchées à nouveau aux prochaines visites.",
+          "body": "Oublie les photos d’artistes et pochettes trouvées jusqu’ici, et leurs copies AVIF. Elles seront recherchées et converties à nouveau aux prochaines visites.",
           "button": "Vider",
           "done": "Caches vidés"
         }

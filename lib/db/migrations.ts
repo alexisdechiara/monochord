@@ -48,4 +48,15 @@ export const MIGRATIONS: readonly string[] = [
     updated_at INTEGER NOT NULL
   );
   `,
+  // 2. Covers and photos converted to AVIF / WebP (lib/image-cache.ts):
+  // one row per stored picture, for the size budget.
+  `
+  CREATE TABLE images (
+    key TEXT PRIMARY KEY,
+    bytes INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    accessed_at INTEGER NOT NULL
+  ) WITHOUT ROWID;
+  CREATE INDEX images_accessed ON images (accessed_at);
+  `,
 ];

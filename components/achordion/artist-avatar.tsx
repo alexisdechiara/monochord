@@ -10,6 +10,7 @@ import { getDeezerArtistPicture } from "@/lib/clients/deezer";
 import { nameKey, readCached, writeCached } from "@/lib/lookup-cache";
 import { cn } from "@/lib/utils";
 import { artistColor, artistInitial } from "@/lib/artist-color";
+import { cachedImageSrc } from "@/lib/image-proxy";
 
 interface ArtistAvatarProps {
   /** Artist MBID — drives the Wikidata/fanart lookup and the DiceBear
@@ -195,7 +196,7 @@ export async function ArtistAvatar({
   const color = artistColor({ mbid, name });
   return (
     <Avatar className={className}>
-      {url && <AvatarImage src={url} alt={name} />}
+      {url && <AvatarImage src={cachedImageSrc(url, 160)} alt={name} />}
       <AvatarFallback
         className={cn("font-semibold", fallbackClassName)}
         style={{ backgroundColor: color.bg, color: color.ink }}

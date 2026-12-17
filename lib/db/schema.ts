@@ -54,3 +54,14 @@ export const settings = sqliteTable("settings", {
   value: text("value").notNull(),
   updatedAt: integer("updated_at").notNull(),
 });
+
+/** Covers and photos converted to AVIF / WebP, kept within a size budget. */
+export const images = sqliteTable("images", {
+  /** `<sha256 of the source URL>-<width>`; files are `<key>.avif` / `.webp`. */
+  key: text("key").primaryKey(),
+  /** Both files together. */
+  bytes: integer("bytes").notNull(),
+  createdAt: integer("created_at").notNull(),
+  /** Last served, unix ms (updated at most once an hour): least recent go first. */
+  accessedAt: integer("accessed_at").notNull(),
+});

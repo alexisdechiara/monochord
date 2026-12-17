@@ -168,3 +168,20 @@ test("settings: JSON round trip, overwrite and delete", async () => {
   writeSetting(db, "theme", undefined);
   assert.equal(readSetting(db, "theme"), undefined);
 });
+
+test("image rows: totals, touch throttling and least-recently-served eviction", async () => {
+  const { recordImage, touchImage, imageTotals, evictOverBudget, clearImages, TOUCH_EVERY_MS } = await import(
+    "./image-store.ts"
+  );
+  const db = fresh();
+  recordImage(db, "a", 100, 1_000);
+  recordImage(db, "b", 100, 2_000);
+  recordImage(db, "c", 100, 3_000);
+  assert.deepEqual(imageTotals(db), { count: 3, bytes: 300 });
+  // "a" served again much later: now the most recent.
+  touchImage(db, "a", 1_000 + TOUCH_EVERY_MS + 1);
+  assert.deepEqual(evictOverBudget(db, 150), ["b", "c"]);
+  assert.deepEqual(imageTotals(db), { count: 1, bytes: 100 });
+  assert.deepEqual(evictOverBudget(db, 150), []);
+  assert.equal(clearImages(db), 1);
+});

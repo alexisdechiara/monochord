@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db";
 import { backupDatabase } from "@/lib/db/backup";
 import { checkSettings } from "@/lib/instance-config-core";
 import { isSetByEnv, saveInstanceConfig } from "@/lib/instance-config";
+import { clearImageCache } from "@/lib/image-cache";
 import { requestFullResync, syncHistory } from "@/lib/listen-history";
 import { requireOwner } from "@/lib/owner";
 import { completeTheme } from "@/lib/theme";
@@ -93,14 +94,14 @@ export async function backupNowAction(): Promise<AdminResult<string>> {
   return { ok: true, value: name };
 }
 
-/** Empty the photo and cover caches: they are looked up again on the next view. */
+/** Empty the photo and cover caches and their AVIF copies: all made again on the next views. */
 export async function clearCachesAction(): Promise<AdminResult<number>> {
   const owner = await requireOwner();
   if (!owner.ok) return notOwner;
   const db = getDb();
   if (!db) return { ok: false, error: "noDatabase" };
   try {
-    const removed = db.sqlite.prepare("DELETE FROM kv").run().changes;
+    const removed = db.sqlite.prepare("DELETE FROM kv").run().changes + (await clearImageCache());
     revalidatePath("/admin/data");
     return { ok: true, value: removed };
   } catch (err) {
