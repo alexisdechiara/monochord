@@ -10,7 +10,7 @@ import { artistHref } from "@/lib/entity-links";
 import { countryName } from "@/lib/country-codes";
 import { StatState } from "@/components/achordion/stat-state";
 import { CardNotice } from "@/components/achordion/overview/overview-card";
-import { RaceChart } from "./race-chart";
+import { RaceChart } from "../lazy-charts";
 
 export async function RaceSection({ race, units }: { race: HistoryRace; units: string[] }) {
   const t = await getTranslations("Stats.race");
