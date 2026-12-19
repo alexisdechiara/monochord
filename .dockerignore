@@ -16,3 +16,5 @@ Dockerfile
 .dockerignore
 
 .data
+# The showcase site has its own image (site/Dockerfile).
+site

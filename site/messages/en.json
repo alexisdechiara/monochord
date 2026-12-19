@@ -1,0 +1,190 @@
+{
+  "Meta": {
+    "title": "Monochord · your ListenBrainz listening history, on your own server",
+    "description": "Monochord is a free, self-hosted music dashboard for your ListenBrainz history: stats, records, memories, artist pages and share cards. One instance, one person, open to every visitor.",
+    "skip": "Skip to content"
+  },
+  "Nav": {
+    "features": "Features",
+    "data": "Your data",
+    "install": "Install",
+    "faq": "FAQ",
+    "github": "GitHub",
+    "language": "Language",
+    "menu": "Menu"
+  },
+  "Hero": {
+    "eyebrow": "Open source · Self-hosted · Built on ListenBrainz",
+    "title": "Your listening history, on a page of your own.",
+    "lead": "Monochord turns your ListenBrainz history into a personal music dashboard: numbers, records, memories and artist pages. You run it on your server, and anyone you share the link with can look around.",
+    "demo": "See a live instance",
+    "install": "Install it",
+    "license": "Free software, AGPL-3.0 license",
+    "illustration": "Illustration of a Monochord overview page"
+  },
+  "Mock": {
+    "tabs": {
+      "overview": "Overview",
+      "listens": "Listens",
+      "stats": "Stats",
+      "loves": "Loves"
+    },
+    "since": "Listening since March 2019",
+    "playing": "Now playing",
+    "kpis": {
+      "listens": "Listens, 12 months",
+      "artists": "Artists",
+      "hours": "Hours",
+      "streak": "Day streak"
+    },
+    "calendar": "Listening calendar",
+    "less": "Less",
+    "more": "More",
+    "topArtists": "Top artists this month",
+    "listensCount": "{count, plural, one {# listen} other {# listens}}"
+  },
+  "Features": {
+    "eyebrow": "Features",
+    "title": "Everything ListenBrainz knows about your listening, laid out.",
+    "lead": "Monochord downloads your whole history once, keeps it up to date every few minutes and builds every page from it, so it stays fast even with years of listens.",
+    "items": {
+      "overview": {
+        "title": "An overview at a glance",
+        "body": "Twelve-month numbers, a listening calendar, your hours of the day, and your top artists, albums and tracks."
+      },
+      "history": {
+        "title": "Your full history",
+        "body": "Every listen, live-updating, searchable and filterable. You can love tracks, fix a listen or delete one."
+      },
+      "stats": {
+        "title": "Stats for any period",
+        "body": "From this week to all time: top charts, activity, daily heatmap and genres."
+      },
+      "memories": {
+        "title": "Memories and rediscoveries",
+        "body": "What you played on this day in past years, artists you met years ago, and favourites you haven't played in months."
+      },
+      "records": {
+        "title": "Streaks and records",
+        "body": "Your current and longest streak, your busiest day, and the longest loop of one artist or one track."
+      },
+      "map": {
+        "title": "A world map",
+        "body": "Where the artists you listen to come from, country by country."
+      },
+      "catalog": {
+        "title": "Artist, album and track pages",
+        "body": "Built from MusicBrainz: discography, credits, band members, related artists, and your own numbers for each artist."
+      },
+      "releases": {
+        "title": "New releases and concerts",
+        "body": "Recent and upcoming releases from the artists you play most, and their concerts near you."
+      },
+      "relations": {
+        "title": "Your artists as a galaxy",
+        "body": "An interactive map that links your artists by genre, collaborations, band membership and similarity."
+      },
+      "share": {
+        "title": "Share cards and embeds",
+        "body": "Every page and card has its own preview image, and cards can be embedded on another site."
+      },
+      "themes": {
+        "title": "Your colours, your layout",
+        "body": "Build a theme from one colour with contrast checks, rearrange the overview, add your own notes and pictures."
+      },
+      "languages": {
+        "title": "In your visitors' language",
+        "body": "The interface follows each visitor's browser language. English and French today, and a new language is one file."
+      }
+    }
+  },
+  "Owner": {
+    "eyebrow": "One instance, one person",
+    "title": "Open to everyone. Only you can change it.",
+    "items": {
+      "public": {
+        "title": "Visitors just browse",
+        "body": "No account, no sign-in: they see your profile, your stats and the catalog pages, read-only."
+      },
+      "owner": {
+        "title": "You hold the keys",
+        "body": "Sign in with your password to love tracks, delete or fix listens, and customize the whole site."
+      },
+      "token": {
+        "title": "Your token stays on the server",
+        "body": "Your ListenBrainz token is only used server-side, for your own actions. It never reaches a browser."
+      }
+    }
+  },
+  "Data": {
+    "eyebrow": "Your data",
+    "title": "One file, on your disk.",
+    "lead": "Your history, settings and caches live in a single SQLite file on your server's volume. Nothing to install next to it.",
+    "items": {
+      "backup": "Daily backup, the last seven kept",
+      "export": "Export your history as CSV or JSON, in ListenBrainz's format",
+      "tracking": "No analytics, no trackers, no ads",
+      "images": "Covers and photos cached on your server, served as light AVIF files"
+    }
+  },
+  "Install": {
+    "eyebrow": "Install",
+    "title": "Running in five minutes.",
+    "lead": "You need a server with Docker, a domain name with HTTPS in front (Dokploy, Caddy, Traefik, nginx…) and a free ListenBrainz account.",
+    "steps": {
+      "compose": {
+        "title": "Copy the Compose file",
+        "body": "Save it as docker-compose.yml on your server."
+      },
+      "run": {
+        "title": "Start the container",
+        "body": "Run docker compose up -d, then point your reverse proxy at port 3000."
+      },
+      "wizard": {
+        "title": "Open your site",
+        "body": "A short wizard asks for your ListenBrainz token and a password. Your history then starts downloading."
+      }
+    },
+    "copy": "Copy",
+    "copied": "Copied",
+    "guide": "Read the self-hosting guide"
+  },
+  "Faq": {
+    "eyebrow": "FAQ",
+    "title": "Questions",
+    "items": {
+      "listenbrainz": {
+        "q": "Do I need ListenBrainz?",
+        "a": "Yes. ListenBrainz is a free, open service run by the non-profit MetaBrainz Foundation. You can import your Last.fm history, connect Spotify, or send listens from many players and scrobblers."
+      },
+      "multi": {
+        "q": "Can several people share one instance?",
+        "a": "No. One instance shows one person's listening. Each person runs their own, and several containers can share one server."
+      },
+      "free": {
+        "q": "Is it free?",
+        "a": "Yes, and it's free software under the AGPL-3.0 license. You can use, modify and share it. If you run a modified version for other people, you publish your source code too."
+      },
+      "sources": {
+        "q": "Where does the data come from?",
+        "a": "Your listens from ListenBrainz, everything about artists, albums and tracks from MusicBrainz and the Cover Art Archive. Photos, banners and missing covers come from Wikidata, TheAudioDB, fanart.tv, iTunes and Deezer."
+      },
+      "origin": {
+        "q": "Who makes it?",
+        "a": "Alexis De Chiara, a front-end developer and designer. Monochord started as a fork of Achordion by Jason Herskowitz, trimmed down into a personal dashboard you run yourself."
+      }
+    }
+  },
+  "Cta": {
+    "title": "Give your listening a home.",
+    "demo": "See a live instance",
+    "github": "View on GitHub"
+  },
+  "Footer": {
+    "madeBy": "Made by <author>Alexis De Chiara</author>",
+    "fork": "Forked from <achordion>Achordion</achordion>",
+    "data": "Data from <lb>ListenBrainz</lb> and <mb>MusicBrainz</mb>, run by the <meta>MetaBrainz Foundation</meta>",
+    "license": "AGPL-3.0 license",
+    "source": "Source code"
+  }
+}
