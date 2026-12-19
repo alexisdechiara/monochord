@@ -82,6 +82,10 @@ Environment variables are optional and always win over what the wizard saved; [`
 
 Monochord runs as a single Docker container behind a reverse proxy (Dokploy, Traefik, Caddy, nginx…), with a volume mounted at `DATA_DIR`. See [`docs/self-hosting.md`](./docs/self-hosting.md).
 
+## Showcase site
+
+The public page presenting the project lives in [`site/`](./site) (Next.js static export, English and French), with its own README.
+
 ## Adding a language
 
 1. Add the language code to `LOCALES` in `lib/i18n/config.ts`.
