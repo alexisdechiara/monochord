@@ -26,5 +26,8 @@ volumes:
 
 /** Public URL of this site, for canonical links and preview images. */
 export function siteUrl(): string {
-  return (process.env.SITE_URL ?? "http://localhost:3100").replace(/\/$/, "");
+  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, "");
+  // Set by Vercel at build time: the production domain, without scheme.
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  return "http://localhost:3100";
 }

@@ -16,5 +16,5 @@ Dockerfile
 .dockerignore
 
 .data
-# The showcase site has its own image (site/Dockerfile).
+# The showcase site is deployed separately (Vercel).
 site
