@@ -16,4 +16,4 @@ npm run build   # static files in site/out
 
 ## Deploy
 
-Hosted on Vercel (project `monochord`, root directory `site`, https://monochord.vercel.app): every push to `main` that touches `site/` redeploys it. The canonical URL comes from Vercel's `VERCEL_PROJECT_PRODUCTION_URL`; set `SITE_URL` to override it. Any other static host can serve `out/`.
+Hosted on Vercel (project `monochord`, root directory `site`, https://monochord-music.vercel.app): every push to `main` that touches `site/` redeploys it. The canonical URL is `SITE_URL` (set on the Vercel project), else Vercel's `VERCEL_PROJECT_PRODUCTION_URL`. Any other static host can serve `out/`.
