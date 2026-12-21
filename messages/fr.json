@@ -1464,5 +1464,13 @@
     "layoutTitle": "Disposition de la vue d’ensemble",
     "layoutIntro": "Range les blocs dans l’ordre qui te parle, règle leur largeur ou masque-les. Pense à enregistrer avant de terminer.",
     "later": "Tout se retrouve dans Personnaliser (Apparence et Disposition)."
+  },
+  "DataViz": {
+    "delta": {
+      "up": "En hausse de {value} sur la période précédente",
+      "down": "En baisse de {value} sur la période précédente",
+      "flat": "Stable par rapport à la période précédente"
+    },
+    "meter": "{value} sur {max}"
   }
 }

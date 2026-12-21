@@ -1464,5 +1464,13 @@
     "layoutTitle": "Overview layout",
     "layoutIntro": "Put the blocks in the order that suits you, set their width or hide them. Remember to save before finishing.",
     "later": "Everything is in Customize (Appearance and Layout)."
+  },
+  "DataViz": {
+    "delta": {
+      "up": "Up {value} on the previous period",
+      "down": "Down {value} on the previous period",
+      "flat": "About the same as the previous period"
+    },
+    "meter": "{value} of {max}"
   }
 }
