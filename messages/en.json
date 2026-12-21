@@ -634,7 +634,6 @@
     "genresTitle": "Your genres",
     "genresSubtitle": "Share of listens · this year",
     "genresOther": "other",
-    "genresSummary": "Share of listens by genre this year: {values}.",
     "topArtistsTitle": "Top artists",
     "topAlbumsTitle": "Top albums",
     "last12Months": "Last 12 months",
