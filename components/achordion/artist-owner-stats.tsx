@@ -139,7 +139,7 @@ export async function ArtistOwnerStats({
               })}
             </p>
           )}
-          {why && <p className="text-muted-foreground mt-1 text-[11px]">{t("aiNote")}</p>}
+          {why && <p className="text-muted-foreground mt-1 text-xs">{t("aiNote")}</p>}
         </div>
       )}
 

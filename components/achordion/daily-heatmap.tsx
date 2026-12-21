@@ -61,7 +61,7 @@ export function DailyHeatmap({ data }: { data: DailyActivity }) {
       </div>
       <div className="overflow-x-auto">
         <div
-          className="grid gap-1 text-[10px]"
+          className="grid gap-1 text-xs"
           style={{
             gridTemplateColumns: "auto repeat(24, minmax(12px, 1fr))",
           }}

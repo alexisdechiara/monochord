@@ -76,8 +76,8 @@ export function MonthlyListensChart({ months, summary }: { months: MonthCount[];
         <ChartContainer config={config} className="aspect-auto h-48 w-full" aria-hidden>
           <ComposedChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
-            <XAxis dataKey="short" tickLine={false} axisLine={false} interval="preserveStartEnd" fontSize={11} />
-            <YAxis tickLine={false} axisLine={false} width={40} fontSize={11} allowDecimals={false} />
+            <XAxis dataKey="short" tickLine={false} axisLine={false} interval="preserveStartEnd" fontSize={12} />
+            <YAxis tickLine={false} axisLine={false} width={40} fontSize={12} allowDecimals={false} />
             <ChartTooltip
               cursor={{ fill: "var(--muted)" }}
               content={

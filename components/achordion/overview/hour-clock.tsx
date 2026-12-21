@@ -5,6 +5,8 @@ const SIZE = 200;
 const C = SIZE / 2;
 const R0 = 28;
 const R1 = 92;
+/** Room around the dial for the hour labels, which sit outside the wedges. */
+const LABEL_ROOM = 14;
 
 function wedge(hour: number, r: number): string {
   // Midnight at the top, clockwise; a small gap between wedges.
@@ -34,7 +36,7 @@ export function HourClock({ hours, summary: summaryText }: { hours: number[]; su
 
   return (
     <figure className="flex min-w-0 flex-1 flex-col items-center gap-2">
-      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="h-auto w-full max-w-[220px]" aria-hidden>
+      <svg viewBox={`${-LABEL_ROOM} ${-LABEL_ROOM} ${SIZE + LABEL_ROOM * 2} ${SIZE + LABEL_ROOM * 2}`} className="h-auto w-full max-w-[220px]" aria-hidden>
         <circle cx={C} cy={C} r={R1} className="fill-none stroke-border" strokeDasharray="2 4" />
         {hours.map((n, h) => (
           <path
@@ -45,7 +47,7 @@ export function HourClock({ hours, summary: summaryText }: { hours: number[]; su
         ))}
         {[0, 6, 12, 18].map((h) => {
           const a = ((h / 24) * 360 - 90) * (Math.PI / 180);
-          const r = R0 - 10;
+          const r = R1 + 12;
           return (
             <text
               key={h}
@@ -53,7 +55,7 @@ export function HourClock({ hours, summary: summaryText }: { hours: number[]; su
               y={C + r * Math.sin(a)}
               textAnchor="middle"
               dominantBaseline="central"
-              className="fill-muted-foreground text-[9px]"
+              className="fill-muted-foreground text-[13px]"
             >
               {h}
             </text>

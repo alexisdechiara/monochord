@@ -49,13 +49,15 @@ export function YearCalendar({ days, summary }: { days: CalendarDay[]; summary: 
   const cellLabel = (d: CalendarDay) => t("calendarHover", { date: dateLabel(d.date), count: d.count });
 
   // A month label sits over the week holding that month's first day.
-  const monthLabels: Array<{ week: number; label: string }> = [];
+  const monthLabels: Array<{ week: number; label: string; narrow: string }> = [];
   for (let w = 0; w < weeks; w++) {
     const first = days[w * 7];
     if (first && Number(first.date.slice(8, 10)) <= 7) {
       monthLabels.push({
         week: w,
         label: format.dateTime(new Date(`${first.date}T12:00:00Z`), { month: "short", timeZone: "UTC" }),
+        // Phones have about 2 px per week: a letter fits, "janv." doesn't.
+        narrow: format.dateTime(new Date(`${first.date}T12:00:00Z`), { month: "narrow", timeZone: "UTC" }),
       });
     }
   }
@@ -86,7 +88,7 @@ export function YearCalendar({ days, summary }: { days: CalendarDay[]; summary: 
     "--weeks-all": `repeat(${weeks}, minmax(0, 1fr))`,
     "--weeks-phone": `repeat(${weeks - firstPhoneWeek}, minmax(0, 1fr))`,
   } as CSSProperties;
-  const labelRow = (from: number, className: string) => (
+  const labelRow = (from: number, className: string, narrow = false) => (
     <div
       className={cn("text-muted-foreground grid gap-x-[2px] text-xs leading-4 sm:gap-x-[3px]", className)}
       style={{ gridTemplateColumns: `repeat(${weeks - from}, minmax(0, 1fr))` }}
@@ -96,7 +98,7 @@ export function YearCalendar({ days, summary }: { days: CalendarDay[]; summary: 
         .filter((m) => m.week >= from)
         .map((m) => (
           <span key={m.week} style={{ gridColumnStart: m.week - from + 1 }} className="whitespace-nowrap">
-            {m.label}
+            {narrow ? m.narrow : m.label}
           </span>
         ))}
     </div>
@@ -109,10 +111,10 @@ export function YearCalendar({ days, summary }: { days: CalendarDay[]; summary: 
           <span />
           <div>
             {labelRow(0, "max-sm:hidden")}
-            {labelRow(firstPhoneWeek, "sm:hidden")}
+            {labelRow(firstPhoneWeek, "sm:hidden", true)}
           </div>
           <div
-            className="text-muted-foreground grid grid-rows-7 gap-[2px] text-[10px] leading-none sm:gap-[3px]"
+            className="text-muted-foreground grid grid-rows-7 gap-[2px] text-xs leading-none sm:gap-[3px]"
             aria-hidden
           >
             {dayLetters.map((l, i) => (

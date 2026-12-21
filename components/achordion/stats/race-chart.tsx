@@ -33,8 +33,8 @@ export function RaceChart({
     <ChartContainer config={config} className="aspect-auto h-64 w-full" aria-hidden>
       <LineChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid vertical={false} strokeDasharray="3 3" />
-        <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" fontSize={11} />
-        <YAxis tickLine={false} axisLine={false} width={40} fontSize={11} allowDecimals={false} />
+        <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" fontSize={12} />
+        <YAxis tickLine={false} axisLine={false} width={40} fontSize={12} allowDecimals={false} />
         <ChartTooltip content={<ChartTooltipContent />} />
         <ChartLegend content={<ChartLegendContent />} />
         {series.map((_, i) => (
