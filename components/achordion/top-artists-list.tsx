@@ -31,7 +31,7 @@ export function TopArtistsList({ artists, bare = false }: { artists: ArtistEntry
         return (
           <li
             key={`${a.artist_mbid ?? a.artist_name}-${i}`}
-            className="relative flex items-center gap-3 py-3"
+            className="relative flex h-16 items-center gap-3"
           >
             <span className="text-muted-foreground w-5 shrink-0 text-xs tabular-nums">
               {i + 1}
@@ -39,7 +39,7 @@ export function TopArtistsList({ artists, bare = false }: { artists: ArtistEntry
             <CachedArtistAvatar
               mbid={a.artist_mbid ?? null}
               name={a.artist_name}
-              className="size-9 shrink-0"
+              className="size-10 shrink-0"
               fallbackClassName="text-xs"
               width={128}
               color={colors[i]}
@@ -57,13 +57,10 @@ export function TopArtistsList({ artists, bare = false }: { artists: ArtistEntry
                 </Link>
               </p>
               <div className="bg-muted mt-1.5 h-1 w-full overflow-hidden rounded-full">
+                {/* Bars in the theme's primary: the avatar already carries the artist's colour. */}
                 <div
-                  className="animate-grow-x h-full"
-                  style={{
-                    width: `${pct}%`,
-                    backgroundColor: colors[i].bg,
-                    ["--grow-i" as string]: i,
-                  }}
+                  className="animate-grow-x bg-primary h-full"
+                  style={{ width: `${pct}%`, ["--grow-i" as string]: i }}
                 />
               </div>
             </div>

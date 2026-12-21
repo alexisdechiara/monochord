@@ -12,6 +12,29 @@ import { StatState } from "@/components/achordion/stat-state";
 import { CardNotice } from "@/components/achordion/overview/overview-card";
 import { RaceChart } from "../lazy-charts";
 
+/** "En tête : X, avec N écoutes d'avance", shown on the right of the race card's title. */
+export async function RaceLeader({ race }: { race: HistoryRace }) {
+  const t = await getTranslations("Stats.race");
+  const leader = race.leader;
+  if (!leader || race.buckets.length < 2) return null;
+  return (
+    <p className="max-w-xs text-sm sm:text-right">
+      {t.rich("leader", {
+        gap: leader.gap,
+        artist: () => (
+          <Link
+            href={artistHref({ mbid: leader.mbid, name: leader.name })}
+            prefetch={false}
+            className="font-semibold hover:underline"
+          >
+            {leader.name}
+          </Link>
+        ),
+      })}
+    </p>
+  );
+}
+
 export async function RaceSection({ race, units }: { race: HistoryRace; units: string[] }) {
   const t = await getTranslations("Stats.race");
   if (!race.leader || race.buckets.length < 2) return <CardNotice>{t("tooShort")}</CardNotice>;
@@ -22,27 +45,13 @@ export async function RaceSection({ race, units }: { race: HistoryRace; units: s
     values: s.values,
   }));
   return (
-    <figure className="min-w-0 space-y-3">
-      <figcaption className="text-sm">
-        {t.rich("leader", {
-          gap: race.leader.gap,
-          artist: () => (
-            <Link
-              href={artistHref({ mbid: race.leader!.mbid, name: race.leader!.name })}
-              prefetch={false}
-              className="font-semibold hover:underline"
-            >
-              {race.leader!.name}
-            </Link>
-          ),
-        })}
-      </figcaption>
+    <figure className="min-w-0">
       <RaceChart units={units} series={series} />
-      <p className="sr-only">
+      <figcaption className="sr-only">
         {race.series
           .map((s) => t("seriesSummary", { artist: s.name, count: s.values[s.values.length - 1] }))
           .join(" ; ")}
-      </p>
+      </figcaption>
     </figure>
   );
 }
@@ -80,17 +89,14 @@ export async function FadingList({
   artists,
   fresh,
   hasPrevious,
-  allTime,
 }: {
   artists: FadingArtist[];
   fresh: Newcomer[];
   hasPrevious: boolean;
-  allTime: boolean;
 }) {
   const [t, format] = await Promise.all([getTranslations("Stats.fading"), getFormatter()]);
   return (
     <div className="space-y-4">
-      {allTime && <p className="text-muted-foreground text-xs">{t("allTimeNote")}</p>}
       {!hasPrevious ? (
         <CardNotice>{t("noPrevious")}</CardNotice>
       ) : artists.length === 0 ? (

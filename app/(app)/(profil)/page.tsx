@@ -11,13 +11,13 @@ import { nowSeconds } from "@/lib/listen-aggregate";
 import { listeningRecords } from "@/lib/listening-records";
 import { displayTimeZone } from "@/lib/display-timezone";
 import { ownerUsername } from "@/lib/owner-name";
-import { statFromError, statOk } from "@/lib/stat-result";
+import { hasStats, statFromError, statOk } from "@/lib/stat-result";
 import { LiveScrobbleList } from "@/components/achordion/live-scrobble-list";
 import { PageShell } from "@/components/achordion/page-shell";
 import { StatState } from "@/components/achordion/stat-state";
 import { HistoryStatusNote } from "@/components/achordion/history-status";
 import { TopArtistsList } from "@/components/achordion/top-artists-list";
-import { CardNotice, OverviewCard } from "@/components/achordion/overview/overview-card";
+import { OverviewCard } from "@/components/achordion/overview/overview-card";
 import { KpiRow } from "@/components/achordion/overview/kpi-row";
 import { YearCalendar } from "@/components/achordion/overview/year-calendar";
 import { MonthlyListensChart } from "@/components/achordion/lazy-charts";
@@ -40,7 +40,7 @@ import { profileMetadata } from "@/lib/profile-metadata";
 import { CardShareButton } from "@/components/achordion/share-button";
 
 const RECENT_COUNT = 8;
-const LOVES_COUNT = 8;
+const LOVES_COUNT = 6;
 
 function ListSkeleton({ rows = RECENT_COUNT }: { rows?: number }) {
   return (
@@ -70,22 +70,31 @@ function SeeAll({ href, children }: { href: string; children: React.ReactNode })
   );
 }
 
-async function RecentListens({ name }: { name: string }) {
+async function RecentListensCard({ name }: { name: string }) {
   const t = await getTranslations("Overview");
   // Ask for more than shown: duplicate submissions are filtered out.
   const result = await getRecentListens(name, { count: 20 }).then(
     (listens) => statOk(listens.slice(0, RECENT_COUNT), null, () => false),
     (err: unknown) => statFromError<Listen[]>(err),
   );
+  // No listen at all: no card (an empty card says nothing).
+  if (!hasStats(result) || (result.status === "ok" && result.data.length === 0)) return null;
   return (
-    <StatState result={result} showFreshness={false}>
-      {(listens) => (
-        <>
-          <LiveScrobbleList username={name} initialListens={listens} limit={RECENT_COUNT} bare />
-          {listens.length > 0 && <SeeAll href="/listens">{t("recentAll")}</SeeAll>}
-        </>
-      )}
-    </StatState>
+    <OverviewCard
+      id="recent"
+      title={t("recentTitle")}
+      subtitle={t("recentSubtitle")}
+      share={<CardShareButton card="recent" name={t("recentTitle")} />}
+    >
+      <StatState result={result} showFreshness={false}>
+        {(listens) => (
+          <>
+            <LiveScrobbleList username={name} initialListens={listens} limit={RECENT_COUNT} bare />
+            <SeeAll href="/listens">{t("recentAll")}</SeeAll>
+          </>
+        )}
+      </StatState>
+    </OverviewCard>
   );
 }
 
@@ -96,6 +105,7 @@ async function LatestLovesCard({ name }: { name: string }) {
     (err: unknown) => statFromError<Awaited<ReturnType<typeof loadLoves>>>(err),
   );
   const total = result.status === "ok" ? result.data.total : null;
+  if (!hasStats(result) || total === 0) return null;
   return (
     <OverviewCard
       id="loves"
@@ -117,6 +127,7 @@ async function LatestLovesCard({ name }: { name: string }) {
 async function GenresCard({ name }: { name: string }) {
   const t = await getTranslations("Overview");
   const result = await getGenreActivityStat(name, "this_year");
+  if (!hasStats(result)) return null;
   return (
     <OverviewCard id="genres" title={t("genresTitle")} subtitle={t("genresSubtitle")}>
       <StatState result={result}>{(entries) => <GenreBar entries={entries} />}</StatState>
@@ -144,7 +155,6 @@ async function HistoryCards() {
   const local = localize(now);
   const stats: OverviewStats = overviewStats(listens, now, tz);
   const empty = status.state === "empty" || listens.length === 0;
-  const notice = <CardNotice>{t("historyEmptyCard")}</CardNotice>;
 
   const monthLabel = (y: number, m: number) =>
     format.dateTime(new Date(Date.UTC(y, m - 1, 15)), { month: "long", year: "numeric", timeZone: "UTC" });
@@ -175,22 +185,26 @@ async function HistoryCards() {
   const records = empty ? null : listeningRecords(listens, now, tz);
   const recordMonth = records?.biggestMonth;
 
+  // Cards with nothing to show are left out (BlockGrid skips null).
+  const memoryDays = empty ? [] : onThisDay(listens, now, localize);
+  const anniversaries = empty ? [] : artistAnniversaries(listens, now, localize);
+  const faded = empty ? [] : rediscoveries(listens, now);
+
   const blocks: Record<string, ReactNode> = {
     // Only once the owner set a place (Admin › Instance); the island then
     // asks /api/concerts, which hides it from visitors unless made public.
     concerts: getConcertSettings() ? <ConcertsCard /> : null,
     kpis: empty ? null : <KpiRow stats={stats} currentMonth={{ year: local.y, month: local.m }} />,
     recent: (
-      <OverviewCard
-        id="recent"
-        title={t("recentTitle")}
-        subtitle={t("recentSubtitle")}
-        share={<CardShareButton card="recent" name={t("recentTitle")} />}
+      <Suspense
+        fallback={
+          <OverviewCard id="recent" title={t("recentTitle")} subtitle={t("recentSubtitle")}>
+            <ListSkeleton />
+          </OverviewCard>
+        }
       >
-        <Suspense fallback={<ListSkeleton />}>
-          <RecentListens name={ownerUsername()} />
-        </Suspense>
-      </OverviewCard>
+        <RecentListensCard name={ownerUsername()} />
+      </Suspense>
     ),
     loves: (
       <Suspense
@@ -203,64 +217,52 @@ async function HistoryCards() {
         <LatestLovesCard name={ownerUsername()} />
       </Suspense>
     ),
-    calendar: (
+    calendar: empty ? null : (
       <OverviewCard
         id="calendar"
         title={t("calendarTitle")}
-        subtitle={
-          empty
-            ? undefined
-            : [t("calendarSubtitle", { streak: cal.longestStreak, active: cal.activeDays }), biggest]
-                .filter(Boolean)
-                .join(" · ")
-        }
+        subtitle={[t("calendarSubtitle", { streak: cal.longestStreak, active: cal.activeDays }), biggest]
+          .filter(Boolean)
+          .join(" · ")}
       >
-        {empty ? (
-          notice
-        ) : (
-          <YearCalendar
-            days={cal.days}
-            summary={t("calendarSummary", { active: cal.activeDays, streak: cal.longestStreak })}
-          />
-        )}
+        <YearCalendar
+          days={cal.days}
+          summary={t("calendarSummary", { active: cal.activeDays, streak: cal.longestStreak })}
+        />
       </OverviewCard>
     ),
-    records: (
+    records: records ? (
       <OverviewCard
         id="records"
         title={t("records.title")}
-        subtitle={
-          records
-            ? [
-                t("records.activeDays", { count: records.activeDays }),
-                recordMonth
-                  ? t("records.biggestMonth", { month: monthLabel(recordMonth.year, recordMonth.month), count: recordMonth.count })
-                  : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")
-            : undefined
-        }
+        subtitle={[
+          t("records.activeDays", { count: records.activeDays }),
+          recordMonth
+            ? t("records.biggestMonth", { month: monthLabel(recordMonth.year, recordMonth.month), count: recordMonth.count })
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       >
-        {records ? <RecordsGrid records={records} /> : notice}
+        <RecordsGrid records={records} />
       </OverviewCard>
-    ),
-    months: (
+    ) : null,
+    months: empty ? null : (
       <OverviewCard
         id="months"
         title={t("monthsTitle")}
-        share={empty ? undefined : <CardShareButton card="months" name={t("monthsTitle")} />}
+        share={<CardShareButton card="months" name={t("monthsTitle")} />}
         subtitle={t("monthsSubtitle", {
           from: monthLabel(first.year, first.month),
           to: monthLabel(last.year, last.month),
         })}
       >
-        {empty ? notice : <MonthlyListensChart months={stats.months} summary={monthsSummary} />}
+        <MonthlyListensChart months={stats.months} summary={monthsSummary} />
       </OverviewCard>
     ),
-    hours: (
+    hours: empty ? null : (
       <OverviewCard id="hours" title={t("hoursTitle")} subtitle={t("hoursSubtitle")}>
-        {empty ? notice : <HourClock hours={stats.hours} />}
+        <HourClock hours={stats.hours} />
       </OverviewCard>
     ),
     genres: (
@@ -296,41 +298,35 @@ async function HistoryCards() {
         <WorldMapCard name={ownerUsername()} />
       </Suspense>
     ),
-    "top-artists": (
+    "top-artists": stats.topArtists.length === 0 ? null : (
       <OverviewCard
         id="top-artists"
         title={t("topArtistsTitle")}
         subtitle={t("last12Months")}
-        share={empty ? undefined : <CardShareButton card="top-artists" name={t("topArtistsTitle")} />}
+        share={<CardShareButton card="top-artists" name={t("topArtistsTitle")} />}
       >
-        {empty ? notice : <TopArtistsList artists={stats.topArtists} bare />}
+        <TopArtistsList artists={stats.topArtists} bare />
       </OverviewCard>
     ),
-    memories: (
-      <OverviewCard id="memories" title={t("memories.title")} subtitle={t("memories.subtitle")}>
-        {empty ? (
-          notice
-        ) : (
-          <MemoriesBody
-            days={onThisDay(listens, now, localize)}
-            anniversaries={artistAnniversaries(listens, now, localize)}
-          />
-        )}
-      </OverviewCard>
-    ),
-    rediscover: (
+    memories:
+      memoryDays.length === 0 && anniversaries.length === 0 ? null : (
+        <OverviewCard id="memories" title={t("memories.title")} subtitle={t("memories.subtitle")}>
+          <MemoriesBody days={memoryDays} anniversaries={anniversaries} />
+        </OverviewCard>
+      ),
+    rediscover: faded.length === 0 ? null : (
       <OverviewCard id="rediscover" title={t("rediscover.title")} subtitle={t("rediscover.subtitle")}>
-        {empty ? notice : <RediscoverBody artists={rediscoveries(listens, now)} />}
+        <RediscoverBody artists={faded} />
       </OverviewCard>
     ),
-    "top-albums": (
+    "top-albums": stats.topAlbums.length === 0 ? null : (
       <OverviewCard
         id="top-albums"
         title={t("topAlbumsTitle")}
         subtitle={t("last12Months")}
-        share={empty ? undefined : <CardShareButton card="top-albums" name={t("topAlbumsTitle")} />}
+        share={<CardShareButton card="top-albums" name={t("topAlbumsTitle")} />}
       >
-        {empty ? notice : <TopAlbumsBars albums={stats.topAlbums} />}
+        <TopAlbumsBars albums={stats.topAlbums} />
       </OverviewCard>
     ),
   };

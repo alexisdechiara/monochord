@@ -7,19 +7,22 @@
   "Header": {
     "home": "Monochord, home",
     "listenbrainz": "ListenBrainz",
+    "showcase": "About Monochord",
     "externalLink": "{label} (opens in a new tab)",
     "signIn": "Sign in",
-    "signedInAs": "Signed in · {name}",
     "signOut": "Sign out",
     "toggleTheme": "Toggle theme",
-    "elsewhere": "This profile elsewhere",
+    "elsewhere": "Links",
     "admin": "Customize"
   },
   "Footer": {
     "builtOn": "Built on <lb>ListenBrainz</lb> and <mb>MusicBrainz</mb>.",
-    "fork": "Fork of <link>Achordion</link> · <profile>see this profile on Achordion</profile>",
     "source": "Source code",
-    "madeBy": "Made with <heart></heart> by <link>Alexis De Chiara</link>",
+    "madeBy": "Made with <heart></heart> by <link>Alexis De Chiara</link>.",
+    "navLabel": "Links",
+    "site": "Monochord website",
+    "achordion": "Achordion",
+    "achordionProfile": "This profile on Achordion",
     "love": "love"
   },
   "Tabs": {
@@ -38,12 +41,9 @@
     "relations": "Relations"
   },
   "Profile": {
-    "eyebrow": "ListenBrainz profile",
     "listenBrainzDown": "ListenBrainz isn't responding",
     "currentlySpinning": "Currently spinning <artists></artists>.",
-    "eyebrowSince": "ListenBrainz profile · listening since {date}",
-    "discovery": "Discovery of the month · <artist></artist>",
-    "discoveryWhy": "First heard this month, {count, plural, one {# listen} other {# listens}} since."
+    "eyebrowSince": "Listening since {date}"
   },
   "Listens": {
     "title": "Listens",
@@ -146,7 +146,6 @@
     "heatmapCell": "{day} {hour}:00 · {count, plural, one {# listen} other {# listens}}",
     "heatmapLegend": "{count, plural, one {listen} other {listens}} · darker = more",
     "genres": "Your genres",
-    "sectionsLabel": "Page sections",
     "sections": {
       "activity": "Activity",
       "tops": "Tops",
@@ -169,7 +168,6 @@
     "fading": {
       "title": "Drifting away",
       "subtitle": "Artists you play much less than in the period before",
-      "allTimeNote": "“All time” has no period before it: the last 12 months are compared with the 12 before.",
       "none": "No artist drifting away: you stay loyal.",
       "change": "{before} → {after}",
       "noPrevious": "Not enough history over the period before to compare. Pick a more recent period.",
@@ -622,7 +620,6 @@
     "topArtistsTitle": "Top artists",
     "topAlbumsTitle": "Top albums",
     "last12Months": "Last 12 months",
-    "historyEmptyCard": "The listening history is still being fetched: this card will fill in once the first listens are saved.",
     "listensCount": "{count, plural, one {# listen} other {# listens}}",
     "listensLabel": "Listens",
     "recentAll": "Full history",

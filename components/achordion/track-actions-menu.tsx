@@ -18,7 +18,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { ConfirmDialog } from "./track-actions/confirm-dialog";
-import { useLoveToggle } from "./love-button";
+import { LoveButton, useLoveToggle } from "./love-button";
 import { deleteWithUndo } from "./deferred-delete";
 
 export type TrackRef = {
@@ -37,6 +37,9 @@ export type TrackRef = {
  * and, for a real listen owned by the viewer, edit and delete (with an
  * 8 s undo window, see `deleteWithUndo`).
  *
+ * With love / unlove as the only action, shows the heart itself instead
+ * of a one-item menu (or nothing when the row already has its heart).
+ *
  * Returns `null` for signed-out viewers. The server actions re-check
  * who is calling; hiding the menu is only the visual half.
  */
@@ -46,6 +49,7 @@ export function TrackActionsMenu({
   onHide,
   onRestore,
   onEdit,
+  loveShown = false,
 }: {
   track: TrackRef;
   viewer: { mbUsername: string } | null;
@@ -55,6 +59,8 @@ export function TrackActionsMenu({
   onRestore?: () => void;
   /** Open the edit form for this listen. Omitted where editing isn't offered. */
   onEdit?: () => void;
+  /** The row already shows a one-click heart next to this menu. */
+  loveShown?: boolean;
 }) {
   const t = useTranslations("Actions");
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -66,6 +72,9 @@ export function TrackActionsMenu({
     !!track.recordingMsid &&
     !!track.ownerUsername &&
     track.ownerUsername.toLowerCase() === viewer.mbUsername.toLowerCase();
+  if (!canDelete) {
+    return loveShown ? null : <LoveButton recordingMbid={track.recordingMbid} trackName={track.trackName} />;
+  }
   return (
     <>
       <DropdownMenu>
