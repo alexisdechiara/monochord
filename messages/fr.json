@@ -44,7 +44,6 @@
     "relations": "Relations"
   },
   "Profile": {
-    "listenBrainzDown": "ListenBrainz ne répond pas",
     "currentlySpinning": "Tourne en boucle en ce moment : <artists></artists>.",
     "eyebrowSince": "Écoute depuis {date}"
   },
@@ -721,7 +720,6 @@
     "lovesTitle": "Derniers coups de cœur",
     "lovesSubtitle": "{count, plural, =0 {Aucun titre aimé} one {# titre aimé} other {# titres aimés}}",
     "lovesAll": "Voir les {count, number}",
-    "lovesEmpty": "Aucun titre aimé pour l’instant.",
     "calendarTitle": "Ton année jour par jour",
     "calendarSubtitle": "Sur 12 mois : plus longue série de {streak, plural, one {# jour} other {# jours}} · {active, plural, one {# jour} other {# jours}} avec écoute",
     "calendarBiggest": "plus grosse journée le {date} ({count, number})",
