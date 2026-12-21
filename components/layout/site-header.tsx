@@ -93,6 +93,15 @@ export function SiteHeader({ owner }: { owner: string }) {
                 {t("showcase")}
                 <ArrowUpRight aria-hidden className="ml-auto" />
               </DropdownMenuItem>
+              {showAuthed ? (
+                <DropdownMenuItem
+                  className="pointer-coarse:min-h-11 sm:hidden"
+                  onClick={() => void signOut({ redirectTo: "/" })}
+                >
+                  {t("signOut")}
+                  <LogOut aria-hidden className="ml-auto" />
+                </DropdownMenuItem>
+              ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
           <ThemeToggle />
@@ -113,11 +122,11 @@ export function SiteHeader({ owner }: { owner: string }) {
                 variant="ghost"
                 size="sm"
                 onClick={() => void signOut({ redirectTo: "/" })}
-                aria-label={t("signOut")}
-                className="pointer-coarse:min-h-11"
+                // Below sm it moves into the menu: five 44px buttons
+                // don't fit next to the wordmark on a phone.
+                className="hidden sm:inline-flex pointer-coarse:min-h-11"
               >
-                <LogOut aria-hidden className="size-4 sm:hidden" />
-                <span className="hidden sm:inline">{t("signOut")}</span>
+                {t("signOut")}
               </Button>
             </>
           ) : (

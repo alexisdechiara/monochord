@@ -7,6 +7,7 @@
  * listens with no MBID at all fall back to an exact (case-insensitive)
  * name match, so unmapped scrobbles still count.
  */
+import { artistKey, foldName } from "./listen-identity.ts";
 import type { StoredListen } from "./listen-history-core.ts";
 import { makeLocalizer, monthIndex } from "./overview-stats.ts";
 
@@ -25,7 +26,6 @@ export interface ArtistOwnerStats {
 }
 
 const norm = (s: string) => s.trim().toLowerCase();
-const keyOf = (l: StoredListen) => l.artistMbids[0] ?? `n:${norm(l.artist)}`;
 
 export function belongsTo(l: StoredListen, artist: { mbid: string; name: string }): boolean {
   if (l.artistMbids.length > 0) return l.artistMbids.includes(artist.mbid);
@@ -44,8 +44,15 @@ export function artistOwnerStats(
 
   // Rank among the owner's artists, by primary artist like the overview's tops.
   const perArtist = new Map<string, number>();
-  for (const l of listens) perArtist.set(keyOf(l), (perArtist.get(keyOf(l)) ?? 0) + 1);
-  const rank = 1 + [...perArtist.values()].filter((c) => c > mine.length).length;
+  for (const l of listens) {
+    const key = artistKey(l);
+    perArtist.set(key, (perArtist.get(key) ?? 0) + 1);
+  }
+  // `mine` also counts guest appearances: comparing it with totals that
+  // don't would rank this artist above where the tops show them.
+  const asPrimary =
+    (perArtist.get(artist.mbid) ?? 0) + (perArtist.get(`n:${foldName(artist.name)}`) ?? 0) || mine.length;
+  const rank = 1 + [...perArtist.values()].filter((c) => c > asPrimary).length;
 
   const local = makeLocalizer(timeZone);
   const n = local(now);
