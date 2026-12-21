@@ -71,6 +71,7 @@ Environment variables are optional and always win over what the wizard saved; [`
 | `DEFAULT_LOCALE` | Fallback interface language (`en` or `fr`) |
 | `DISPLAY_TIMEZONE` | Time zone for dates and listening hours (default `Europe/Paris`) |
 | `DATA_DIR` | Directory for the settings, the SQLite database (`monochord.db`) and its daily backups (mount a volume here) |
+| `LISTENBRAINZ_API_URL` / `LISTENBRAINZ_LABS_API_URL` | Where the ListenBrainz API is called (default: the official servers). For tests against a local stand-in; links in the pages still go to listenbrainz.org |
 | `HISTORY_SYNC_INTERVAL_MINUTES` | Minutes between background refreshes of the cached listening history (default 10, `0` disables the timer) |
 | `IMAGE_CACHE_MB` | Disk budget for the AVIF / WebP copies of covers and artist photos in `DATA_DIR/images` (default 1000); least recently viewed go first |
 | `FANART_API_KEY` | fanart.tv key, artist photo and album cover fallback (Wikidata, then fanart.tv, then Deezer for photos; Cover Art Archive, then fanart.tv, iTunes, Deezer for covers) |
