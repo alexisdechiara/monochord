@@ -11,9 +11,11 @@ import { artistChartColor } from "@/lib/appearance";
 import { getAppearance } from "@/lib/appearance-server";
 import { ownArtistColor } from "@/lib/artist-color";
 import { artistHref, recordingHref } from "@/lib/entity-links";
+import { isOnArtistMap } from "@/lib/artist-graph";
+import { getGlobalLayout } from "@/lib/page-layout-server";
 import { discoveryWhy } from "@/lib/ai/usages/discovery-why";
 import { discoveryReason, type RelatedArtist } from "@/lib/discovery-reason";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Waypoints } from "lucide-react";
 import { HistoryStatusNote } from "./history-status";
 import { RelativeTime } from "./relative-time";
 import { nameParams } from "@/lib/i18n/elision";
@@ -60,10 +62,12 @@ export async function ArtistOwnerStats({
     );
   }
 
-  const [world, worldTop, why] = await Promise.all([
+  const [world, worldTop, why, onMap] = await Promise.all([
     withLookupDeadline(getArtistListeners(mbid), 4000).catch(() => null),
     withLookupDeadline(getTopRecordingsForArtist(mbid), 4000).catch(() => []),
     discoveryWhy(mbid).catch(() => null),
+    // No link to a page the owner took out of the menu.
+    getGlobalLayout().hiddenTabs.includes("relations") ? false : isOnArtistMap(mbid),
   ]);
   // A recent discovery: the AI sentence when the usage wrote one, else the
   // related artists (MusicBrainz) the owner already knew, worked out here.
@@ -95,10 +99,24 @@ export async function ArtistOwnerStats({
 
   return (
     <section aria-labelledby="mine-title" className="border-border/60 mb-2 rounded-xl border p-4 sm:p-5">
-      <h2 id="mine-title" className="text-sm font-semibold tracking-wide uppercase">
-        {t("title", { artist: name })}
-      </h2>
-      <p className="text-muted-foreground mt-0.5 text-xs">{t("subtitle", nameParams("owner", owner))}</p>
+      <div className="flex flex-col items-start gap-x-4 gap-y-1 sm:flex-row sm:justify-between">
+        <div className="min-w-0">
+          <h2 id="mine-title" className="text-sm font-semibold tracking-wide uppercase">
+            {t("title", { artist: name })}
+          </h2>
+          <p className="text-muted-foreground mt-0.5 text-xs">{t("subtitle", nameParams("owner", owner))}</p>
+        </div>
+        {onMap && (
+          <Link
+            href={`/relations?artist=${mbid}`}
+            prefetch={false}
+            className="text-primary inline-flex shrink-0 items-center gap-1.5 text-xs font-medium underline-offset-4 hover:underline pointer-coarse:py-2.5 pointer-coarse:text-sm"
+          >
+            <Waypoints className="size-3.5" aria-hidden />
+            {t("onMap")}
+          </Link>
+        )}
+      </div>
 
       {(why || (reason && relatedLinks.length > 0)) && (
         <div className="bg-primary/10 mt-4 rounded-lg p-3 text-sm">

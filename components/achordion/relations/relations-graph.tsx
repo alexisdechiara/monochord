@@ -1,29 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useFormatter, useTranslations } from "next-intl";
-import { Loader2, Search, X } from "lucide-react";
-import type { Graph as CosmosGraph } from "@cosmos.gl/graph";
-import { EDGE_KINDS, type ArtistGraph, type EdgeKind } from "@/lib/artist-graph-core";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { Loader2, LocateFixed, Maximize2, Minimize2, Minus, Plus, X } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { artistColor } from "@/lib/artist-color";
+import { EDGE_KINDS, type ArtistGraph, type EdgeKind } from "@/lib/artist-graph-types";
 import { artistHref } from "@/lib/entity-links";
 import {
-  EDGE_COLORS,
+  CANVAS_BACKGROUND,
+  OTHER_GALAXY_COLOR,
+  RELATION_LENSES,
   RELATION_PERIODS,
+  UNLINKED_COLOR,
+  arrange,
+  galaxyBoxes,
   galaxyColor,
-  hexToRgba,
-  initialPositions,
-  isUnlinked,
-  linkArrays,
-  linksOf,
-  neighbours,
+  galaxyRows,
+  lensAvailable,
+  lensColors,
+  onCanvas,
   periodCounts,
-  pointSizes,
-  searchNodes,
+  yearOf,
+  type LensColors,
+  type RelationLens,
   type RelationPeriod,
 } from "@/lib/relations-view";
 import { cn } from "@/lib/utils";
+import { RelationsEngine, type Emphasis, type EngineScene } from "./engine";
+import { ArtistSearch, KindToggles, Segmented } from "./relations-controls";
+import { RelationsPanel, galaxyLabel } from "./relations-panel";
 
 type Status = "empty" | "building" | "ready";
 interface Payload {
@@ -32,88 +39,547 @@ interface Payload {
   graph: ArtistGraph | null;
   periods: Record<"30d" | "1y", number[]> | null;
 }
-type ColorMode = "galaxy" | "artist";
 
-/** Names drawn over the canvas: the most listened artists of the period. */
-const LABELS = 24;
-/** Galaxy names drawn over the canvas. */
-const GALAXY_LABELS = 8;
-const BACKGROUND = "#0c0c12";
+/** Nothing to show yet: the first map can arrive any second. */
+const POLL_EMPTY_MS = 5_000;
+/** A map is shown: only follow the collection's progress. */
 const POLL_BUILDING_MS = 30_000;
+/** A gesture hint stays this long. */
+const HINT_MS = 2_200;
+/** Galaxies this small get no name on the map. */
+const MIN_CAPTIONED = 3;
+/** A canvas this much taller than wide gets the map turned on its side. */
+const PORTRAIT_RATIO = 1.15;
+const FRAME = "h-[62vh] min-h-[420px] max-h-[820px] sm:h-[70vh]";
 
-function Segmented<T extends string>({
-  value,
-  options,
-  onChange,
+const sameGraph = (a: ArtistGraph | null | undefined, b: ArtistGraph | null | undefined) =>
+  !!a && !!b && a.builtAt === b.builtAt && a.nodes.length === b.nodes.length;
+
+/** The artist a shared link points at (`?artist=<MBID>`), if they are on the map. */
+function linkedArtist(graph: ArtistGraph): { index: number | null; missing: boolean } {
+  if (typeof window === "undefined") return { index: null, missing: false };
+  const id = new URLSearchParams(window.location.search).get("artist")?.toLowerCase();
+  if (!id) return { index: null, missing: false };
+  const index = graph.nodes.findIndex((n) => n.id.toLowerCase() === id);
+  return index >= 0 ? { index, missing: false } : { index: null, missing: true };
+}
+
+/** Keeps the address in step with the chosen artist, so the view can be shared. */
+function writeArtist(id: string | null): void {
+  const url = new URL(window.location.href);
+  if (id) url.searchParams.set("artist", id);
+  else url.searchParams.delete("artist");
+  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+function MapButton({
   label,
+  onClick,
+  pressed,
+  children,
 }: {
-  value: T;
-  options: readonly { value: T; label: string }[];
-  onChange: (v: T) => void;
   label: string;
+  onClick: () => void;
+  pressed?: boolean;
+  children: React.ReactNode;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="border-border/60 bg-muted/40 inline-flex rounded-lg border p-1">
-      {options.map((o) => (
+    <Tooltip>
+      <TooltipTrigger asChild>
         <button
-          key={o.value}
           type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={cn(
-            "rounded-md px-3 py-1 text-xs font-medium transition-colors pointer-coarse:py-2",
-            value === o.value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-          )}
+          aria-label={label}
+          aria-pressed={pressed}
+          onClick={onClick}
+          className="flex size-9 items-center justify-center rounded-md bg-[#1c1c27] text-white/90 ring-1 ring-white/10 transition-colors outline-none hover:bg-[#2a2a38] focus-visible:ring-2 focus-visible:ring-white/70 pointer-coarse:size-11"
         >
-          {o.label}
+          {children}
         </button>
-      ))}
+      </TooltipTrigger>
+      <TooltipContent side="left">{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** What the colours mean, for the lenses that run along a ramp. */
+function LensLegend({ lens, palette }: { lens: RelationLens; palette: LensColors }) {
+  const t = useTranslations("Relations");
+  const first = palette.legend[0];
+  const last = palette.legend[palette.legend.length - 1];
+  if (!first || !last || (lens !== "discovery" && lens !== "generation")) return null;
+  return (
+    <div className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:ml-auto">
+      <span>{t(`legend.${lens}`)}</span>
+      <span className="text-foreground tabular-nums">{first.value}</span>
+      {/* The ramp is drawn for the dark map: keep it on a dark chip in both themes. */}
+      <span className="flex overflow-hidden rounded-sm bg-[#0c0c12] p-1" aria-hidden>
+        {palette.legend.map((step) => (
+          <span key={step.value} className="h-2.5 w-2" style={{ background: step.color }} />
+        ))}
+      </span>
+      <span className="text-foreground tabular-nums">{last.value}</span>
+      {palette.unknown && (
+        <span className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-full" style={{ background: UNLINKED_COLOR }} aria-hidden />
+          {t("legend.unknown")}
+        </span>
+      )}
     </div>
   );
 }
 
-export function RelationsGraph() {
+/**
+ * The map itself, for one build of the graph: the engine that draws it,
+ * what is chosen on it, and the controls around it.
+ */
+function RelationsMap({
+  graph,
+  periods,
+  status,
+  progress,
+  updateReady,
+  onUpdate,
+}: {
+  graph: ArtistGraph;
+  periods: Payload["periods"];
+  status: Status;
+  progress: Payload["progress"];
+  /** A newer build is waiting: the visitor decides when the map changes under them. */
+  updateReady: boolean;
+  onUpdate: () => void;
+}) {
   const t = useTranslations("Relations");
-  const format = useFormatter();
-  const [data, setData] = useState<Payload | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [webgl, setWebgl] = useState<boolean | null>(null);
+  const locale = useLocale();
+  const keysId = useId();
+
+  const [start] = useState(() => linkedArtist(graph));
+  const [selected, setSelected] = useState<number | null>(start.index);
+  const [missing, setMissing] = useState(start.missing);
   const [period, setPeriod] = useState<RelationPeriod>("all");
-  const [colorMode, setColorMode] = useState<ColorMode>("galaxy");
+  const [lens, setLens] = useState<RelationLens>("galaxy");
   const [shown, setShown] = useState<ReadonlySet<EdgeKind>>(() => new Set(EDGE_KINDS));
   const [theme, setTheme] = useState<string | null>(null);
   const [galaxy, setGalaxy] = useState<number | null>(null);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [query, setQuery] = useState("");
-  const [settled, setSettled] = useState(false);
+  const [ring, setRing] = useState<number | null>(null);
+  const [portrait, setPortrait] = useState(false);
+  const [full, setFull] = useState(false);
+  const [webgl, setWebgl] = useState<boolean | null>(null);
+  const [engine, setEngine] = useState<RelationsEngine | null>(null);
+  const [hint, setHint] = useState<"wheel" | "touch" | null>(null);
+  const [mod] = useState(() =>
+    typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl",
+  );
 
-  const box = useRef<HTMLDivElement>(null);
-  const cosmos = useRef<CosmosGraph | null>(null);
-  const labelLayer = useRef<HTMLDivElement>(null);
-  const hovered = useRef<{ i: number; at: [number, number] } | null>(null);
-  /** Labels need moving: set by the layout, zoom and drag callbacks. */
-  const dirty = useRef(true);
-  /** The visitor zoomed or picked something: stop reframing for them. */
-  const moved = useRef(false);
-  /** The first render after creation starts the layout; later ones only restyle. */
-  const fresh = useRef(false);
+  const frame = useRef<HTMLDivElement>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLCanvasElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const hintTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const graph = data?.graph ?? null;
+  // ── What the map shows ──────────────────────────────────────────────
+  const counts = useMemo(() => periodCounts(graph, periods, period), [graph, periods, period]);
+  const arrangement = useMemo(() => arrange(graph, counts, portrait), [graph, counts, portrait]);
+  const boxes = useMemo(() => galaxyBoxes(graph, arrangement), [graph, arrangement]);
+  const palette = useMemo(
+    () => lensColors(graph, lens, (n) => onCanvas(artistColor({ mbid: n.id, name: n.name }).bg)),
+    [graph, lens],
+  );
+  // Galaxy names, in the visitor's language. Joined into one string so the
+  // scene below only changes when a name does, whatever `t` is this render.
+  const labels = graph.communities.map((_, c) => galaxyLabel(t, graph, c));
+  const labelKey = labels.join("\n");
+  const captions = useMemo(() => {
+    const names = labelKey.split("\n");
+    return galaxyRows(graph, counts)
+      .filter((row) => row.size >= MIN_CAPTIONED && names[row.index])
+      .map((row) => ({
+        c: row.index,
+        text: names[row.index].toLocaleUpperCase(locale),
+        color: lens === "galaxy" ? galaxyColor(graph, row.index) : OTHER_GALAXY_COLOR,
+      }));
+  }, [graph, counts, lens, labelKey, locale]);
+  const scene = useMemo<EngineScene>(
+    () => ({ graph, counts, arrangement, colors: palette.colors, captions }),
+    [graph, counts, arrangement, palette, captions],
+  );
+  const members = useMemo(() => {
+    if (theme !== null) return graph.nodes.flatMap((n, i) => (n.themes.includes(theme) ? [i] : []));
+    if (galaxy !== null) return graph.nodes.flatMap((n, i) => (n.c === galaxy ? [i] : []));
+    return null;
+  }, [graph, theme, galaxy]);
+  const emphasis = useMemo<Emphasis>(() => ({ selected, members, ring }), [selected, members, ring]);
 
-  // ── Data ────────────────────────────────────────────────────────────
+  // ── Choosing ────────────────────────────────────────────────────────
+  /** Brings the map back in view when a list under it was used (phones). */
+  const reveal = () => {
+    const el = frame.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top >= 0 && rect.bottom <= window.innerHeight) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+  };
+
+  const choose = (index: number | null, fromList: boolean) => {
+    setSelected(index);
+    setMissing(false);
+    setRing(null);
+    writeArtist(index === null ? null : graph.nodes[index].id);
+    if (index !== null && fromList) {
+      engine?.focusNode(index);
+      reveal();
+    }
+  };
+
+  const chooseGalaxy = (c: number | null) => {
+    setGalaxy(c);
+    setTheme(null);
+    if (c === null) {
+      if (selected === null) engine?.reset();
+      return;
+    }
+    setSelected(null);
+    writeArtist(null);
+    const box = boxes[c];
+    if (box) engine?.showBox(box);
+    reveal();
+  };
+
+  const chooseTheme = (name: string | null) => {
+    setTheme(name);
+    setGalaxy(null);
+    if (name === null) return;
+    setSelected(null);
+    writeArtist(null);
+    engine?.reset();
+  };
+
+  const toggleKind = (kind: EdgeKind) =>
+    setShown((cur) => {
+      const next = new Set(cur);
+      if (next.has(kind)) next.delete(kind);
+      else next.add(kind);
+      return next;
+    });
+
+  // ── Engine ──────────────────────────────────────────────────────────
+  const onPick = useEffectEvent((index: number | null) => {
+    // A click on empty space lets go of the artist first, then of the galaxy or theme.
+    if (index === null && selected === null) {
+      setGalaxy(null);
+      setTheme(null);
+      return;
+    }
+    choose(index, false);
+  });
+  const onHint = useEffectEvent((kind: "wheel" | "touch") => {
+    setHint(kind);
+    clearTimeout(hintTimer.current);
+    hintTimer.current = setTimeout(() => setHint(null), HINT_MS);
+  });
+  const describe = useEffectEvent((index: number) => {
+    const node = graph.nodes[index];
+    if (!node) return { title: "", detail: "" };
+    const lead =
+      lens === "discovery" && node.first > 0
+        ? t("firstListen", { year: String(yearOf(node.first)) })
+        : lens === "generation" && node.begin !== undefined
+          ? t("begin", { year: String(node.begin) })
+          : (labels[node.c] ?? "");
+    const listens = t("listens", { count: counts[index] ?? 0 });
+    return { title: node.name, detail: lead ? `${lead} · ${listens}` : listens };
+  });
+
+  useEffect(() => {
+    if (!host.current || !overlay.current || !card.current) return;
+    let live = true;
+    const created = new RelationsEngine(host.current, overlay.current, card.current, {
+      onSelect: (index) => onPick(index),
+      onHint: (kind) => onHint(kind),
+      describe: (index) => describe(index),
+      onResize: (width, height) => setPortrait(height > width * PORTRAIT_RATIO),
+    });
+    void created.start().then((ok) => {
+      if (!live) return;
+      setWebgl(ok);
+      if (ok) setEngine(created);
+    });
+    return () => {
+      live = false;
+      clearTimeout(hintTimer.current);
+      created.destroy();
+    };
+  }, []);
+
+  // The kinds shown go first: the first scene draws its links from them.
+  useEffect(() => engine?.setShown(shown), [engine, shown]);
+  useEffect(() => engine?.setScene(scene), [engine, scene]);
+  useEffect(() => engine?.setEmphasis(emphasis), [engine, emphasis]);
+  useEffect(() => engine?.setFree(full), [engine, full]);
+  // A shared link opens on its artist.
+  useEffect(() => {
+    if (engine && start.index !== null) engine.focusNode(start.index, true);
+  }, [engine, start.index]);
+
+  // Full screen: the page behind stops scrolling, Escape leaves.
+  useEffect(() => {
+    if (!full) return;
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFull(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      root.style.overflow = before;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [full]);
+
+  const lenses = RELATION_LENSES.filter((l) => lensAvailable(graph, l));
+  const picked = selected !== null ? graph.nodes[selected] : null;
+
+  return (
+    <div
+      className={cn(
+        full ? "bg-background fixed inset-0 z-50 flex flex-col gap-3 overflow-hidden p-3 sm:p-4" : "space-y-3",
+      )}
+    >
+      {/* Controls */}
+      <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <Segmented
+          label={t("period.label")}
+          value={period}
+          onChange={setPeriod}
+          options={RELATION_PERIODS.map((p) => ({ value: p, label: t(`period.${p}`) }))}
+        />
+        <Segmented
+          label={t("color.label")}
+          value={lens}
+          onChange={setLens}
+          options={lenses.map((l) => ({ value: l, label: t(`color.${l}`) }))}
+        />
+        <ArtistSearch graph={graph} onPick={(index) => choose(index, true)} onActive={setRing} />
+      </div>
+      <div className="flex shrink-0 flex-col gap-x-4 gap-y-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className={cn(full && "max-sm:hidden")}>
+          <KindToggles shown={shown} onToggle={toggleKind} />
+        </div>
+        <LensLegend lens={lens} palette={palette} />
+      </div>
+
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]",
+          full && "min-h-0 flex-1 grid-rows-[minmax(0,1fr)]",
+        )}
+      >
+        <div className={cn("min-w-0", full ? "flex min-h-0 flex-col gap-3" : "space-y-3")}>
+          {/* Map */}
+          <div
+            ref={frame}
+            className={cn("@container relative overflow-hidden rounded-xl", full ? "min-h-0 flex-1" : FRAME)}
+            style={{ background: CANVAS_BACKGROUND }}
+          >
+            <div ref={host} className="absolute inset-0" aria-hidden />
+            <canvas
+              ref={overlay}
+              tabIndex={webgl === false ? -1 : 0}
+              role="application"
+              aria-label={t("canvasLabel", { count: graph.nodes.length })}
+              aria-describedby={keysId}
+              className="absolute inset-0 size-full outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-inset"
+            />
+            <p id={keysId} className="sr-only">
+              {t("keys")}
+            </p>
+            <div
+              ref={card}
+              aria-hidden
+              className="pointer-events-none absolute top-0 left-0 z-10 max-w-60 rounded-md bg-white px-2.5 py-1.5 text-[#0c0c12] shadow-lg"
+              style={{ visibility: "hidden" }}
+            >
+              <p data-title className="truncate text-xs font-semibold" />
+              <p data-detail className="truncate text-[11px] opacity-70" />
+            </div>
+
+            {webgl === false && (
+              <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-white/75">
+                {t("noWebgl")}
+              </p>
+            )}
+            {webgl === null && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <Loader2 className="size-6 animate-spin text-white/60" aria-label={t("loading")} />
+              </div>
+            )}
+
+            {webgl && (
+              <>
+                {/* Down the side, or in a row on a narrow map (`COMPACT_WIDTH`): the engine keeps that room free. */}
+                <div className="absolute top-2 right-2 flex flex-col gap-1.5 @max-[560px]:flex-row">
+                  <MapButton label={t("zoomIn")} onClick={() => engine?.zoomBy(1.6)}>
+                    <Plus className="size-4" aria-hidden />
+                  </MapButton>
+                  <MapButton label={t("zoomOut")} onClick={() => engine?.zoomBy(1 / 1.6)}>
+                    <Minus className="size-4" aria-hidden />
+                  </MapButton>
+                  <MapButton label={t("reset")} onClick={() => engine?.reset()}>
+                    <LocateFixed className="size-4" aria-hidden />
+                  </MapButton>
+                  <MapButton
+                    label={t(full ? "exitFullscreen" : "fullscreen")}
+                    pressed={full}
+                    onClick={() => setFull((cur) => !cur)}
+                  >
+                    {full ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
+                  </MapButton>
+                </div>
+
+                {/* A gesture left to the page: say how to use it on the map. */}
+                <div className="pointer-events-none absolute inset-x-3 bottom-14 flex justify-center" role="status" aria-live="polite">
+                  {hint && (
+                    <p className="animate-in fade-in rounded-full bg-white px-3.5 py-1.5 text-center text-xs font-medium text-[#0c0c12] shadow-lg duration-150">
+                      {hint === "wheel" ? t("hint.wheel", { key: mod }) : t("hint.twoFingers")}
+                    </p>
+                  )}
+                </div>
+
+                <div
+                  className={cn(
+                    "pointer-events-none absolute inset-x-3 bottom-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 text-[11px] text-white/60",
+                    picked && "max-lg:hidden",
+                  )}
+                >
+                  <p className="min-w-0">
+                    <span className="pointer-coarse:hidden">{t(full ? "hint.mouseFree" : "hint.mouse", { key: mod })}</span>
+                    <span className="hidden pointer-coarse:inline">{t(full ? "hint.touchFree" : "hint.touch")}</span>
+                  </p>
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                    {missing && <p className="text-white/80">{t("notOnMap")}</p>}
+                    {status === "building" && progress && (
+                      <p>{t("building.progress", { done: progress.done, total: progress.total })}</p>
+                    )}
+                    {updateReady && (
+                      <p className="pointer-events-auto flex items-center gap-2 text-white/80">
+                        {t("update.text")}
+                        <button
+                          type="button"
+                          onClick={onUpdate}
+                          className="rounded-md bg-white/15 px-2 py-1 font-medium text-white outline-none hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white/70 pointer-coarse:px-3 pointer-coarse:py-2"
+                        >
+                          {t("update.action")}
+                        </button>
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Small screens: the chosen artist stays in sight over the map. */}
+                {picked && selected !== null && (
+                  <div className="absolute inset-x-2 bottom-2 flex items-center gap-3 rounded-lg bg-[#1c1c27]/95 py-2 pr-1 pl-3 text-white shadow-lg ring-1 ring-white/10 lg:hidden">
+                    <span
+                      aria-hidden
+                      className="size-3 shrink-0 rounded-full"
+                      style={{ background: palette.colors[selected] }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={artistHref({ mbid: picked.id, name: picked.name })}
+                        prefetch={false}
+                        className="block truncate text-sm font-semibold underline-offset-4 hover:underline pointer-coarse:py-0.5"
+                      >
+                        {picked.name}
+                      </Link>
+                      <p className="truncate text-xs text-white/65">
+                        {labels[picked.c]} · {t("listens", { count: counts[selected] ?? 0 })}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => choose(null, false)}
+                      aria-label={t("close")}
+                      className="shrink-0 rounded-md p-2 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 pointer-coarse:p-3"
+                    >
+                      <X className="size-4" aria-hidden />
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          {graph.themes.length > 0 && (
+            <div
+              className={cn("flex shrink-0 flex-wrap items-center gap-1.5", full && "max-lg:hidden")}
+              role="group"
+              aria-label={t("themes.label")}
+            >
+              <span className="text-muted-foreground mr-1 text-xs">{t("themes.label")}</span>
+              {graph.themes.slice(0, 16).map(([name, n]) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={theme === name}
+                  onClick={() => chooseTheme(theme === name ? null : name)}
+                  className={cn(
+                    "rounded-full border px-2.5 py-0.5 text-xs pointer-coarse:py-2",
+                    theme === name ? "bg-primary text-primary-foreground border-transparent" : "hover:bg-muted",
+                  )}
+                >
+                  {name} <span className="tabular-nums opacity-60">{n}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <RelationsPanel
+          graph={graph}
+          counts={counts}
+          shown={shown}
+          colors={palette.colors}
+          selected={selected}
+          galaxy={galaxy}
+          onSelect={(index) => choose(index, true)}
+          onGalaxy={chooseGalaxy}
+          className={cn(full && "min-h-0 overflow-y-auto overscroll-contain pr-1 max-lg:hidden")}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The Relations page's island: loads the graph the background job built
+ * (`/api/relations/graph`), follows its progress while it is being
+ * collected, and hands each build to the map.
+ */
+export function RelationsGraph() {
+  const t = useTranslations("Relations");
+  const [state, setState] = useState<{ shown: Payload | null; latest: Payload | null }>({ shown: null, latest: null });
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     let stop = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const load = async () => {
+      // A hidden tab keeps its place in line without asking the server.
+      if (document.hidden) {
+        timer = setTimeout(load, POLL_BUILDING_MS);
+        return;
+      }
       try {
         const res = await fetch("/api/relations/graph");
         if (!res.ok) throw new Error(String(res.status));
         const body = (await res.json()) as Payload;
         if (stop) return;
-        setData(body);
+        // The map on screen stays until the visitor asks for the newer one.
+        setState((cur) => ({ latest: body, shown: cur.shown?.graph?.nodes.length ? cur.shown : body }));
         setFailed(false);
-        if (body.status === "building") timer = setTimeout(load, POLL_BUILDING_MS);
+        if (body.status !== "ready") timer = setTimeout(load, body.graph?.nodes.length ? POLL_BUILDING_MS : POLL_EMPTY_MS);
       } catch {
         if (!stop) setFailed(true);
       }
@@ -123,590 +589,58 @@ export function RelationsGraph() {
       stop = true;
       clearTimeout(timer);
     };
-  }, []);
+  }, [attempt]);
 
-  const counts = useMemo(() => (graph ? periodCounts(graph, data?.periods ?? null, period) : []), [graph, data, period]);
-  const labelled = useMemo(
-    () =>
-      counts
-        .map((n, i) => [i, n] as const)
-        .filter(([, n]) => n > 0)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, LABELS)
-        .map(([i]) => i),
-    [counts],
-  );
-  const galaxies = useMemo(
-    () =>
-      graph
-        ? graph.communities
-            .map((c, i) => ({ ...c, index: i }))
-            .filter((c) => !isUnlinked(graph, c.index) && c.size >= 2)
-        : [],
-    [graph],
-  );
-  /** A few big artists per named galaxy: their centre places the galaxy's name. */
-  const galaxyAnchors = useMemo(() => {
-    if (!graph) return [];
-    const wanted = new Set(galaxies.slice(0, GALAXY_LABELS).map((c) => c.index));
-    const per = new Map<number, number>();
-    const out: number[] = [];
-    graph.nodes
-      .map((n, i) => [i, n] as const)
-      .sort((a, b) => b[1].listens - a[1].listens)
-      .forEach(([i, n]) => {
-        if (!wanted.has(n.c) || (per.get(n.c) ?? 0) >= 5) return;
-        per.set(n.c, (per.get(n.c) ?? 0) + 1);
-        out.push(i);
-      });
-    return out;
-  }, [graph, galaxies]);
-  const themeMembers = useMemo(
-    () => (graph && theme ? graph.nodes.flatMap((n, i) => (n.themes.includes(theme) ? [i] : [])) : null),
-    [graph, theme],
-  );
-
-  // ── Graph creation (once per graph) ────────────────────────────────
-  const graphKey = graph ? `${graph.builtAt}:${graph.nodes.length}` : null;
-  useEffect(() => {
-    if (!graph || !box.current || webgl === false) return;
-    let cancelled = false;
-    let instance: CosmosGraph | null = null;
-    // With reduced motion, the layout settles out of sight (6 s at most).
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let settleTimer: ReturnType<typeof setTimeout> | undefined;
-    const fitTimers: ReturnType<typeof setTimeout>[] = [];
-
-    void (async () => {
-      let supported = false;
-      try {
-        supported = !!document.createElement("canvas").getContext("webgl2");
-      } catch {
-        /* no WebGL */
-      }
-      if (!supported) {
-        setWebgl(false);
-        return;
-      }
-      const { Graph } = await import("@cosmos.gl/graph");
-      if (cancelled || !box.current) return;
-      if (reduce) settleTimer = setTimeout(() => setSettled(true), 6000);
-      instance = new Graph(box.current, {
-        backgroundColor: BACKGROUND,
-        spaceSize: 4096,
-        pointDefaultSize: 4,
-        pointGreyoutOpacity: 0.12,
-        linkGreyoutOpacity: 0.04,
-        renderHoveredPointRing: true,
-        hoveredPointRingColor: "#ffffff",
-        focusedPointRingColor: "#ffffff",
-        scalePointsOnZoom: false,
-        curvedLinks: true,
-        linkDefaultWidth: 1,
-        simulationGravity: 0.05,
-        simulationRepulsion: 1.6,
-        simulationLinkSpring: 0.4,
-        simulationLinkDistance: 12,
-        simulationFriction: 0.85,
-        simulationCluster: 0.15,
-        simulationDecay: 5000,
-        fitViewOnInit: true,
-        fitViewDelay: 1500,
-        fitViewPadding: 0.15,
-        rescalePositions: false,
-        attribution: "",
-        onSimulationEnd: () => {
-          dirty.current = true;
-          setSettled(true);
-          // Frame the settled layout, unless the visitor already moved around.
-          if (!moved.current) instance?.fitView(800, 0.1);
-        },
-        onSimulationTick: () => {
-          dirty.current = true;
-        },
-        onZoom: (_e, userDriven) => {
-          dirty.current = true;
-          if (userDriven) moved.current = true;
-        },
-        onDrag: () => {
-          dirty.current = true;
-        },
-        onPointClick: (i) => setSelected(i),
-        onBackgroundClick: () => setSelected(null),
-        onPointMouseOver: (i, at) => {
-          hovered.current = { i, at };
-          dirty.current = true;
-        },
-        onPointMouseOut: () => {
-          hovered.current = null;
-          dirty.current = true;
-        },
-      });
-      await instance.ready;
-      if (cancelled) {
-        instance.destroy();
-        return;
-      }
-      instance.setPointPositions(initialPositions(graph));
-      instance.setPointClusters(graph.nodes.map((n) => (isUnlinked(graph, n.c) ? undefined : n.c)));
-      cosmos.current = instance;
-      fresh.current = true;
-      setWebgl(true);
-      if (!reduce) setSettled(true);
-      // Reframe while the layout spreads out, until the visitor takes over.
-      for (const ms of [2500, 6000]) {
-        fitTimers.push(
-          setTimeout(() => {
-            if (!moved.current) instance?.fitView(800, 0.1);
-          }, ms),
-        );
-      }
-      // Colours, sizes and links come from the effect below.
-      setData((d) => (d ? { ...d } : d));
-    })().catch(() => {
-      if (!cancelled) setWebgl(false);
-    });
-
-    return () => {
-      cancelled = true;
-      clearTimeout(settleTimer);
-      fitTimers.forEach(clearTimeout);
-      cosmos.current = null;
-      instance?.destroy();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one graph instance per built graph
-  }, [graphKey, webgl]);
-
-  // ── Colours, sizes, links ──────────────────────────────────────────
-  useEffect(() => {
-    const g = cosmos.current;
-    if (!g || !graph) return;
-    const colors = new Float32Array(graph.nodes.length * 4);
-    graph.nodes.forEach((n, i) => {
-      const hex =
-        colorMode === "artist" && !isUnlinked(graph, n.c)
-          ? artistColor({ mbid: n.id, name: n.name }).bg
-          : galaxyColor(graph, n.c);
-      colors.set(hexToRgba(hex, counts[i] > 0 ? 1 : 0.35), i * 4);
-    });
-    g.setPointColors(colors);
-    g.setPointSizes(pointSizes(counts));
-    const { links, colors: linkColors, widths } = linkArrays(graph, shown);
-    g.setLinks(links);
-    g.setLinkColors(linkColors);
-    g.setLinkWidths(widths);
-    if (fresh.current) {
-      fresh.current = false;
-      g.render(1, 0);
-    } else g.render();
-    g.trackPointPositionsByIndices([...new Set([...labelled, ...galaxyAnchors, ...(selected !== null ? [selected] : [])])]);
-    dirty.current = true;
-  }, [data, graph, counts, colorMode, shown, labelled, galaxyAnchors, selected]);
-
-  // ── Highlight: selection, then galaxy, then theme ───────────────────
-  const related = useMemo(
-    () => (graph && selected !== null ? neighbours(graph, selected, shown) : []),
-    [graph, selected, shown],
-  );
-  useEffect(() => {
-    const g = cosmos.current;
-    if (!g || !graph) return;
-    if (selected !== null) {
-      g.setConfigPartial({
-        focusedPointIndex: selected,
-        highlightedPointIndices: [selected, ...related.map((r) => r.index)],
-        highlightedLinkIndices: linksOf(graph, selected, shown),
-      });
-    } else if (galaxy !== null || themeMembers) {
-      const members = graph.nodes.flatMap((n, i) =>
-        (galaxy === null || n.c === galaxy) && (!themeMembers || n.themes.includes(theme!)) ? [i] : [],
+  const { shown, latest } = state;
+  if (!shown) {
+    if (failed) {
+      return (
+        <div className="border-border/60 rounded-xl border p-8 text-center">
+          <p className="text-muted-foreground text-sm">{t("error")}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setFailed(false);
+              setAttempt((n) => n + 1);
+            }}
+            className="hover:bg-muted mt-3 rounded-md border px-3 py-1.5 text-sm font-medium pointer-coarse:py-2.5"
+          >
+            {t("retry")}
+          </button>
+        </div>
       );
-      g.setConfigPartial({
-        focusedPointIndex: undefined,
-        highlightedPointIndices: members.length ? members : [-1],
-        highlightedLinkIndices: [],
-      });
-    } else {
-      g.setConfigPartial({ focusedPointIndex: undefined, highlightedPointIndices: undefined, highlightedLinkIndices: undefined });
     }
-  }, [graph, selected, related, galaxy, themeMembers, theme, shown, data]);
-
-  // ── Labels over the canvas, moved every frame without React ─────────
-  useEffect(() => {
-    if (!graph) return;
-    let frame = 0;
-    const tick = () => {
-      frame = requestAnimationFrame(tick);
-      const g = cosmos.current;
-      const layer = labelLayer.current;
-      if (!g || !layer || !dirty.current) return;
-      dirty.current = false;
-      const tracked = g.getTrackedPointPositionsMap();
-      const width = layer.clientWidth;
-      const height = layer.clientHeight;
-      const place = (el: Element, space: [number, number] | undefined) => {
-        const node = el as HTMLElement;
-        if (!space) {
-          node.style.display = "none";
-          return;
-        }
-        const [x, y] = g.spaceToScreenPosition(space);
-        const inside = x > -50 && y > -20 && x < width + 50 && y < height + 20;
-        node.style.display = inside ? "" : "none";
-        node.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-      };
-      for (const el of layer.querySelectorAll("[data-node]")) place(el, tracked.get(Number(el.getAttribute("data-node"))));
-      for (const el of layer.querySelectorAll("[data-galaxy]")) {
-        const c = Number(el.getAttribute("data-galaxy"));
-        let sx = 0, sy = 0, n = 0;
-        for (const i of galaxyAnchors) {
-          const p = tracked.get(i);
-          if (!p || graph.nodes[i]?.c !== c) continue;
-          sx += p[0];
-          sy += p[1];
-          n++;
-        }
-        place(el, n ? [sx / n, sy / n] : undefined);
-      }
-      const hover = layer.querySelector<HTMLElement>("[data-hover]");
-      if (hover) {
-        const h = hovered.current;
-        if (!h || !graph.nodes[h.i]) hover.style.display = "none";
-        else {
-          hover.textContent = graph.nodes[h.i].name;
-          place(hover, h.at);
-        }
-      }
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [graph, galaxyAnchors]);
-
-  // ── Actions ─────────────────────────────────────────────────────────
-  const focusNode = useCallback((i: number) => {
-    setSelected(i);
-    setGalaxy(null);
-    moved.current = true;
-    cosmos.current?.zoomToPointByIndex(i, 700, 3, true);
-  }, []);
-  const toggleKind = (kind: EdgeKind) =>
-    setShown((cur) => {
-      const next = new Set(cur);
-      if (next.has(kind)) next.delete(kind);
-      else next.add(kind);
-      return next;
-    });
-  const pickGalaxy = (c: number) => {
-    setSelected(null);
-    setGalaxy((cur) => (cur === c ? null : c));
-    if (graph) cosmos.current?.fitViewByPointIndices(graph.nodes.flatMap((n, i) => (n.c === c ? [i] : [])), 700, 0.2);
-  };
-  const results = useMemo(() => (graph ? searchNodes(graph, query, 6) : []), [graph, query]);
-
-  // ── Render ──────────────────────────────────────────────────────────
-  if (failed && !data) return <p className="text-muted-foreground py-12 text-center text-sm">{t("error")}</p>;
-  if (!data) {
     return (
-      <div className="flex h-[60vh] min-h-[360px] items-center justify-center rounded-xl" style={{ background: BACKGROUND }}>
+      <div className={cn("flex items-center justify-center rounded-xl", FRAME)} style={{ background: CANVAS_BACKGROUND }}>
         <Loader2 className="size-6 animate-spin text-white/60" aria-label={t("loading")} />
       </div>
     );
   }
+
+  const graph = shown.graph;
   if (!graph || graph.nodes.length === 0) {
+    const building = latest?.status === "building";
     return (
       <div className="border-border/60 rounded-xl border p-8 text-center">
-        <p className="font-medium">{t(data.status === "building" ? "building.title" : "empty.title")}</p>
+        <p className="font-medium">{t(building ? "building.title" : "empty.title")}</p>
         <p className="text-muted-foreground mx-auto mt-2 max-w-prose text-sm">
-          {data.status === "building" && data.progress
-            ? t("building.progress", { done: data.progress.done, total: data.progress.total })
+          {building && latest?.progress
+            ? t("building.progress", { done: latest.progress.done, total: latest.progress.total })
             : t("empty.body")}
         </p>
       </div>
     );
   }
 
-  const sel = selected !== null ? graph.nodes[selected] : null;
-  const selCount = selected !== null ? counts[selected] : 0;
-
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="min-w-0 space-y-3">
-        {/* Controls */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <Segmented
-            label={t("period.label")}
-            value={period}
-            onChange={setPeriod}
-            options={RELATION_PERIODS.map((p) => ({ value: p, label: t(`period.${p}`) }))}
-          />
-          <Segmented
-            label={t("color.label")}
-            value={colorMode}
-            onChange={setColorMode}
-            options={[
-              { value: "galaxy", label: t("color.galaxy") },
-              { value: "artist", label: t("color.artist") },
-            ]}
-          />
-          <div className="relative min-w-0 sm:ml-auto sm:w-56">
-            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && results[0] !== undefined) {
-                  focusNode(results[0]);
-                  setQuery("");
-                }
-              }}
-              placeholder={t("search")}
-              aria-label={t("search")}
-              className="border-input bg-background focus-visible:ring-ring h-9 w-full rounded-md border pr-2 pl-8 text-sm outline-none focus-visible:ring-2 pointer-coarse:h-11"
-            />
-            {query && results.length > 0 && (
-              <ul className="bg-popover absolute right-0 left-0 z-50 mt-1 overflow-hidden rounded-md border shadow-md">
-                {results.map((i) => (
-                  <li key={i}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        focusNode(i);
-                        setQuery("");
-                      }}
-                      className="hover:bg-muted flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm"
-                    >
-                      <span className="truncate">{graph.nodes[i].name}</span>
-                      <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                        {format.number(graph.nodes[i].listens)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("links.label")}>
-          {EDGE_KINDS.map((kind) => (
-            <button
-              key={kind}
-              type="button"
-              aria-pressed={shown.has(kind)}
-              onClick={() => toggleKind(kind)}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-opacity pointer-coarse:py-2",
-                shown.has(kind) ? "opacity-100" : "opacity-45",
-              )}
-            >
-              <span className="size-2 rounded-full" style={{ background: EDGE_COLORS[kind] }} aria-hidden />
-              {t(`links.${kind}`)}
-            </button>
-          ))}
-        </div>
-
-        {/* Canvas */}
-        <div
-          className="relative h-[62vh] min-h-[380px] overflow-hidden rounded-xl"
-          style={{ background: BACKGROUND }}
-        >
-          {webgl === false ? (
-            <p className="flex h-full items-center justify-center p-6 text-center text-sm text-white/70">{t("noWebgl")}</p>
-          ) : (
-            <>
-              <div
-                ref={box}
-                className={cn("absolute inset-0 transition-opacity duration-500", settled ? "opacity-100" : "opacity-0")}
-                aria-label={t("canvasLabel", { count: graph.nodes.length })}
-                role="img"
-              />
-              <div ref={labelLayer} className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-                {galaxies.slice(0, GALAXY_LABELS).map((c) =>
-                  c.label ? (
-                    <span
-                      key={`g${c.index}`}
-                      data-galaxy={c.index}
-                      className="absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 text-[11px] font-semibold tracking-wide whitespace-nowrap uppercase opacity-70"
-                      style={{ color: galaxyColor(graph, c.index), display: "none", marginTop: -30 }}
-                    >
-                      {c.label}
-                    </span>
-                  ) : null,
-                )}
-                {labelled.map((i) => (
-                  <span
-                    key={`n${i}`}
-                    data-node={i}
-                    className="absolute top-0 left-0 max-w-[14ch] truncate pl-3 text-[11px] whitespace-nowrap text-white/85"
-                    style={{ display: "none", textShadow: "0 1px 2px #000" }}
-                  >
-                    {graph.nodes[i].name}
-                  </span>
-                ))}
-                {selected !== null && !labelled.includes(selected) && (
-                  <span
-                    data-node={selected}
-                    className="absolute top-0 left-0 pl-3 text-xs font-semibold whitespace-nowrap text-white"
-                    style={{ display: "none", textShadow: "0 1px 2px #000" }}
-                  >
-                    {graph.nodes[selected].name}
-                  </span>
-                )}
-                <span
-                  data-hover
-                  className="absolute top-0 left-0 rounded bg-black/70 px-1.5 py-0.5 text-xs whitespace-nowrap text-white"
-                  style={{ display: "none", marginLeft: 10, marginTop: -24 }}
-                />
-              </div>
-              {!settled && (
-                <p className="absolute inset-0 flex items-center justify-center text-sm text-white/60">{t("settling")}</p>
-              )}
-              {data.status === "building" && data.progress && (
-                <p className="absolute bottom-2 left-3 text-[11px] text-white/60">
-                  {t("building.progress", { done: data.progress.done, total: data.progress.total })}
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setSelected(null);
-                  setGalaxy(null);
-                  cosmos.current?.fitView(600, 0.15);
-                }}
-                className="absolute right-2 bottom-2 rounded-md bg-white/10 px-2.5 py-1 text-xs text-white/80 hover:bg-white/20 pointer-coarse:px-3 pointer-coarse:py-2"
-              >
-                {t("reset")}
-              </button>
-            </>
-          )}
-        </div>
-
-        {graph.themes.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("themes.label")}>
-            <span className="text-muted-foreground mr-1 text-xs">{t("themes.label")}</span>
-            {graph.themes.slice(0, 16).map(([name, n]) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={theme === name}
-                onClick={() => {
-                  setSelected(null);
-                  setTheme((cur) => (cur === name ? null : name));
-                }}
-                className={cn(
-                  "rounded-full border px-2.5 py-0.5 text-xs pointer-coarse:py-1.5",
-                  theme === name ? "bg-primary text-primary-foreground border-transparent" : "hover:bg-muted",
-                )}
-              >
-                {name} <span className="opacity-60 tabular-nums">{n}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Side panel */}
-      <aside className="border-border/60 min-w-0 space-y-4 rounded-xl border p-4">
-        {sel ? (
-          <>
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-muted-foreground text-xs">{graph.communities[sel.c]?.label || t("unlinked")}</p>
-                <Link href={artistHref({ mbid: sel.id, name: sel.name })} prefetch={false} className="block truncate text-lg font-semibold hover:underline">
-                  {sel.name}
-                </Link>
-                <p className="text-muted-foreground text-sm">{t("listens", { count: selCount })}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                aria-label={t("close")}
-                className="hover:bg-muted rounded-md p-1 pointer-coarse:p-2"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            {(sel.genres.length > 0 || sel.themes.length > 0) && (
-              <div className="flex flex-wrap gap-1">
-                {sel.genres.map((x) => (
-                  <span key={`g${x}`} className="bg-muted rounded-full px-2 py-0.5 text-xs">{x}</span>
-                ))}
-                {sel.themes.map((x) => (
-                  <span key={`t${x}`} className="rounded-full border px-2 py-0.5 text-xs">{x}</span>
-                ))}
-              </div>
-            )}
-            <div>
-              <p className="mb-1.5 text-xs font-medium">{t("related", { count: related.length })}</p>
-              {related.length === 0 ? (
-                <p className="text-muted-foreground text-sm">{t("noRelated")}</p>
-              ) : (
-                <ul className="max-h-[40vh] space-y-0.5 overflow-y-auto">
-                  {related.slice(0, 40).map((r) => (
-                    <li key={r.index}>
-                      <button
-                        type="button"
-                        onClick={() => focusNode(r.index)}
-                        className="hover:bg-muted flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm"
-                      >
-                        <span className="min-w-0 flex-1 truncate">{graph.nodes[r.index].name}</span>
-                        <span className="flex shrink-0 gap-1">
-                          {r.kinds.map((k) => (
-                            <span
-                              key={k}
-                              title={t(`links.${k}`)}
-                              aria-label={t(`links.${k}`)}
-                              className="size-2 rounded-full"
-                              style={{ background: EDGE_COLORS[k] }}
-                            />
-                          ))}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <Link
-              href={artistHref({ mbid: sel.id, name: sel.name })}
-              prefetch={false}
-              className="text-primary inline-block text-sm font-medium hover:underline"
-            >
-              {t("openArtist")}
-            </Link>
-          </>
-        ) : (
-          <>
-            <div>
-              <p className="text-sm font-medium">{t("galaxies.title")}</p>
-              <p className="text-muted-foreground text-xs">{t("galaxies.help")}</p>
-            </div>
-            <ul className="max-h-[50vh] space-y-0.5 overflow-y-auto">
-              {galaxies.map((c) => (
-                <li key={c.index}>
-                  <button
-                    type="button"
-                    aria-pressed={galaxy === c.index}
-                    onClick={() => pickGalaxy(c.index)}
-                    className={cn(
-                      "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm",
-                      galaxy === c.index ? "bg-muted" : "hover:bg-muted/60",
-                    )}
-                  >
-                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: galaxyColor(graph, c.index) }} />
-                    <span className="min-w-0 flex-1 truncate">{c.label || t("galaxies.unnamed")}</span>
-                    <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{t("artists", { count: c.size })}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <p className="text-muted-foreground text-xs">
-              {t("summary", { artists: graph.nodes.length, links: graph.edges.length })}
-            </p>
-          </>
-        )}
-      </aside>
-    </div>
+    <RelationsMap
+      key={`${graph.builtAt}:${graph.nodes.length}`}
+      graph={graph}
+      periods={shown.periods}
+      status={latest?.status ?? shown.status}
+      progress={latest?.progress ?? null}
+      updateReady={!!latest?.graph?.nodes.length && !sameGraph(latest.graph, graph)}
+      onUpdate={() => setState((cur) => (cur.latest?.graph?.nodes.length ? { ...cur, shown: cur.latest } : cur))}
+    />
   );
 }

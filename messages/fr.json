@@ -209,20 +209,39 @@
   },
   "Relations": {
     "title": "Relations",
-    "intro": "Chaque point est un artiste que tu écoutes, sa taille suit tes écoutes. Les liens viennent des genres MusicBrainz, des collaborations, des groupes et des artistes similaires selon ListenBrainz ; les artistes proches forment des galaxies.",
-    "loading": "Chargement du graphe",
-    "error": "Le graphe n’a pas pu être chargé. Réessaie dans un moment.",
-    "noWebgl": "Ton navigateur n’affiche pas WebGL 2, nécessaire pour dessiner le graphe.",
-    "settling": "Mise en place des galaxies…",
-    "canvasLabel": "{count, plural, one {Graphe d’un artiste} other {Graphe de # artistes}} et de leurs relations",
-    "reset": "Recentrer",
+    "intro": "Les artistes que tu écoutes, reliés par ce qu’ils partagent. Plus un point est gros, plus tu l’écoutes ; les plus liés entre eux forment des galaxies.",
+    "loading": "Chargement de la carte",
+    "error": "La carte n’a pas pu être chargée.",
+    "retry": "Réessayer",
+    "noWebgl": "Ton navigateur n’affiche pas WebGL 2, nécessaire pour dessiner la carte. Les listes de la page restent utilisables.",
+    "canvasLabel": "{count, plural, one {Carte d’un artiste} other {Carte de # artistes}} et de leurs relations",
+    "keys": "Au clavier : les flèches déplacent la carte, plus et moins zooment, zéro montre tout. Les listes de la page donnent le même contenu.",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer",
+    "reset": "Tout afficher",
+    "fullscreen": "Plein écran",
+    "exitFullscreen": "Quitter le plein écran",
+    "hint": {
+      "mouse": "Glisse pour te déplacer, {key} + molette pour zoomer, clique un point pour choisir un artiste.",
+      "mouseFree": "Glisse pour te déplacer, molette pour zoomer, clique un point pour choisir un artiste.",
+      "touch": "Deux doigts pour te déplacer et zoomer, touche un point pour choisir un artiste.",
+      "touchFree": "Glisse pour te déplacer, pince pour zoomer, touche un point pour choisir un artiste.",
+      "wheel": "Maintiens {key} en tournant la molette pour zoomer",
+      "twoFingers": "Utilise deux doigts pour déplacer la carte"
+    },
     "search": "Chercher un artiste",
+    "searchEmpty": "Aucun artiste de la carte à ce nom.",
+    "notOnMap": "Cet artiste n’est pas sur la carte.",
+    "update": {
+      "text": "La carte a été recalculée.",
+      "action": "Actualiser"
+    },
     "empty": {
-      "title": "Pas encore de graphe",
-      "body": "Le graphe se construit en arrière-plan à partir de ton historique d’écoutes. Il apparaîtra ici dans quelques minutes."
+      "title": "Pas encore de carte",
+      "body": "La carte se construit en arrière-plan à partir de ton historique d’écoutes. Elle apparaîtra ici dans quelques minutes."
     },
     "building": {
-      "title": "Le graphe se construit",
+      "title": "La carte se construit",
       "progress": "{done, number} artistes analysés sur {total, number}"
     },
     "period": {
@@ -234,31 +253,58 @@
     "color": {
       "label": "Couleurs",
       "galaxy": "Galaxies",
-      "artist": "Couleur de l’artiste"
+      "artist": "Artiste",
+      "discovery": "Découverte",
+      "generation": "Décennie"
+    },
+    "legend": {
+      "discovery": "Année de ta première écoute",
+      "generation": "Décennie de naissance ou de formation",
+      "unknown": "Inconnue"
     },
     "links": {
       "label": "Liens affichés",
       "genre": "Genres",
       "collab": "Collaborations",
-      "member": "Groupes",
-      "similar": "Similaires"
+      "member": "Membres de groupe",
+      "similar": "Similaires",
+      "session": "Écoutés ensemble"
+    },
+    "kinds": {
+      "genre": "même genre",
+      "collab": "collaboration",
+      "member": "membre",
+      "similar": "similaire",
+      "session": "écoutés ensemble"
     },
     "themes": {
       "label": "Thèmes"
     },
     "galaxies": {
-      "title": "Galaxies",
-      "help": "Des artistes plus liés entre eux qu’avec le reste. Touche une galaxie pour la mettre en avant.",
-      "unnamed": "Sans genre commun"
+      "title": "Tes galaxies",
+      "help": "Des artistes plus liés entre eux qu’avec le reste. Choisis-en une pour la voir de près.",
+      "unnamed": "Sans genre commun",
+      "around": "Autour de {name}",
+      "share": "{share} de tes écoutes",
+      "top": "Ses artistes, du plus écouté au moins écouté"
+    },
+    "bridges": {
+      "title": "Passerelles",
+      "help": "Des artistes liés à plusieurs galaxies à la fois.",
+      "between": "Entre {galaxies}"
     },
     "unlinked": "Sans lien",
     "listens": "{count, plural, one {# écoute} other {# écoutes}}",
     "artists": "{count, plural, one {# artiste} other {# artistes}}",
-    "related": "{count, plural, =0 {Aucun artiste lié} one {# artiste lié} other {# artistes liés}}",
+    "firstListen": "première écoute en {year}",
+    "begin": "naissance ou formation en {year}",
+    "related": "{count, plural, =0 {Relié à aucun artiste} one {Relié à # artiste} other {Relié à # artistes}}",
     "noRelated": "Aucun lien avec les types affichés.",
+    "more": "et {count, plural, one {# autre} other {# autres}}",
     "openArtist": "Voir la page de l’artiste",
     "close": "Fermer",
-    "summary": "{artists, plural, one {# artiste} other {# artistes}}, {links, plural, one {# lien} other {# liens}}"
+    "summary": "{artists, plural, one {# artiste} other {# artistes}}, {links, plural, one {# lien} other {# liens}}",
+    "sources": "Genres, collaborations et groupes viennent de MusicBrainz, les artistes similaires de ListenBrainz, et « écoutés ensemble » de tes propres sessions d’écoute."
   },
   "Entity": {
     "track": "Titre",
@@ -813,7 +859,8 @@
     "discoveryTitle": "Pourquoi cette découverte",
     "discoveryRelated": "Proche de <artists></artists>",
     "aiNote": "Écrit par une IA à partir de l'historique.",
-    "discoveryRelatedPlain": "Découverte récente. Avant ça, {owner} écoutait déjà <artists></artists>, que MusicBrainz relie à cet artiste."
+    "discoveryRelatedPlain": "Découverte récente. Avant ça, {owner} écoutait déjà <artists></artists>, que MusicBrainz relie à cet artiste.",
+    "onMap": "Voir sur la carte des relations"
   },
   "Search": {
     "label": "Rechercher un artiste",

@@ -36,6 +36,7 @@
     "drizzle-orm": "^0.45.4",
     "graphology": "0.26.0",
     "graphology-communities-louvain": "2.0.2",
+    "graphology-layout-forceatlas2": "0.10.1",
     "lucide-react": "^1.14.0",
     "next": "16.4.6",
     "next-auth": "^5.0.0-beta.32",
