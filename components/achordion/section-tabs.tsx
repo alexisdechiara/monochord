@@ -39,7 +39,7 @@ export function SectionTabs({
         // (because overflow-x is non-visible), which renders a stray
         // vertical scrollbar for that 1px. `clip` doesn't get the
         // upgrade and never shows a scrollbar.
-        "border-border/60 -mx-4 overflow-x-auto overflow-y-clip border-b sm:-mx-6",
+        "border-border/60 -mx-4 overflow-x-auto overflow-y-clip border-b [scrollbar-width:none] sm:-mx-6 [&::-webkit-scrollbar]:hidden",
         className,
       )}
     >

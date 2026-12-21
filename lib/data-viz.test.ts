@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   areaPath,
+  bumpRanks,
   deltaDirection,
   linePath,
   litSegments,
@@ -67,4 +68,20 @@ test("shares add up to 100", () => {
   assert.deepEqual(shares([3, 0, -2, 1]), [75, 0, 0, 25]);
   const s = shares([7, 13, 29, 51, 2]);
   assert.equal(s.reduce((a, b) => a + b, 0), 100);
+});
+
+test("bumpRanks ranks each step, ties in series order", () => {
+  assert.deepEqual(
+    bumpRanks([
+      [1, 5, 9],
+      [3, 5, 6],
+      [0, 7, 7],
+    ]),
+    [
+      [2, 2, 1],
+      [1, 3, 3],
+      [3, 1, 2],
+    ],
+  );
+  assert.deepEqual(bumpRanks([]), []);
 });

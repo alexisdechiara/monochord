@@ -67,7 +67,7 @@ export function ConcertsCard() {
             return (
               <li key={c.id} className="flex min-w-0 items-center gap-3 py-2">
                 <div className="bg-muted flex w-12 shrink-0 flex-col items-center rounded-md py-1 leading-tight">
-                  <span className="text-muted-foreground text-[10px] uppercase">
+                  <span className="text-muted-foreground text-xs uppercase">
                     {format.dateTime(day, { month: "short", timeZone: "UTC" })}
                   </span>
                   <span className="text-base font-semibold tabular-nums">{d}</span>

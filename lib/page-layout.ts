@@ -12,6 +12,7 @@ export type LayoutPage = (typeof LAYOUT_PAGES)[number];
 export const PAGE_BLOCKS = {
   overview: [
     "kpis",
+    "insight",
     "recent",
     "loves",
     "calendar",
@@ -95,6 +96,7 @@ export const DEFAULT_LAYOUTS: Record<LayoutPage, PageLayout> = {
     version: 1,
     blocks: [
       { id: "kpis", visible: true, width: "full", mobile: true },
+      { id: "insight", visible: true, width: "full", mobile: true },
       { id: "recent", visible: true, width: "two-thirds", mobile: true },
       { id: "loves", visible: true, width: "third", mobile: true },
       { id: "calendar", visible: true, width: "full", mobile: true },

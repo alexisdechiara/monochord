@@ -7,6 +7,7 @@ import { PeriodPicker } from "@/components/achordion/period-picker";
 import { TopArtistsList } from "@/components/achordion/top-artists-list";
 import { TopAlbumsGrid } from "@/components/achordion/top-albums-grid";
 import { TopTracksList } from "@/components/achordion/top-tracks-list";
+import { activityMetrics } from "@/lib/stats-metrics";
 import { ListeningActivityChart, type ActivityBar } from "@/components/achordion/listening-activity-chart";
 import { DailyHeatmap } from "@/components/achordion/daily-heatmap";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -137,14 +138,18 @@ export default async function StatsPage({ searchParams }: PageParams) {
     );
   const bars: ActivityBar[] = buckets.map((b) => ({
     start: b.start,
-    count: b.count,
     label: short(b.start),
     longLabel: long(b.start),
   }));
+  const metrics = activityMetrics(inRange, buckets);
+  // The window before, cut the same way so it lines up bucket for bucket.
   const previous =
     win.hasPrevious && period !== "all_time"
       ? {
-          count: listensBetween(history, win.prevStart, win.prevEnd).length,
+          metrics: activityMetrics(
+            listensBetween(history, win.prevStart, win.prevEnd),
+            bucketize([], win.prevStart, win.prevEnd, tz, granularity),
+          ),
           label: dateRange(win.prevStart, win.prevEnd),
         }
       : null;
@@ -180,7 +185,7 @@ export default async function StatsPage({ searchParams }: PageParams) {
       <Group id="activity" title={t("sections.activity")}>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <OverviewCard as="h3" id="over-time" title={t("overTime")} footer={hasHistory ? fromHistory : undefined}>
-            {hasHistory ? <ListeningActivityChart bars={bars} previous={previous} /> : pending}
+            {hasHistory ? <ListeningActivityChart bars={bars} metrics={metrics} previous={previous} /> : pending}
             {historyNote}
           </OverviewCard>
           <OverviewCard as="h3" id="when" title={t("when.title")} footer={hasHistory ? fromHistory : undefined}>

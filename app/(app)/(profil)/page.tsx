@@ -6,7 +6,7 @@ import { getRecentListens, type Listen } from "@/lib/clients/listenbrainz";
 import { getListenHistory } from "@/lib/listen-history";
 import { getGenreActivityStat } from "@/lib/lb-stats";
 import { loadLoves } from "@/lib/loves";
-import { overviewStats, makeLocalizer, type OverviewStats } from "@/lib/overview-stats";
+import { overviewStats, makeLocalizer, peakHour, type OverviewStats } from "@/lib/overview-stats";
 import { nowSeconds } from "@/lib/listen-aggregate";
 import { listeningRecords } from "@/lib/listening-records";
 import { displayTimeZone } from "@/lib/display-timezone";
@@ -34,6 +34,8 @@ import { ConcertsCard } from "@/components/achordion/overview/concerts-card";
 import { getConcertSettings } from "@/lib/concerts-server";
 import { artistAnniversaries, onThisDay, rediscoveries } from "@/lib/listening-memories";
 import { MemoriesBody } from "@/components/achordion/overview/memories-card";
+import { InsightCard } from "@/components/achordion/overview/insight-card";
+import { dailyInsight } from "@/lib/daily-insight";
 import { RediscoverBody } from "@/components/achordion/overview/rediscover-card";
 import { getPageLayout } from "@/lib/page-layout-server";
 import { profileMetadata } from "@/lib/profile-metadata";
@@ -190,7 +192,50 @@ async function HistoryCards() {
   const anniversaries = empty ? [] : artistAnniversaries(listens, now, localize);
   const faded = empty ? [] : rediscoveries(listens, now);
 
+  const topArtist = stats.topArtists[0];
+  const peak = stats.hours.some((n) => n > 0) ? peakHour(stats.hours) : null;
+  const firstDay = memoryDays[0];
+  const insight = empty
+    ? null
+    : dailyInsight({
+        today: `${local.y}-${String(local.m).padStart(2, "0")}-${String(local.d).padStart(2, "0")}`,
+        streak: records ? { current: records.current.days, longest: records.longest?.days ?? 0 } : undefined,
+        week: stats.week,
+        onThisDay: firstDay
+          ? {
+              yearsAgo: firstDay.yearsAgo,
+              count: firstDay.count,
+              artist: firstDay.artists[0]
+                ? { name: firstDay.artists[0].artist_name, mbid: firstDay.artists[0].artist_mbid }
+                : undefined,
+            }
+          : null,
+        anniversary: anniversaries[0]
+          ? {
+              years: anniversaries[0].years,
+              inDays: anniversaries[0].inDays,
+              artist: { name: anniversaries[0].artist_name, mbid: anniversaries[0].artist_mbid },
+            }
+          : null,
+        rediscover: faded[0]
+          ? {
+              artist: { name: faded[0].artist_name, mbid: faded[0].artist_mbid },
+              lastTs: faded[0].lastTs,
+              count: faded[0].listen_count,
+            }
+          : null,
+        topArtist: topArtist
+          ? {
+              artist: { name: topArtist.artist_name, mbid: topArtist.artist_mbid },
+              count: topArtist.listen_count,
+              total: stats.listenCount,
+            }
+          : null,
+        peakHour: peak,
+      });
+
   const blocks: Record<string, ReactNode> = {
+    insight: insight ? <InsightCard insight={insight} /> : null,
     // Only once the owner set a place (Admin › Instance); the island then
     // asks /api/concerts, which hides it from visitors unless made public.
     concerts: getConcertSettings() ? <ConcertsCard /> : null,

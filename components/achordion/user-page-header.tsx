@@ -6,11 +6,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ListenerBioRow } from "./listener-bio-row";
 import { ListenerArchetypeChips } from "./listener-archetype-chips";
 import { ListenerMilestones } from "./listener-milestones";
+import { ProfileHeroCollapse } from "./profile-hero-collapse";
 import { NowPlayingDisc, type LastListen } from "./now-playing-disc";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getProfileDescription } from "@/lib/profile-description";
 import { getListenHistory } from "@/lib/listen-history";
 import { profileFacts } from "@/lib/profile-facts";
+import { currentStreakDays } from "@/lib/listening-records";
 import { listenerPortrait } from "@/lib/listener-portrait";
 import { nowSeconds } from "@/lib/listen-aggregate";
 import { displayTimeZone } from "@/lib/display-timezone";
@@ -104,6 +106,14 @@ export async function UserPageHeader({ name }: { name: string }) {
     <>
       <header>
         <div className="mx-auto max-w-(--page-max) px-4 pt-6 pb-0 sm:px-6 sm:pt-10">
+          <ProfileHeroCollapse
+            compact={
+              <div className="flex min-w-0 items-center gap-2.5">
+                <UserAvatar username={name} className="size-8 shrink-0" fallbackClassName="text-xs" />
+                <p className="min-w-0 truncate text-lg font-semibold tracking-tight">{name}</p>
+              </div>
+            }
+          >
           <div className="relative flex flex-col items-start gap-4 pb-6 sm:flex-row sm:flex-wrap sm:items-start sm:gap-6">
             <UserAvatar
               username={name}
@@ -150,6 +160,11 @@ export async function UserPageHeader({ name }: { name: string }) {
                   <ListenerMilestones
                     name={name}
                     omit={facts.since ? ["listeningSince"] : []}
+                    streakDays={
+                      listens.length
+                        ? currentStreakDays(listens, nowSeconds(), displayTimeZone())
+                        : undefined
+                    }
                   />
                 </Suspense>
               </ul>
@@ -161,6 +176,7 @@ export async function UserPageHeader({ name }: { name: string }) {
               className="sm:ml-auto sm:self-center"
             />
           </div>
+          </ProfileHeroCollapse>
         </div>
       </header>
       {/* Outside <header> so it can stay under the site header while the
