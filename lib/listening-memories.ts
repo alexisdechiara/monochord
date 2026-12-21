@@ -167,3 +167,36 @@ export function rediscoveries(
       lastTs,
     }));
 }
+
+/** The artist first heard in a month who went on to be played the most. */
+export interface MonthDiscovery {
+  name: string;
+  mbid: string | null;
+  count: number;
+}
+
+/**
+ * One marker per month of the window ("YYYY-MM" keys): the artist whose
+ * first listen fell in that local month and who has the most listens
+ * since (at least `minListens`). Months with no such artist are absent.
+ */
+export function monthDiscoveries(
+  listens: StoredListen[],
+  monthKeys: readonly string[],
+  localize: (ts: number) => LocalParts,
+  minListens = 10,
+): Record<string, MonthDiscovery> {
+  const wanted = new Set(monthKeys);
+  const out: Record<string, MonthDiscovery> = {};
+  for (const a of artistSummaries(listens)) {
+    if (a.listen_count < minListens) continue;
+    const p = localize(a.firstTs);
+    const key = `${p.y}-${String(p.m).padStart(2, "0")}`;
+    if (!wanted.has(key)) continue;
+    const best = out[key];
+    if (!best || a.listen_count > best.count) {
+      out[key] = { name: a.artist_name, mbid: a.artist_mbid, count: a.listen_count };
+    }
+  }
+  return out;
+}

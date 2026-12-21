@@ -4,13 +4,15 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Bar, CartesianGrid, Cell, ComposedChart, Line, XAxis, YAxis } from "recharts";
+import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceDot, XAxis, YAxis } from "recharts";
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import type { MonthDiscovery } from "@/lib/listening-memories";
+import { artistHref } from "@/lib/entity-links";
 import type { MonthCount } from "@/lib/overview-stats";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +53,16 @@ export function ChartViewSwitch({ value, onChange }: { value: View; onChange: (v
  * switch sits above the chart; `summaryId` points to the text summary
  * rendered next to it for screen readers.
  */
-export function MonthlyListensChart({ months, summary }: { months: MonthCount[]; summary: string }) {
+export function MonthlyListensChart({
+  months,
+  summary,
+  discoveries = {},
+}: {
+  months: MonthCount[];
+  summary: string;
+  /** "YYYY-MM" → artist first heard that month who became a favourite (event markers). */
+  discoveries?: Record<string, MonthDiscovery>;
+}) {
   const t = useTranslations("Overview");
   const format = useFormatter();
   const [view, setView] = useState<View>("bars");
@@ -70,6 +81,8 @@ export function MonthlyListensChart({ months, summary }: { months: MonthCount[];
     current: m.current,
   }));
   const pick = data[picked] ?? data[data.length - 1];
+  const found = pick ? discoveries[pick.key] : undefined;
+  const marked = data.filter((d) => discoveries[d.key]);
   const config = {
     listens: { label: t("listensLabel"), color: "var(--chart-1)" },
   } satisfies ChartConfig;
@@ -128,6 +141,25 @@ export function MonthlyListensChart({ months, summary }: { months: MonthCount[];
                 isAnimationActive={false}
               />
             )}
+            {marked.map((d) => (
+              <ReferenceDot
+                key={`ev-${d.key}`}
+                x={d.short}
+                y={d.listens}
+                ifOverflow="extendDomain"
+                // Drawn just above the bar so it shows on any bar colour.
+                shape={(props: { cx?: number; cy?: number }) => (
+                  <circle
+                    cx={props.cx}
+                    cy={(props.cy ?? 0) - 9}
+                    r={4}
+                    fill="var(--foreground)"
+                    stroke="var(--background)"
+                    strokeWidth={2}
+                  />
+                )}
+              />
+            ))}
           </ComposedChart>
         </ChartContainer>
         <figcaption className="sr-only">{summary}</figcaption>
@@ -159,7 +191,31 @@ export function MonthlyListensChart({ months, summary }: { months: MonthCount[];
               <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           )}
+          {found && (
+            <span className="text-muted-foreground basis-full text-xs pointer-coarse:text-sm">
+              <span aria-hidden className="bg-foreground mr-1.5 inline-block size-2 rounded-full align-middle" />
+              {t.rich("monthDiscovery", {
+                name: found.name,
+                count: found.count,
+                artist: (chunks) => (
+                  <Link
+                    href={artistHref({ mbid: found.mbid, name: found.name })}
+                    prefetch={false}
+                    className="text-foreground inline-block font-medium underline-offset-4 hover:underline pointer-coarse:py-1"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </span>
+          )}
         </div>
+      )}
+      {marked.length > 0 && !found && (
+        <p className="text-muted-foreground text-xs">
+          <span aria-hidden className="bg-foreground mr-1.5 inline-block size-2 rounded-full align-middle" />
+          {t("monthDiscoveryLegend")}
+        </p>
       )}
     </div>
   );

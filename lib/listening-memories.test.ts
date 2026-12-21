@@ -1,7 +1,7 @@
 // Run with: npm run test:unit   (node --test, native TypeScript)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { artistAnniversaries, onThisDay, rediscoveries } from "./listening-memories.ts";
+import { artistAnniversaries, monthDiscoveries, onThisDay, rediscoveries } from "./listening-memories.ts";
 import { makeLocalizer } from "./overview-stats.ts";
 import type { StoredListen } from "./listen-history-core.ts";
 
@@ -86,4 +86,16 @@ test("rediscoveries are well-played artists left aside, most played first", () =
     ["Old favourite", 40],
     ["Other favourite", 35],
   ]);
+});
+
+test("month discoveries: the most played artist first heard that month, local time", () => {
+  const rows = [
+    ...Array.from({ length: 12 }, () => l("2026-03-31T23:30:00Z", "Air")), // 1 April in Paris
+    ...Array.from({ length: 15 }, () => l("2026-04-10T12:00:00Z", "Pomme")),
+    ...Array.from({ length: 3 }, () => l("2026-04-11T12:00:00Z", "Rare")),
+    ...Array.from({ length: 20 }, () => l("2025-01-10T12:00:00Z", "Old")),
+  ];
+  assert.deepEqual(monthDiscoveries(rows, ["2026-03", "2026-04"], paris), {
+    "2026-04": { name: "Pomme", mbid: null, count: 15 },
+  });
 });

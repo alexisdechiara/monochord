@@ -1,5 +1,6 @@
 import type { ArtistExternalLink } from "@/lib/clients/musicbrainz";
 import { Globe } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { faviconUrl as sharedFaviconUrl, hasNoFavicon } from "@/lib/favicon";
 import { IconTooltip } from "@/components/ui/icon-tooltip";
 
@@ -335,15 +336,19 @@ export function streamingLinkItems(
   });
 }
 
-export function tooltipLabel(link: ArtistExternalLink): string {
+/** Words for links no rule names, in the visitor's language. */
+export type LinkFallbackLabels = { official: string; external: string };
+const ENGLISH_FALLBACK: LinkFallbackLabels = { official: "Official site", external: "External link" };
+
+export function tooltipLabel(link: ArtistExternalLink, fallback: LinkFallbackLabels = ENGLISH_FALLBACK): string {
   const u = link.url.toLowerCase();
   for (const [needle, label] of HOST_LABEL_RULES) {
     if (u.includes(needle)) return label;
   }
-  if (link.type === "official homepage") return "Official site";
+  if (link.type === "official homepage") return fallback.official;
   // Last resort: derive from the hostname so we never show a rel-type
   // string like "Purchase For Download" / "Lyrics" / "Free Streaming".
-  return siteNameFromHost(link.url) ?? "External link";
+  return siteNameFromHost(link.url) ?? fallback.external;
 }
 
 /**
@@ -378,6 +383,8 @@ export function ExternalLinks({
    *  (several are the same globe). */
   variant?: "icons" | "list";
 }) {
+  const t = useTranslations("Entity.links");
+  const fallback: LinkFallbackLabels = { official: t("official"), external: t("external") };
   // Dedupe and sort:
   //   1. drop dead-host links (Google+, Rdio, Vine, etc. — see
   //      DEAD_HOST_FRAGMENTS).
@@ -412,8 +419,8 @@ export function ExternalLinks({
       // One tile per service in the icon row; the list keeps every
       // link since its text tells them apart.
       if (variant === "list") return true;
-      const label = tooltipLabel(link);
-      return all.findIndex((o) => tooltipLabel(o) === label) === i;
+      const label = tooltipLabel(link, fallback);
+      return all.findIndex((o) => tooltipLabel(o, fallback) === label) === i;
     })
     .slice(0, 12);
 
@@ -441,7 +448,7 @@ export function ExternalLinks({
                 ) : (
                   <Globe className="text-muted-foreground size-4 shrink-0" aria-hidden />
                 )}
-                <span className="truncate">{tooltipLabel(link)}</span>
+                <span className="truncate">{tooltipLabel(link, fallback)}</span>
               </a>
             </li>
           );
@@ -453,7 +460,7 @@ export function ExternalLinks({
   return (
     <ul className="flex flex-wrap gap-2" role="list">
       {sorted.map((link) => {
-        const label = tooltipLabel(link);
+        const label = tooltipLabel(link, fallback);
         const src = faviconUrlForLink(link.url);
         // Render the country-stripped URL so Apple Music / iTunes /
         // Spotify auto-route to the user's storefront instead of the

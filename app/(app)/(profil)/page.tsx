@@ -32,7 +32,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BlockGrid } from "@/components/achordion/block-grid";
 import { ConcertsCard } from "@/components/achordion/overview/concerts-card";
 import { getConcertSettings } from "@/lib/concerts-server";
-import { artistAnniversaries, onThisDay, rediscoveries } from "@/lib/listening-memories";
+import { artistAnniversaries, monthDiscoveries, onThisDay, rediscoveries } from "@/lib/listening-memories";
 import { MemoriesBody } from "@/components/achordion/overview/memories-card";
 import { InsightCard } from "@/components/achordion/overview/insight-card";
 import { dailyInsight } from "@/lib/daily-insight";
@@ -191,6 +191,13 @@ async function HistoryCards() {
   const memoryDays = empty ? [] : onThisDay(listens, now, localize);
   const anniversaries = empty ? [] : artistAnniversaries(listens, now, localize);
   const faded = empty ? [] : rediscoveries(listens, now);
+  const discoveries = empty
+    ? {}
+    : monthDiscoveries(
+        listens,
+        stats.months.map((m) => `${m.year}-${String(m.month).padStart(2, "0")}`),
+        localize,
+      );
 
   const topArtist = stats.topArtists[0];
   const peak = stats.hours.some((n) => n > 0) ? peakHour(stats.hours) : null;
@@ -302,7 +309,7 @@ async function HistoryCards() {
           to: monthLabel(last.year, last.month),
         })}
       >
-        <MonthlyListensChart months={stats.months} summary={monthsSummary} />
+        <MonthlyListensChart months={stats.months} summary={monthsSummary} discoveries={discoveries} />
       </OverviewCard>
     ),
     hours: empty ? null : (

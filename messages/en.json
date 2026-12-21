@@ -392,7 +392,11 @@
       "other": "Other"
     },
     "bioTranslated": "Machine-translated by AI.",
-    "mood": "Mood (AI)"
+    "mood": "Mood (AI)",
+    "links": {
+      "official": "Official site",
+      "external": "External link"
+    }
   },
   "Actions": {
     "menu": "Track actions",
@@ -731,7 +735,9 @@
       "rediscover": "<artist>{name}</artist>: {count, plural, one {# listen} other {# listens}} in all, but nothing since {date}.",
       "topShare": "<artist>{name}</artist> makes up {percent}% of your listens over 12 months.",
       "peakHour": "You listen to the most music around {hour, number, ::00}:00."
-    }
+    },
+    "monthDiscovery": "Found this month: <artist>{name}</artist>, first heard that month, {count, plural, one {# listen} other {# listens}} since.",
+    "monthDiscoveryLegend": "A dot above a bar: that month you found an artist who became a favourite. Pick the month to see who."
   },
   "Setup": {
     "metaTitle": "Setup",
@@ -848,18 +854,21 @@
     "ongoing": "month in progress"
   },
   "Search": {
-    "label": "Search for an artist",
-    "placeholder": "Search for an artist…",
-    "open": "Search for an artist",
+    "label": "Search",
+    "placeholder": "Artist, album, track or page…",
+    "open": "Search",
     "clear": "Clear search",
     "mine": "Your artists",
     "catalog": "On MusicBrainz",
     "plays": "{count, plural, one {# listen} other {# listens}}",
-    "none": "No artist found.",
+    "none": "Nothing found.",
     "loading": "Searching…",
-    "catalogError": "MusicBrainz isn’t answering: only your artists are listed.",
+    "catalogError": "MusicBrainz isn’t answering: only your own library is listed.",
     "count": "{count, plural, =0 {No results} one {# result} other {# results}}",
-    "catalogBusy": "The MusicBrainz catalog is busy: only your artists are listed. Try again in a few seconds."
+    "catalogBusy": "The MusicBrainz catalog is busy: only your own library is listed. Try again in a few seconds.",
+    "pages": "Pages",
+    "albums": "Your albums",
+    "tracks": "Your tracks"
   },
   "Share": {
     "pageButton": "Share this page",
