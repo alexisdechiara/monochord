@@ -4,17 +4,24 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { OverviewStats } from "@/lib/overview-stats";
 import { IconTooltip } from "@/components/ui/icon-tooltip";
 import { cn } from "@/lib/utils";
+import { relativeDelta } from "@/lib/data-viz";
+import { DeltaBadge } from "@/components/ui/delta-badge";
+import { MetricValue } from "@/components/ui/metric-value";
+import { Sparkline } from "@/components/ui/sparkline";
 
 function Kpi({
   label,
   value,
   hint,
   info,
+  aside,
   main = false,
 }: {
   label: string;
   value: ReactNode;
   hint?: ReactNode;
+  /** Small picture beside the value (sparkline). */
+  aside?: ReactNode;
   /** Explanation behind an (i) button: tooltip on hover/focus, label for screen readers. */
   info?: string;
   main?: boolean;
@@ -40,15 +47,18 @@ function Kpi({
           </IconTooltip>
         )}
       </p>
-      <p
-        className={cn(
-          "mt-1 truncate font-semibold tracking-tight tabular-nums",
-          main ? "text-3xl sm:text-4xl" : "text-2xl",
-        )}
-      >
-        {value}
-      </p>
-      {hint && <p className="text-muted-foreground mt-1 truncate text-xs">{hint}</p>}
+      <div className="mt-1 flex min-w-0 items-end justify-between gap-3">
+        <p
+          className={cn(
+            "min-w-0 truncate font-semibold tracking-tight tabular-nums",
+            main ? "text-3xl sm:text-4xl" : "text-2xl",
+          )}
+        >
+          {value}
+        </p>
+        {aside && <div className="mb-1 shrink-0">{aside}</div>}
+      </div>
+      {hint && <div className="text-muted-foreground mt-1 flex min-w-0 items-center gap-1.5 text-xs">{hint}</div>}
     </div>
   );
 }
@@ -63,24 +73,29 @@ export function KpiRow({ stats, currentMonth }: { stats: OverviewStats; currentM
   const monthName = (year: number, month: number) =>
     format.dateTime(new Date(Date.UTC(year, month - 1, 15)), { month: "long", timeZone: "UTC" });
   const pct = (n: number) => format.number(n, { style: "percent", maximumFractionDigits: 0 });
-  const { count, previous } = stats.week;
-  const change = previous > 0 ? (count - previous) / previous : null;
+  const { count, previous, days } = stats.week;
+  const change = previous > 0 ? relativeDelta(count, previous) : null;
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
       <Kpi
         main
         label={t("kpiWeek")}
-        value={t("kpiWeekValue", { count })}
+        value={
+          <>
+            <MetricValue value={count} />
+            <span className="text-muted-foreground ml-1.5 text-sm font-medium">{t("kpiWeekUnit", { count })}</span>
+          </>
+        }
+        aside={<Sparkline values={days} provisional width={88} height={32} label={t("kpiWeekSpark")} />}
         hint={
           change !== null ? (
-            <span className={change >= 0 ? "text-foreground" : undefined}>
-              {t("kpiWeekChange", {
-                change: format.number(change, { style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero" }),
-              })}
-            </span>
+            <>
+              <DeltaBadge delta={change} tone="primary" />
+              <span className="truncate">{t("kpiWeekChangeLabel")}</span>
+            </>
           ) : (
-            t("kpiWeekNoPrevious")
+            <span className="truncate">{t("kpiWeekNoPrevious")}</span>
           )
         }
         info={t("kpiWeekInfo")}

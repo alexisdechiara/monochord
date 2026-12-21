@@ -1,4 +1,4 @@
-import { getListenerMilestones, type MilestoneId } from "@/lib/listener-milestones";
+import { getListenerMilestones, STREAK_CHIP_MIN, type MilestoneId } from "@/lib/listener-milestones";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { IconTooltip } from "@/components/ui/icon-tooltip";
 
@@ -10,12 +10,28 @@ import { IconTooltip } from "@/components/ui/icon-tooltip";
 export async function ListenerMilestones({
   name,
   omit = [],
+  streakDays,
 }: {
   name: string;
   /** Milestones shown elsewhere on the page. */
   omit?: MilestoneId[];
+  /**
+   * Current streak from the local history (same rule as the Records card).
+   * When given it replaces ListenBrainz's month-of-activity guess, so the
+   * chip and the card never disagree.
+   */
+  streakDays?: number;
 }) {
-  const milestones = (await getListenerMilestones(name)).filter((m) => !omit.includes(m.id));
+  let milestones = (await getListenerMilestones(name)).filter((m) => !omit.includes(m.id));
+  if (streakDays !== undefined) {
+    milestones = milestones.filter((m) => m.id !== "streak");
+    if (streakDays >= STREAK_CHIP_MIN && !omit.includes("streak")) {
+      const at = milestones.findIndex((m) => m.id === "listeningSince");
+      const chip = { id: "streak" as const, value: streakDays };
+      if (at < 0) milestones.push(chip);
+      else milestones.splice(at, 0, chip);
+    }
+  }
   if (milestones.length === 0) return null;
   const [t, format] = await Promise.all([
     getTranslations("Milestones"),

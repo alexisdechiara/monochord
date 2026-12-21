@@ -594,7 +594,7 @@
     "lovesAll": "Voir les {count, number}",
     "lovesEmpty": "Aucun titre aimé pour l’instant.",
     "calendarTitle": "Ton année jour par jour",
-    "calendarSubtitle": "Plus longue série : {streak, plural, one {# jour} other {# jours}} · {active, plural, one {# jour} other {# jours}} avec écoute",
+    "calendarSubtitle": "Sur 12 mois : plus longue série de {streak, plural, one {# jour} other {# jours}} · {active, plural, one {# jour} other {# jours}} avec écoute",
     "calendarBiggest": "plus grosse journée le {date} ({count, number})",
     "calendarLess": "moins",
     "calendarMore": "plus",
@@ -626,11 +626,9 @@
     "listensCount": "{count, plural, one {# écoute} other {# écoutes}}",
     "listensLabel": "Écoutes",
     "recentAll": "Tout l’historique",
-    "kpiWeek": "Cette semaine",
-    "kpiWeekValue": "{count, plural, one {# écoute} other {# écoutes}}",
-    "kpiWeekChange": "{change} sur la semaine d’avant",
-    "kpiWeekNoPrevious": "Rien à comparer la semaine d’avant",
-    "kpiWeekInfo": "Depuis lundi, comparé à la semaine d’avant, de lundi au même jour et à la même heure.",
+    "kpiWeek": "7 derniers jours",
+    "kpiWeekNoPrevious": "Rien à comparer sur les 7 jours d’avant",
+    "kpiWeekInfo": "Écoutes des 7 derniers jours jusqu’à maintenant, comparées aux 7 jours d’avant. La courbe montre chaque jour, aujourd’hui en pointillés.",
     "kpiArtistsMonth": "Artistes en {month}",
     "kpiArtistsOf": "sur {total, number} en 12 mois",
     "kpiTop10Hint": "des écoutes vont à 10 artistes",
@@ -701,7 +699,10 @@
       "upcoming": "À venir",
       "heard": "écouté",
       "footer": "Vérifié sur MusicBrainz pour {count} de tes artistes"
-    }
+    },
+    "kpiWeekUnit": "{count, plural, one {écoute} other {écoutes}}",
+    "kpiWeekChangeLabel": "sur les 7 jours d’avant",
+    "kpiWeekSpark": "Écoutes jour par jour sur les 7 derniers jours"
   },
   "Setup": {
     "metaTitle": "Installation",

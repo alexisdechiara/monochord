@@ -73,11 +73,11 @@ export interface OverviewStats {
   /** Listens in the 12-month window. */
   listenCount: number;
   /**
-   * This week (local Monday to now) against the same stretch of the
-   * week before (Monday to the same weekday and hour), so a Tuesday
-   * isn't compared with a whole week.
+   * The last 7 days (rolling, up to now) against the 7 days before, so the
+   * figure never drops to zero on a Monday. `days` holds one count per
+   * local day, oldest first, today (unfinished) last.
    */
-  week: { count: number; previous: number };
+  week: { count: number; previous: number; days: number[] };
   /** Average listens per day over the days the window covers. */
   perDay: number;
   distinctArtists: number;
@@ -200,21 +200,24 @@ export function overviewStats(
     }
   }
 
-  // This week vs the same span of the week before, in local days.
-  const weekday = (new Date(today).getUTCDay() + 6) % 7;
-  const monday = new Date(today - weekday * DAY);
-  const prevMonday = new Date(today - (weekday + 7) * DAY);
-  const mondayKey = dayKey(monday.getUTCFullYear(), monday.getUTCMonth() + 1, monday.getUTCDate());
-  const prevMondayKey = dayKey(prevMonday.getUTCFullYear(), prevMonday.getUTCMonth() + 1, prevMonday.getUTCDate());
-  const week = { count: 0, previous: 0 };
+  // The last 7 days (rolling, so a Monday isn't empty) against the 7
+  // before, plus one count per local day for the sparkline (today last).
+  const week = { count: 0, previous: 0, days: new Array<number>(7).fill(0) };
+  const firstDayKeys: string[] = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today - i * DAY);
+    firstDayKeys.push(dayKey(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()));
+  }
   for (const l of listens) {
     if (l.ts > nowTs) continue;
-    const p = local(l.ts);
-    const key = dayKey(p.y, p.m, p.d);
-    if (key >= mondayKey) week.count++;
-    else if (key >= prevMondayKey) {
-      if (l.ts <= nowTs - 7 * 86_400) week.previous++;
-    } else break;
+    const age = nowTs - l.ts;
+    if (age < 7 * 86_400) {
+      week.count++;
+      const p = local(l.ts);
+      const at = firstDayKeys.indexOf(dayKey(p.y, p.m, p.d));
+      if (at >= 0) week.days[at]++;
+    } else if (age < 14 * 86_400) week.previous++;
+    else break;
   }
 
   const tops = topsOf(inWindow, limit);

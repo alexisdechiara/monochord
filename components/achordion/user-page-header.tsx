@@ -11,6 +11,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { getProfileDescription } from "@/lib/profile-description";
 import { getListenHistory } from "@/lib/listen-history";
 import { profileFacts } from "@/lib/profile-facts";
+import { currentStreakDays } from "@/lib/listening-records";
 import { listenerPortrait } from "@/lib/listener-portrait";
 import { nowSeconds } from "@/lib/listen-aggregate";
 import { displayTimeZone } from "@/lib/display-timezone";
@@ -150,6 +151,11 @@ export async function UserPageHeader({ name }: { name: string }) {
                   <ListenerMilestones
                     name={name}
                     omit={facts.since ? ["listeningSince"] : []}
+                    streakDays={
+                      listens.length
+                        ? currentStreakDays(listens, nowSeconds(), displayTimeZone())
+                        : undefined
+                    }
                   />
                 </Suspense>
               </ul>

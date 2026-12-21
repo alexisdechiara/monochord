@@ -1,7 +1,7 @@
 // Run with: npm run test:unit   (node --test, native TypeScript)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { listeningRecords, ESTIMATED_TRACK_MS } from "./listening-records.ts";
+import { currentStreakDays, listeningRecords, ESTIMATED_TRACK_MS } from "./listening-records.ts";
 import type { StoredListen } from "./listen-history-core.ts";
 
 const TZ = "UTC";
@@ -98,4 +98,16 @@ test("artists match across MBID and name only via the first MBID", () => {
   assert.equal(r.artistLoop?.count, 2);
   assert.equal(r.artistLoop?.artistMbid, "m1");
   assert.equal(r.trackLoop, null);
+});
+
+test("currentStreakDays agrees with the records card", () => {
+  const h = hist(
+    l("2026-12-01T10:00:00Z"),
+    l("2026-12-14T10:00:00Z"), l("2026-12-15T10:00:00Z"), l("2026-12-15T12:00:00Z"), l("2026-12-16T10:00:00Z"),
+  );
+  for (const now of ["2026-12-16T20:00:00Z", "2026-12-17T08:00:00Z", "2026-12-19T08:00:00Z"]) {
+    assert.equal(currentStreakDays(h, at(now), TZ), listeningRecords(h, at(now), TZ).current.days, now);
+  }
+  assert.equal(currentStreakDays(h, at("2026-12-17T08:00:00Z"), TZ), 3);
+  assert.equal(currentStreakDays([], at("2026-12-17T08:00:00Z"), TZ), 0);
 });

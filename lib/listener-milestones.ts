@@ -24,6 +24,9 @@ import {
  * with embarrassing milestones like "5 plays".
  */
 
+/** A streak shorter than this isn't worth a chip. */
+export const STREAK_CHIP_MIN = 7;
+
 export type MilestoneId = "totalPlays" | "distinctArtists" | "streak" | "listeningSince";
 
 export interface Milestone {
@@ -118,7 +121,7 @@ function composeMilestones(data: RawData): Milestone[] {
     out.push({ id: "distinctArtists", value: data.distinctArtists });
   }
 
-  if (data.currentStreakDays >= 7) {
+  if (data.currentStreakDays >= STREAK_CHIP_MIN) {
     out.push({ id: "streak", value: data.currentStreakDays });
   }
 

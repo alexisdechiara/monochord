@@ -594,7 +594,7 @@
     "lovesAll": "See all {count, number}",
     "lovesEmpty": "No loved tracks yet.",
     "calendarTitle": "Your year, day by day",
-    "calendarSubtitle": "Longest streak: {streak, plural, one {# day} other {# days}} · {active, plural, one {# day} other {# days}} with listens",
+    "calendarSubtitle": "Over 12 months: longest streak {streak, plural, one {# day} other {# days}} · {active, plural, one {# day} other {# days}} with listens",
     "calendarBiggest": "biggest day on {date} ({count, number})",
     "calendarLess": "less",
     "calendarMore": "more",
@@ -626,11 +626,9 @@
     "listensCount": "{count, plural, one {# listen} other {# listens}}",
     "listensLabel": "Listens",
     "recentAll": "Full history",
-    "kpiWeek": "This week",
-    "kpiWeekValue": "{count, plural, one {# listen} other {# listens}}",
-    "kpiWeekChange": "{change} on the week before",
-    "kpiWeekNoPrevious": "Nothing to compare with the week before",
-    "kpiWeekInfo": "Since Monday, compared with the week before from Monday to the same day and hour.",
+    "kpiWeek": "Last 7 days",
+    "kpiWeekNoPrevious": "Nothing to compare with the 7 days before",
+    "kpiWeekInfo": "Listens over the last 7 days up to now, compared with the 7 days before. The line shows each day, today dotted.",
     "kpiArtistsMonth": "Artists in {month}",
     "kpiArtistsOf": "out of {total, number} in 12 months",
     "kpiTop10Hint": "of listens go to 10 artists",
@@ -701,7 +699,10 @@
       "upcoming": "Coming",
       "heard": "heard",
       "footer": "Checked on MusicBrainz for {count} of your artists"
-    }
+    },
+    "kpiWeekUnit": "{count, plural, one {listen} other {listens}}",
+    "kpiWeekChangeLabel": "on the 7 days before",
+    "kpiWeekSpark": "Listens day by day over the last 7 days"
   },
   "Setup": {
     "metaTitle": "Setup",
