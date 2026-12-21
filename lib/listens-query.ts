@@ -27,8 +27,28 @@ export function fold(s: string): string {
     .trim();
 }
 
+/** A calendar month in the display time zone, from `?month=YYYY-MM`. */
+export interface ListensMonth {
+  y: number;
+  m: number;
+}
+
+export function parseMonth(raw: string | undefined): ListensMonth | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(raw ?? "");
+  if (!match) return null;
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  return y >= 2000 && y <= 2100 && m >= 1 && m <= 12 ? { y, m } : null;
+}
+
+export function monthParam(month: ListensMonth): string {
+  return `${month.y}-${String(month.m).padStart(2, "0")}`;
+}
+
 export interface ListensFilter {
   period: ListensPeriod;
+  /** One local month; takes the place of `period` when set. */
+  month?: ListensMonth | null;
   q?: string;
   artist?: string;
 }
@@ -66,7 +86,14 @@ export function filterListens(
   now: number,
   localize: Localize,
 ): StoredListen[] {
-  let out = inPeriod(listens, filter.period, now, localize);
+  const month = filter.month;
+  let out = month
+    ? listens.filter((l) => {
+        if (l.ts > now) return false;
+        const p = localize(l.ts);
+        return p.y === month.y && p.m === month.m;
+      })
+    : inPeriod(listens, filter.period, now, localize);
   if (filter.artist) {
     const a = fold(filter.artist);
     out = out.filter((l) => fold(l.artist) === a);

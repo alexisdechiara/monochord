@@ -116,7 +116,9 @@
         "timeout": "L'IA a mis trop de temps à répondre.",
         "upstream": "L'IA n'a pas répondu, réessaie."
       }
-    }
+    },
+    "monthFilter": "Écoutes de {month}",
+    "monthClear": "Voir toutes les écoutes"
   },
   "Stats": {
     "topArtists": "Top artistes",
@@ -702,7 +704,10 @@
     },
     "kpiWeekUnit": "{count, plural, one {écoute} other {écoutes}}",
     "kpiWeekChangeLabel": "sur les 7 jours d’avant",
-    "kpiWeekSpark": "Écoutes jour par jour sur les 7 derniers jours"
+    "kpiWeekSpark": "Écoutes jour par jour sur les 7 derniers jours",
+    "monthPickLabel": "Mois à afficher",
+    "monthPickCount": "{count, plural, =0 {aucune écoute} one {# écoute} other {# écoutes}}",
+    "monthPickLink": "Voir ces écoutes"
   },
   "Setup": {
     "metaTitle": "Installation",

@@ -116,7 +116,9 @@
         "timeout": "The AI took too long to answer.",
         "upstream": "The AI didn't answer, try again."
       }
-    }
+    },
+    "monthFilter": "Listens in {month}",
+    "monthClear": "Show all listens"
   },
   "Stats": {
     "topArtists": "Top artists",
@@ -702,7 +704,10 @@
     },
     "kpiWeekUnit": "{count, plural, one {listen} other {listens}}",
     "kpiWeekChangeLabel": "on the 7 days before",
-    "kpiWeekSpark": "Listens day by day over the last 7 days"
+    "kpiWeekSpark": "Listens day by day over the last 7 days",
+    "monthPickLabel": "Month to show",
+    "monthPickCount": "{count, plural, =0 {no listens} one {# listen} other {# listens}}",
+    "monthPickLink": "See these listens"
   },
   "Setup": {
     "metaTitle": "Setup",
