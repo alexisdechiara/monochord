@@ -65,3 +65,12 @@ export function defaultIsEmpty(data: unknown): boolean {
   }
   return false;
 }
+
+/**
+ * Whether a card built on this result has something to show: data, or
+ * an error the visitor can retry. "Not computed yet" and "nothing for
+ * the period" hide the card on the overview instead of an empty shell.
+ */
+export function hasStats<T>(result: StatResult<T>): boolean {
+  return result.status === "ok" || result.status === "error";
+}

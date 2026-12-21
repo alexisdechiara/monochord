@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import {
   calendarLevel,
@@ -24,7 +24,9 @@ const PHONE_WEEKS = 26;
  * Rolling year of listens, one cell per day, weeks as columns. Every
  * day is a button: hover, focus or tap names it under the grid, and the
  * arrow keys move between days (one roving tab stop for the grid).
- * Below 640 px only the last six months are shown.
+ * The grid fills the card's width: weeks share the width equally and
+ * each day stays square, so the height follows. Below 640 px only the
+ * last six months are shown.
  */
 export function YearCalendar({ days, summary }: { days: CalendarDay[]; summary: string }) {
   const t = useTranslations("Overview");
@@ -32,11 +34,6 @@ export function YearCalendar({ days, summary }: { days: CalendarDay[]; summary: 
   const [selected, setSelected] = useState<number | null>(null);
   const [focusIndex, setFocusIndex] = useState(days.length - 1);
   const cells = useRef<Array<HTMLButtonElement | null>>([]);
-  const scroller = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = scroller.current;
-    if (el) el.scrollLeft = el.scrollWidth;
-  }, []);
 
   const max = days.reduce((m, d) => Math.max(m, d.count), 0);
   const weeks = Math.ceil(days.length / 7);
@@ -84,10 +81,15 @@ export function YearCalendar({ days, summary }: { days: CalendarDay[]; summary: 
 
   const shown = selected !== null ? days[selected] : null;
   const ranges = calendarLevelRanges(max);
+  // Week columns: every week on a large screen, the last six months on a phone.
+  const columns = {
+    "--weeks-all": `repeat(${weeks}, minmax(0, 1fr))`,
+    "--weeks-phone": `repeat(${weeks - firstPhoneWeek}, minmax(0, 1fr))`,
+  } as CSSProperties;
   const labelRow = (from: number, className: string) => (
     <div
-      className={cn("text-muted-foreground grid text-xs leading-4", className)}
-      style={{ gridTemplateColumns: `repeat(${weeks - from}, var(--cell-step))` }}
+      className={cn("text-muted-foreground grid gap-x-[2px] text-xs leading-4 sm:gap-x-[3px]", className)}
+      style={{ gridTemplateColumns: `repeat(${weeks - from}, minmax(0, 1fr))` }}
       aria-hidden
     >
       {monthLabels
@@ -102,19 +104,15 @@ export function YearCalendar({ days, summary }: { days: CalendarDay[]; summary: 
 
   return (
     <div className="min-w-0">
-      <div
-        ref={scroller}
-        className="overflow-x-auto pb-1 [--cell-step:13px] [--cell:10px] sm:[--cell-step:14px] sm:[--cell:11px]"
-      >
-        <div className="inline-grid grid-cols-[auto_auto] gap-x-1.5 gap-y-1">
+      <div className="pb-1">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-1.5 gap-y-1">
           <span />
           <div>
             {labelRow(0, "max-sm:hidden")}
             {labelRow(firstPhoneWeek, "sm:hidden")}
           </div>
           <div
-            className="text-muted-foreground grid gap-[3px] text-[10px] leading-none"
-            style={{ gridTemplateRows: "repeat(7, var(--cell))" }}
+            className="text-muted-foreground grid grid-rows-7 gap-[2px] text-[10px] leading-none sm:gap-[3px]"
             aria-hidden
           >
             {dayLetters.map((l, i) => (
@@ -126,8 +124,8 @@ export function YearCalendar({ days, summary }: { days: CalendarDay[]; summary: 
           <div
             role="group"
             aria-label={summary}
-            className="grid grid-flow-col gap-[3px]"
-            style={{ gridTemplateRows: "repeat(7, var(--cell))", gridAutoColumns: "var(--cell)" }}
+            className="grid grid-flow-col grid-rows-7 gap-[2px] [grid-template-columns:var(--weeks-phone)] sm:gap-[3px] sm:[grid-template-columns:var(--weeks-all)]"
+            style={columns}
             onMouseLeave={() => setSelected(null)}
           >
             {days.map((d, i) => (
@@ -148,7 +146,7 @@ export function YearCalendar({ days, summary }: { days: CalendarDay[]; summary: 
                 onClick={() => setSelected(i)}
                 onKeyDown={(e) => move(e, i)}
                 className={cn(
-                  "focus-visible:ring-ring rounded-[2px] outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
+                  "focus-visible:ring-ring aspect-square w-full rounded-[2px] outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
                   selected === i && "ring-foreground ring-1",
                   Math.floor(i / 7) < firstPhoneWeek && "max-sm:hidden",
                   LEVEL_CLASS[calendarLevel(d.count, max)],

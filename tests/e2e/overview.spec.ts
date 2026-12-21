@@ -2,27 +2,20 @@ import { expect, test } from "@playwright/test";
 import { assertCleanRoute } from "./_helpers";
 
 /**
- * Overview page, visitor journey. The history may still be empty on a
- * fresh CI boot, so this checks the page's structure (every card is
- * there, with a heading) rather than numbers.
+ * Overview page, visitor journey. A card with nothing to show (empty
+ * history on a fresh CI boot, a statistic ListenBrainz hasn't computed)
+ * is left out, so this checks the structure of the cards that are
+ * there (each one has its heading) rather than a fixed list.
  */
 test("overview: every card renders for a visitor, with no write controls", async ({ page }) => {
   await assertCleanRoute(page, "/", { expectedText: /Monochord/i });
-  for (const title of [
-    "Recent listens",
-    "Latest loves",
-    "Your year, day by day",
-    "Streaks and records",
-    "Where your artists come from",
-    "New from your artists",
-    "Your listens, month by month",
-    "When you listen",
-    "Your genres",
-    "Top artists",
-    "Top albums",
-  ]) {
-    await expect(page.getByRole("heading", { level: 2, name: title })).toBeVisible();
+  const cards = page.locator("[data-block] > section");
+  const count = await cards.count();
+  for (let i = 0; i < count; i++) {
+    await expect(cards.nth(i).getByRole("heading", { level: 2 })).toBeVisible();
   }
+  // No empty-history placeholder card: those cards are left out instead.
+  await expect(page.getByText(/this card will fill in/i)).toHaveCount(0);
   // h1 (profile name) comes before every card heading.
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   // Visitors never get owner actions.

@@ -1,5 +1,6 @@
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { getArtistMapStat } from "@/lib/lb-stats";
+import { hasStats } from "@/lib/stat-result";
 import { countryName } from "@/lib/country-codes";
 import { countryRows } from "@/lib/world-map";
 import { StatState } from "@/components/achordion/stat-state";
@@ -20,6 +21,7 @@ export async function WorldMapCard({ name }: { name: string }) {
     getFormatter(),
     getLocale(),
   ]);
+  if (!hasStats(result)) return null;
   return (
     <OverviewCard id="world-map" title={t("title")} subtitle={t("subtitle")}>
       <StatState result={result}>

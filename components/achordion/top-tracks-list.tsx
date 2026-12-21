@@ -42,7 +42,7 @@ export function TopTracksList({ tracks }: { tracks: TrackEntry[] }) {
         return (
           <li
             key={`${t.recording_mbid ?? t.track_name}-${i}`}
-            className="group flex items-center gap-3 py-3"
+            className="group flex h-16 items-center gap-3"
           >
             <span className="text-muted-foreground w-5 shrink-0 text-right text-xs tabular-nums">
               {i + 1}

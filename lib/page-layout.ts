@@ -95,8 +95,8 @@ export const DEFAULT_LAYOUTS: Record<LayoutPage, PageLayout> = {
     version: 1,
     blocks: [
       { id: "kpis", visible: true, width: "full", mobile: true },
-      { id: "recent", visible: true, width: "half", mobile: true },
-      { id: "loves", visible: true, width: "half", mobile: true },
+      { id: "recent", visible: true, width: "two-thirds", mobile: true },
+      { id: "loves", visible: true, width: "third", mobile: true },
       { id: "calendar", visible: true, width: "full", mobile: true },
       { id: "records", visible: true, width: "full", mobile: true },
       { id: "months", visible: true, width: "third", mobile: true },

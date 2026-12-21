@@ -4,6 +4,7 @@ import { ArrowUpRight, Ellipsis, LogOut, Settings2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
+import { MONOCHORD_SITE_URL } from "@/lib/project-links";
 import { Wordmark } from "./wordmark";
 import { ThemeToggle } from "./theme-toggle";
 import { ArtistSearch } from "./artist-search";
@@ -51,6 +52,16 @@ export function SiteHeader({ owner }: { owner: string }) {
             {t("listenbrainz")}
             <ArrowUpRight aria-hidden className="size-3.5" />
           </a>
+          <a
+            href={MONOCHORD_SITE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t("externalLink", { label: t("showcase") })}
+            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-0.5 rounded-md px-2 py-1.5 text-sm whitespace-nowrap transition-colors"
+          >
+            {t("showcase")}
+            <ArrowUpRight aria-hidden className="size-3.5" />
+          </a>
         </nav>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2 md:ml-2">
           {/* Below md the two external links fold into a menu. */}
@@ -75,6 +86,13 @@ export function SiteHeader({ owner }: { owner: string }) {
                 {t("listenbrainz")}
                 <ArrowUpRight aria-hidden className="ml-auto" />
               </DropdownMenuItem>
+              <DropdownMenuItem
+                className="pointer-coarse:min-h-11"
+                render={<a href={MONOCHORD_SITE_URL} target="_blank" rel="noopener noreferrer" />}
+              >
+                {t("showcase")}
+                <ArrowUpRight aria-hidden className="ml-auto" />
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <ThemeToggle />
@@ -91,9 +109,6 @@ export function SiteHeader({ owner }: { owner: string }) {
                   <Settings2 aria-hidden className="size-4" />
                 </Button>
               ) : null}
-              <span className="text-muted-foreground hidden max-w-[220px] truncate text-sm sm:inline">
-                {t("signedInAs", { name: username })}
-              </span>
               <Button
                 variant="ghost"
                 size="sm"

@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { Heart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CoverArt } from "@/components/achordion/cover-art";
 import { artistHref, recordingHref } from "@/lib/entity-links";
 import type { LovedTrack } from "@/lib/loves";
 
-/** Compact list of the newest loves: cover left, heart right. */
+/** Compact list of the newest loves: small cover, title and artist. */
 export function LatestLoves({ tracks }: { tracks: LovedTrack[] }) {
   const t = useTranslations("Overview");
   if (tracks.length === 0) {
@@ -14,11 +13,11 @@ export function LatestLoves({ tracks }: { tracks: LovedTrack[] }) {
   return (
     <ul className="divide-border/60 divide-y">
       {tracks.map((tr, i) => (
-        <li key={`${tr.recordingMbid ?? tr.trackName}-${i}`} className="flex min-h-11 items-center gap-3 py-2">
+        <li key={`${tr.recordingMbid ?? tr.trackName}-${i}`} className="flex min-h-11 items-center gap-2.5 py-1">
           <CoverArt
             src={tr.cover}
             alt={tr.releaseName ?? tr.trackName}
-            size={40}
+            size={32}
             fallbackArtist={tr.artistName}
             fallbackAlbum={tr.releaseName ?? undefined}
             fallbackTrack={tr.releaseName ? undefined : tr.trackName}
@@ -43,7 +42,6 @@ export function LatestLoves({ tracks }: { tracks: LovedTrack[] }) {
               </Link>
             </p>
           </div>
-          <Heart className="size-4 shrink-0 fill-rose-500 text-rose-500" aria-hidden />
         </li>
       ))}
     </ul>

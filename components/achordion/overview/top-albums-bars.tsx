@@ -19,7 +19,7 @@ export function TopAlbumsBars({ albums }: { albums: AlbumTop[] }) {
   return (
     <ol className="divide-border/60 divide-y">
       {albums.map((a, i) => (
-        <li key={`${a.release_group_mbid ?? a.release_group_name}-${i}`} className="flex items-center gap-3 py-2.5 pointer-coarse:py-3">
+        <li key={`${a.release_group_mbid ?? a.release_group_name}-${i}`} className="flex h-16 items-center gap-3">
           <span className="text-muted-foreground w-5 shrink-0 text-xs tabular-nums">{i + 1}</span>
           <CoverArt
             src={coverFor(a)}

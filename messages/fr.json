@@ -10,19 +10,22 @@
   "Header": {
     "home": "Monochord, accueil",
     "listenbrainz": "ListenBrainz",
+    "showcase": "À propos de Monochord",
     "externalLink": "{label} (s’ouvre dans un nouvel onglet)",
     "signIn": "Se connecter",
-    "signedInAs": "Connecté · {name}",
     "signOut": "Se déconnecter",
     "toggleTheme": "Changer de thème",
-    "elsewhere": "Ce profil ailleurs",
+    "elsewhere": "Liens",
     "admin": "Personnaliser"
   },
   "Footer": {
     "builtOn": "Construit sur <lb>ListenBrainz</lb> et <mb>MusicBrainz</mb>.",
-    "fork": "Fork d’<link>Achordion</link> · <profile>voir ce profil sur Achordion</profile>",
     "source": "Code source",
-    "madeBy": "Réalisé avec <heart></heart> par <link>Alexis De Chiara</link>",
+    "madeBy": "Réalisé avec <heart></heart> par <link>Alexis De Chiara</link>.",
+    "navLabel": "Liens",
+    "site": "Site de Monochord",
+    "achordion": "Achordion",
+    "achordionProfile": "Ce profil sur Achordion",
     "love": "amour"
   },
   "Tabs": {
@@ -41,12 +44,9 @@
     "relations": "Relations"
   },
   "Profile": {
-    "eyebrow": "Profil ListenBrainz",
     "listenBrainzDown": "ListenBrainz ne répond pas",
     "currentlySpinning": "Tourne en boucle en ce moment : <artists></artists>.",
-    "eyebrowSince": "Profil ListenBrainz · écoute depuis {date}",
-    "discovery": "Découverte du mois · <artist></artist>",
-    "discoveryWhy": "Entendu pour la première fois ce mois-ci, {count, plural, one {# écoute} other {# écoutes}} depuis."
+    "eyebrowSince": "Écoute depuis {date}"
   },
   "Listens": {
     "title": "Écoutes",
@@ -149,7 +149,6 @@
     "heatmapCell": "{day} {hour} h · {count, plural, one {# écoute} other {# écoutes}}",
     "heatmapLegend": "{count, plural, one {écoute} other {écoutes}} · plus foncé = plus d'écoutes",
     "genres": "Tes genres",
-    "sectionsLabel": "Sections de la page",
     "sections": {
       "activity": "Activité",
       "tops": "Tops",
@@ -172,7 +171,6 @@
     "fading": {
       "title": "Délaissés",
       "subtitle": "Artistes beaucoup moins écoutés que sur la période d’avant",
-      "allTimeNote": "« Tout » n’a pas de période d’avant : on compare les 12 derniers mois aux 12 d’avant.",
       "none": "Aucun artiste délaissé : tu restes fidèle.",
       "change": "{before} → {after}",
       "noPrevious": "Pas assez d’historique sur la période d’avant pour comparer. Choisis une période plus récente.",
@@ -625,7 +623,6 @@
     "topArtistsTitle": "Top artistes",
     "topAlbumsTitle": "Top albums",
     "last12Months": "12 derniers mois",
-    "historyEmptyCard": "L’historique d’écoute est en cours de récupération : cette carte se remplira dès les premières écoutes enregistrées.",
     "listensCount": "{count, plural, one {# écoute} other {# écoutes}}",
     "listensLabel": "Écoutes",
     "recentAll": "Tout l’historique",

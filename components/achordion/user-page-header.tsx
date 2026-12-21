@@ -9,14 +9,11 @@ import { ListenerMilestones } from "./listener-milestones";
 import { NowPlayingDisc, type LastListen } from "./now-playing-disc";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getProfileDescription } from "@/lib/profile-description";
-import Link from "next/link";
 import { getListenHistory } from "@/lib/listen-history";
 import { profileFacts } from "@/lib/profile-facts";
 import { listenerPortrait } from "@/lib/listener-portrait";
 import { nowSeconds } from "@/lib/listen-aggregate";
 import { displayTimeZone } from "@/lib/display-timezone";
-import { artistHref } from "@/lib/entity-links";
-import { IconTooltip } from "@/components/ui/icon-tooltip";
 import { SectionTabs, type SectionTab } from "./section-tabs";
 import { getGlobalLayout } from "@/lib/page-layout-server";
 import { PageShareButton } from "./share-button";
@@ -38,8 +35,8 @@ export const PROFILE_TABS = [
 /**
  * Profile header shared by every page: avatar, "listening since"
  * eyebrow, name, template-written listener portrait, chips (archetypes,
- * discovery of the month, milestones), the now-playing record and the
- * tabs. The since month, the discovery and the last listen come from
+ * milestones), the now-playing record and the
+ * tabs. The since month and the last listen come from
  * the cached history on disk (no upstream call).
  */
 export async function UserPageHeader({ name }: { name: string }) {
@@ -89,8 +86,7 @@ export async function UserPageHeader({ name }: { name: string }) {
           },
         ),
       })
-    : t("Profile.eyebrow");
-  const discovery = facts.discovery;
+    : null;
   const hiddenTabs = new Set<string>(getGlobalLayout().hiddenTabs);
   const tabs: SectionTab[] = PROFILE_TABS.filter(
     (tab) => !hiddenTabs.has(tab.key),
@@ -115,9 +111,11 @@ export async function UserPageHeader({ name }: { name: string }) {
               fallbackClassName="text-xl"
             />
             <div className="w-full min-w-0 sm:w-auto sm:flex-[1_1_420px]">
-              <p className="text-muted-foreground text-xs tracking-wide uppercase">
-                {eyebrow}
-              </p>
+              {eyebrow && (
+                <p className="text-muted-foreground text-xs tracking-wide uppercase">
+                  {eyebrow}
+                </p>
+              )}
               {/* Below 640 px the avatar shrinks onto the name line. */}
               <div className="flex min-w-0 items-center gap-3">
                 <UserAvatar
@@ -137,7 +135,7 @@ export async function UserPageHeader({ name }: { name: string }) {
               <Suspense fallback={null}>
                 <ListenerBioRow name={name} artists={portrait?.spinning} />
               </Suspense>
-              {/* Archetype, discovery and milestone chips wrap together as
+              {/* Archetype and milestone chips wrap together as
                 one strip. Each child renders bare `<li>` elements. */}
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 <Suspense fallback={null}>
@@ -146,39 +144,6 @@ export async function UserPageHeader({ name }: { name: string }) {
                     archetypes={portrait?.archetypes}
                   />
                 </Suspense>
-                {discovery && (
-                  <li className="inline-flex">
-                    <IconTooltip
-                      side="top"
-                      align="center"
-                      label={
-                        <span className="block max-w-[260px] text-left text-xs leading-4 whitespace-normal normal-case tracking-normal">
-                          {t("Profile.discoveryWhy", {
-                            count: discovery.count,
-                          })}
-                        </span>
-                      }
-                      className="bg-primary/15 text-primary h-6 max-w-[260px] items-center rounded-full px-2.5 text-xs font-medium"
-                    >
-                      <span className="truncate">
-                        {t.rich("Profile.discovery", {
-                          artist: () => (
-                            <Link
-                              href={artistHref({
-                                mbid: discovery.mbid,
-                                name: discovery.name,
-                              })}
-                              prefetch={false}
-                              className="underline-offset-2 hover:underline"
-                            >
-                              {discovery.name}
-                            </Link>
-                          ),
-                        })}
-                      </span>
-                    </IconTooltip>
-                  </li>
-                )}
                 <Suspense fallback={null}>
                   {/* "Listening since" is already in the eyebrow when the
                     history knows the first month. */}

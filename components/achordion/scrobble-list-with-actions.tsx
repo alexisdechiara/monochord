@@ -62,6 +62,7 @@ export function ScrobbleListWithActions({
             <TrackActionsMenu
               track={ref}
               viewer={viewer}
+              loveShown
               onEdit={() => setEditing(key)}
               onHide={() => setHiddenKey(key, true)}
               onRestore={() => setHiddenKey(key, false)}

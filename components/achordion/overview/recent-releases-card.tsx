@@ -7,7 +7,7 @@ import { caaReleaseGroupUrl } from "@/lib/clients/coverart";
 import { artistHref, releaseGroupHref } from "@/lib/entity-links";
 import { CoverArt } from "@/components/achordion/cover-art";
 import { RelativeTime } from "@/components/achordion/relative-time";
-import { CardNotice, OverviewCard } from "@/components/achordion/overview/overview-card";
+import { OverviewCard } from "@/components/achordion/overview/overview-card";
 
 const SHOWN = 12;
 
@@ -33,6 +33,8 @@ export async function RecentReleasesCard({ heard }: { heard: ReadonlySet<string>
       timeZone: "UTC",
     });
   const releases = stored?.releases.slice(0, SHOWN) ?? [];
+  // Not computed yet, or nothing new: no card on the overview.
+  if (!stored || releases.length === 0) return null;
 
   return (
     <OverviewCard
@@ -40,19 +42,12 @@ export async function RecentReleasesCard({ heard }: { heard: ReadonlySet<string>
       title={t("title")}
       subtitle={t("subtitle")}
       footer={
-        stored ? (
-          <span suppressHydrationWarning>
-            {t("footer", { count: stored.artistsChecked })} · <RelativeTime value={Math.floor(stored.computedAt / 1000)} />
-          </span>
-        ) : undefined
+        <span suppressHydrationWarning>
+          {t("footer", { count: stored.artistsChecked })} · <RelativeTime value={Math.floor(stored.computedAt / 1000)} />
+        </span>
       }
     >
-      {!stored ? (
-        <CardNotice>{t("pending")}</CardNotice>
-      ) : releases.length === 0 ? (
-        <CardNotice>{t("none")}</CardNotice>
-      ) : (
-        <div className="@container">
+      <div className="@container">
           <ul className="grid grid-cols-2 gap-3 @md:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-6 sm:gap-4">
             {releases.map((r, i) => {
               const href = releaseGroupHref({ mbid: r.mbid, artist: r.artist, title: r.title });
@@ -108,7 +103,6 @@ export async function RecentReleasesCard({ heard }: { heard: ReadonlySet<string>
             })}
           </ul>
         </div>
-      )}
     </OverviewCard>
   );
 }

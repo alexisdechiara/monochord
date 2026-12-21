@@ -35,7 +35,7 @@ import { CardNotice, OverviewCard } from "@/components/achordion/overview/overvi
 import { HourClock } from "@/components/achordion/overview/hour-clock";
 import { GenreBar } from "@/components/achordion/overview/genre-bar";
 import { HistoryStatusNote } from "@/components/achordion/history-status";
-import { FadingList, OriginsSection, RaceSection } from "@/components/achordion/stats/stats-sections";
+import { FadingList, OriginsSection, RaceLeader, RaceSection } from "@/components/achordion/stats/stats-sections";
 
 interface PageParams {
   searchParams: Promise<{ period?: string; range?: string }>;
@@ -64,8 +64,6 @@ function ListSkeleton({ rows = 8 }: { rows?: number }) {
     </ol>
   );
 }
-
-const SECTIONS = ["activity", "tops", "evolution", "tastes"] as const;
 
 function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -177,21 +175,6 @@ export default async function StatsPage({ searchParams }: PageParams) {
             </p>
           )}
         </div>
-        {/* Section anchors: one scrolling row that stays under the site header. */}
-        <nav
-          aria-label={t("sectionsLabel")}
-          className="bg-background/90 supports-[backdrop-filter]:bg-background/70 sticky top-14 z-10 -mx-4 flex gap-1 overflow-x-auto px-4 py-2 text-sm backdrop-blur sm:mx-0 sm:px-0"
-        >
-          {SECTIONS.map((s) => (
-            <a
-              key={s}
-              href={`#${s}`}
-              className="text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 rounded-md px-3 py-1.5 whitespace-nowrap pointer-coarse:py-2.5"
-            >
-              {t(`sections.${s}`)}
-            </a>
-          ))}
-        </nav>
       </div>
 
       <Group id="activity" title={t("sections.activity")}>
@@ -243,18 +226,14 @@ export default async function StatsPage({ searchParams }: PageParams) {
             id="race"
             title={t("race.title")}
             subtitle={t("race.subtitle")}
+            action={hasHistory ? <RaceLeader race={race} /> : undefined}
             footer={hasHistory ? fromHistory : undefined}
           >
             {hasHistory ? <RaceSection race={race} units={buckets.map((b) => short(b.start))} /> : pending}
           </OverviewCard>
           <OverviewCard as="h3" id="fading" title={t("fading.title")} subtitle={t("fading.subtitle")}>
             {hasHistory ? (
-              <FadingList
-                artists={fading}
-                fresh={fresh}
-                hasPrevious={win.hasPrevious}
-                allTime={period === "all_time"}
-              />
+              <FadingList artists={fading} fresh={fresh} hasPrevious={win.hasPrevious} />
             ) : (
               pending
             )}
