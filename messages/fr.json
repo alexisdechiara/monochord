@@ -720,7 +720,18 @@
     "kpiWeekSpark": "Écoutes jour par jour sur les 7 derniers jours",
     "monthPickLabel": "Mois à afficher",
     "monthPickCount": "{count, plural, =0 {aucune écoute} one {# écoute} other {# écoutes}}",
-    "monthPickLink": "Voir ces écoutes"
+    "monthPickLink": "Voir ces écoutes",
+    "insight": {
+      "title": "Le fait du jour",
+      "streakRecord": "Encore {left, plural, one {# jour} other {# jours}} d’écoute et tu égales ta plus longue série ({longest} jours).",
+      "streakIsRecord": "{days} jours d’affilée avec de la musique : c’est ta plus longue série.",
+      "weekChange": "{count, plural, one {# écoute} other {# écoutes}} ces 7 derniers jours, {up, select, yes {{percent} % de plus} other {{percent} % de moins}} que les 7 jours d’avant.",
+      "onThisDay": "{years, plural, one {Il y a un an} other {Il y a # ans}} jour pour jour, tu écoutais <artist>{name}</artist>.",
+      "anniversary": "Ta première écoute de <artist>{name}</artist> fête {years, plural, one {son premier anniversaire} other {ses # ans}} aujourd’hui.",
+      "rediscover": "<artist>{name}</artist> : {count, plural, one {# écoute} other {# écoutes}} au total, mais plus rien depuis {date}.",
+      "topShare": "<artist>{name}</artist> représente {percent} % de tes écoutes sur 12 mois.",
+      "peakHour": "C’est vers {hour} h que tu écoutes le plus de musique."
+    }
   },
   "Setup": {
     "metaTitle": "Installation",
@@ -1212,7 +1223,8 @@
           "rediscover": "À réécouter",
           "records": "Séries et records",
           "world-map": "Carte du monde des artistes",
-          "releases": "Nouveautés"
+          "releases": "Nouveautés",
+          "insight": "Le fait du jour"
         }
       },
       "preview": {
