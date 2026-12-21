@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { AlertCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,6 +11,14 @@ import { StatRetryButton } from "./stat-retry-button";
 import { UpstreamDetailsButton } from "./upstream-details-button";
 import { upstreamBannerShown } from "./upstream-details";
 import { cn } from "@/lib/utils";
+
+/**
+ * While the banner is up, the page asks again by itself after these
+ * waits, then leaves it to "Retry". The server's own pause after
+ * repeated failures still applies, so this adds no load on a
+ * ListenBrainz that is down.
+ */
+const AUTO_RETRY_MS = [30_000, 60_000, 120_000];
 
 type Register = (reason: ListenBrainzErrorKey) => () => void;
 const ScopeContext = createContext<Register | null>(null);
@@ -31,12 +40,39 @@ export function StatErrorScope({ children }: { children: ReactNode }) {
         return i < 0 ? list : [...list.slice(0, i), ...list.slice(i + 1)];
       });
   }, []);
+  useAutoRetry(reasons.length > 0);
   return (
     <ScopeContext.Provider value={register}>
       {reasons.length > 0 && <StatErrorBanner reason={commonReason(reasons) ?? "mixed"} />}
       {children}
     </ScopeContext.Provider>
   );
+}
+
+/** Refreshes the page's data while `failing`, a few times per page, only when the tab is looked at. */
+function useAutoRetry(failing: boolean) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const tries = useRef({ pathname, count: 0 });
+  useEffect(() => {
+    if (tries.current.pathname !== pathname) tries.current = { pathname, count: 0 };
+    if (!failing) return;
+    let timer: number | undefined;
+    const plan = () => {
+      const wait = AUTO_RETRY_MS[tries.current.count];
+      if (wait === undefined) return;
+      timer = window.setTimeout(() => {
+        // A hidden tab doesn't use up a try: it asks again once looked at.
+        if (document.visibilityState === "visible") {
+          tries.current.count++;
+          router.refresh();
+        }
+        plan();
+      }, wait);
+    };
+    plan();
+    return () => window.clearTimeout(timer);
+  }, [failing, pathname, router]);
 }
 
 function StatErrorBanner({ reason }: { reason: UpstreamReason }) {
