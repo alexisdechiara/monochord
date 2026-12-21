@@ -199,7 +199,10 @@
       "hoursUnit": "h",
       "aria": "{metric} over the period: {value}, as bars"
     },
-    "legendPreviousLine": "Period before ({label}): {value} {unit}"
+    "legendPreviousLine": "Period before ({label}): {value} {unit}",
+    "heatmapFocus": "{day}, {hour}",
+    "heatmapCount": "{count, plural, =0 {no listens} one {# listen} other {# listens}}",
+    "heatmapBusiest": "busiest slot: {day}, {hour}"
   },
   "Loves": {
     "title": "Loved tracks",

@@ -199,7 +199,10 @@
       "hoursUnit": "h",
       "aria": "{metric} sur la période : {value}, en barres"
     },
-    "legendPreviousLine": "Période d’avant ({label}) : {value} {unit}"
+    "legendPreviousLine": "Période d’avant ({label}) : {value} {unit}",
+    "heatmapFocus": "{day}, {hour}",
+    "heatmapCount": "{count, plural, =0 {aucune écoute} one {# écoute} other {# écoutes}}",
+    "heatmapBusiest": "créneau le plus chargé : {day}, {hour}"
   },
   "Loves": {
     "title": "Coups de cœur",
