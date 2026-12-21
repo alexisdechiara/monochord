@@ -11,6 +11,7 @@ import { ownerUsername } from "@/lib/owner-name";
 import { parseCardId, parsePeriod, parseTheme, SHARE_CARDS, type ShareCardId } from "@/lib/share";
 import { shareCardData, type CardData } from "@/lib/share-data";
 import { siteUrl } from "@/lib/site-url";
+import { nameParams } from "@/lib/i18n/elision";
 
 /**
  * One profile card alone, for an iframe on another site:
@@ -102,7 +103,7 @@ export default async function EmbedCardPage({ params, searchParams }: PageProps)
             href={site}
             target="_top"
             className="hover:text-foreground truncate underline-offset-4 hover:underline"
-            aria-label={tEmbed("open", { name: owner })}
+            aria-label={tEmbed("open", nameParams("name", owner))}
           >
             {tEmbed("via", { name: owner })} · Monochord
           </a>

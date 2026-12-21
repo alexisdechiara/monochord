@@ -284,6 +284,16 @@ const HOST_LABEL_RULES: [string, string][] = [
   ["imdb.com", "IMDb"],
   ["pinterest.", "Pinterest"],
   ["patreon.com", "Patreon"],
+  ["viaf.org", "VIAF"],
+  ["d-nb.info", "Deutsche Nationalbibliothek"],
+  ["musique.qub.ca", "QUB musique"],
+  ["id.loc.gov", "Library of Congress"],
+  ["lccn.loc.gov", "Library of Congress"],
+  ["isni.org", "ISNI"],
+  ["bnf.fr", "BnF"],
+  ["id.ndl.go.jp", "National Diet Library"],
+  ["songkick.com", "Songkick"],
+  ["bandsintown.com", "Bandsintown"],
 ];
 
 /**
@@ -359,10 +369,14 @@ function faviconUrlForLink(url: string): string {
 
 export function ExternalLinks({
   links,
+  variant = "icons",
 }: {
   links: ArtistExternalLink[];
-  /** When provided, append a "+" tile linking to the MB
-   *  `edit-relationships` page so users can add more URLs. */
+  /** `icons`: a row of favicon tiles, one per service (two Spotify
+   *  profiles would read as a mistake). `list`: favicon + site name,
+   *  for reference links whose favicons alone don't say where they go
+   *  (several are the same globe). */
+  variant?: "icons" | "list";
 }) {
   // Dedupe and sort:
   //   1. drop dead-host links (Google+, Rdio, Vine, etc. — see
@@ -394,9 +408,47 @@ export function ExternalLinks({
       const bp = PREFERRED_TYPES.has(b.type) ? 0 : 1;
       return ap - bp;
     })
+    .filter((link, i, all) => {
+      // One tile per service in the icon row; the list keeps every
+      // link since its text tells them apart.
+      if (variant === "list") return true;
+      const label = tooltipLabel(link);
+      return all.findIndex((o) => tooltipLabel(o) === label) === i;
+    })
     .slice(0, 12);
 
   if (sorted.length === 0) return null;
+
+  if (variant === "list") {
+    return (
+      <ul className="space-y-0.5 text-sm" role="list">
+        {sorted.map((link) => {
+          const href = normalizeStreamingUrl(link.url);
+          if (href === null) return null;
+          const src = faviconUrlForLink(link.url);
+          return (
+            <li key={link.url} className="min-w-0">
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                suppressHydrationWarning
+                className="hover:text-foreground text-foreground/90 flex min-w-0 items-center gap-2 py-0.5 underline-offset-4 hover:underline pointer-coarse:py-2"
+              >
+                {src ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={src} alt="" width={16} height={16} loading="lazy" className="size-4 shrink-0 opacity-80" />
+                ) : (
+                  <Globe className="text-muted-foreground size-4 shrink-0" aria-hidden />
+                )}
+                <span className="truncate">{tooltipLabel(link)}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
 
   return (
     <ul className="flex flex-wrap gap-2" role="list">

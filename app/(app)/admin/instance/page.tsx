@@ -9,6 +9,7 @@ import { displayTimeZone } from "@/lib/display-timezone";
 import { defaultLocale } from "@/lib/i18n/config";
 import { isSetByEnv, readInstanceConfig } from "@/lib/instance-config";
 import { ownerUsername } from "@/lib/owner-name";
+import { nameParams } from "@/lib/i18n/elision";
 
 export default async function AdminInstancePage() {
   const t = await getTranslations("Admin.instance");
@@ -20,7 +21,7 @@ export default async function AdminInstancePage() {
           {t("title")}
         </h2>
         <p className="text-muted-foreground mt-1 text-sm leading-6">
-          {t("intro", { owner: ownerUsername() })}
+          {t("intro", nameParams("owner", ownerUsername()))}
         </p>
       </div>
       <ProfileDescriptionForm

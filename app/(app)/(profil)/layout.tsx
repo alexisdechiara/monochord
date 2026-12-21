@@ -8,12 +8,13 @@ import { getTranslations } from "next-intl/server";
 import { ownerUsername } from "@/lib/owner-name";
 import { OwnerDataWarning } from "@/components/achordion/owner-data-warning";
 import { StatErrorScope } from "@/components/achordion/stat-error-scope";
+import { nameParams } from "@/lib/i18n/elision";
 
 export async function generateMetadata() {
   const name = ownerUsername();
   const t = await getTranslations("Metadata");
   const title = t("profileTitle", { name });
-  const description = t("profileDescription", { name });
+  const description = t("profileDescription", nameParams("name", name));
   return {
     title: { absolute: title },
     description,

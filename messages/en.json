@@ -4,6 +4,9 @@
     "profileTitle": "{name} · Monochord",
     "profileDescription": "{name}'s ListenBrainz listens: what's playing now, stats and loved tracks."
   },
+  "Layout": {
+    "skipToContent": "Skip to content"
+  },
   "Header": {
     "home": "Monochord, home",
     "listenbrainz": "ListenBrainz",
