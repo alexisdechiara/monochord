@@ -61,6 +61,7 @@ test("rows pack like the browser's grid", () => {
   const rows = packRows(DEFAULT_LAYOUTS.overview.blocks).map((r) => r.map((b) => b.id));
   assert.deepEqual(rows, [
     ["kpis"],
+    ["insight"],
     ["recent", "loves"],
     ["calendar"],
     ["records"],

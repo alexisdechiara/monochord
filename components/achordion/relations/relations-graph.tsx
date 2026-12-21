@@ -194,7 +194,7 @@ function RelationsMap({
       .filter((row) => row.size >= MIN_CAPTIONED && names[row.index])
       .map((row) => ({
         c: row.index,
-        text: names[row.index].toLocaleUpperCase(locale),
+        text: names[row.index].charAt(0).toLocaleUpperCase(locale) + names[row.index].slice(1),
         color: lens === "galaxy" ? galaxyColor(graph, row.index) : OTHER_GALAXY_COLOR,
       }));
   }, [graph, counts, lens, labelKey, locale]);
@@ -401,7 +401,7 @@ function RelationsMap({
               style={{ visibility: "hidden" }}
             >
               <p data-title className="truncate text-xs font-semibold" />
-              <p data-detail className="truncate text-[11px] opacity-70" />
+              <p data-detail className="truncate text-xs opacity-70" />
             </div>
 
             {webgl === false && (
@@ -448,11 +448,11 @@ function RelationsMap({
 
                 <div
                   className={cn(
-                    "pointer-events-none absolute inset-x-3 bottom-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 text-[11px] text-white/60",
+                    "pointer-events-none absolute inset-x-3 bottom-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 text-xs text-white/70",
                     picked && "max-lg:hidden",
                   )}
                 >
-                  <p className="min-w-0">
+                  <p className="min-w-0 rounded-md bg-[#0c0c12]/85 px-1.5 py-0.5">
                     <span className="pointer-coarse:hidden">{t(full ? "hint.mouseFree" : "hint.mouse", { key: mod })}</span>
                     <span className="hidden pointer-coarse:inline">{t(full ? "hint.touchFree" : "hint.touch")}</span>
                   </p>

@@ -75,7 +75,7 @@ export function TopAlbumsGrid({ albums }: { albums: AlbumEntry[] }) {
               </Link>
               <span
                 aria-hidden
-                className="bg-foreground/85 text-background pointer-events-none absolute top-2 left-2 inline-flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-[10px] font-semibold tabular-nums"
+                className="bg-foreground/85 text-background pointer-events-none absolute top-2 left-2 inline-flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-xs font-semibold tabular-nums"
               >
                 {rank}
               </span>

@@ -236,7 +236,7 @@ function GalaxyList({ graph, counts, galaxy, onGalaxy }: PanelProps) {
                 <span className="bg-muted-foreground/15 h-1 min-w-0 flex-1 overflow-hidden rounded-full">
                   <span className="bg-primary block h-full rounded-full" style={{ width: `${Math.max(2, (r.share / top) * 100)}%` }} />
                 </span>
-                <span className="text-muted-foreground shrink-0 text-[11px] tabular-nums">{t("artists", { count: r.size })}</span>
+                <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{t("artists", { count: r.size })}</span>
               </span>
             </button>
           </li>

@@ -175,3 +175,33 @@ export function listeningRecords(
     activeDays: days.length,
   };
 }
+
+/**
+ * Just the current streak's length, by the same rule as
+ * `listeningRecords().current` (a streak that ended yesterday is still
+ * alive), without walking the whole history: `listens` is newest first,
+ * so the walk stops at the first gap. Used by the profile header's chip,
+ * so it always agrees with the Records card.
+ */
+export function currentStreakDays(listens: readonly StoredListen[], nowTs: number, timeZone: string): number {
+  const local = makeLocalizer(timeZone);
+  const n = local(nowTs);
+  const today = dayNumber(dayKey(n.y, n.m, n.d));
+  const active = new Set<number>();
+  let lowest = Infinity;
+  for (const l of listens) {
+    if (l.ts > nowTs) continue;
+    const p = local(l.ts);
+    const d = dayNumber(dayKey(p.y, p.m, p.d));
+    if (lowest !== Infinity && d < lowest - 1) break;
+    active.add(d);
+    if (d < lowest) lowest = d;
+  }
+  let day = active.has(today) ? today : today - 1;
+  let days = 0;
+  while (active.has(day)) {
+    days++;
+    day--;
+  }
+  return days;
+}

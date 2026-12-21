@@ -76,7 +76,7 @@ const MAX_LABELS = 170;
 const LABEL_CANDIDATES = 420;
 /** A name may hide a point this much smaller than its own, when it has no free spot. */
 const COVER_RATIO = 0.62;
-const LABEL_HEIGHT = 14;
+const LABEL_HEIGHT = 15;
 /** Dot, then the galaxy's name. */
 const CAPTION_INDENT = 14;
 /** Room the ring of a chosen point takes around it. */
@@ -460,7 +460,7 @@ export class RelationsEngine {
     return w ?? text.length * 6;
   }
 
-  private font(weight: number, size = 11): string {
+  private font(weight: number, size = 12): string {
     return `${weight} ${size}px ${this.fontFamily}`;
   }
 
@@ -496,7 +496,7 @@ export class RelationsEngine {
     const captions = placeCaptions({
       captions: s.captions.map((cap) => ({
         c: cap.c,
-        w: CAPTION_INDENT + this.textWidth(cap.text, this.font(600, 10)),
+        w: CAPTION_INDENT + this.textWidth(cap.text, this.font(600)),
         members: this.galaxies[cap.c] ?? [],
       })),
       height: LABEL_HEIGHT,
@@ -578,7 +578,7 @@ export class RelationsEngine {
     ctx.lineJoin = "round";
 
     // Galaxy names: a dot in the galaxy's colour, the name in the text ink.
-    ctx.font = this.font(600, 10);
+    ctx.font = this.font(600);
     for (const { rect, text, color } of this.captionRects) {
       const x = Math.round(rect.x + ox);
       const y = Math.round(rect.y + oy);

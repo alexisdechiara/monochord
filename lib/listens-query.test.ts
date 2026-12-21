@@ -6,6 +6,8 @@ import {
   filterListens,
   fold,
   groupByDay,
+  monthParam,
+  parseMonth,
   parsePeriod,
   splitSessions,
   storedToListen,
@@ -126,4 +128,20 @@ test("storedToListen keeps what the row and the delete action need", () => {
     (listen.track_metadata.additional_info as { recording_msid?: string }).recording_msid,
     history[0].msid,
   );
+});
+
+test("a month filter keeps that local month only", () => {
+  const ls = [
+    l("2026-12-01T00:30:00Z", "A"), // 1 Dec in Paris
+    l("2026-11-30T23:30:00Z", "A"), // already 1 Dec in Paris
+    l("2026-11-30T22:30:00Z", "A"), // 30 Nov in Paris
+  ];
+  const now = at("2026-12-14T12:00:00Z");
+  const dec = filterListens(ls, { period: "7d", month: { y: 2026, m: 12 } }, now, tz);
+  assert.equal(dec.length, 2);
+  assert.deepEqual(parseMonth("2026-03"), { y: 2026, m: 3 });
+  assert.equal(parseMonth("2026-13"), null);
+  assert.equal(parseMonth("26-03"), null);
+  assert.equal(parseMonth(undefined), null);
+  assert.equal(monthParam({ y: 2026, m: 3 }), "2026-03");
 });

@@ -130,13 +130,19 @@ test("calendar legend ranges match the levels", async () => {
   ]);
 });
 
-test("this week is compared with the same stretch of the week before", () => {
-  // NOW is Monday 14 Dec 2026, 13:00 in Paris.
+test("the last 7 days are compared with the 7 before", () => {
+  // NOW is Monday 14 Dec 2026, 13:00 in Paris (12:00 UTC).
   const listens = [
-    l("2026-12-14T08:00:00Z", "A"),
-    l("2026-12-07T15:00:00Z", "A"), // later in the day than now: not counted
-    l("2026-12-07T10:00:00Z", "A"),
-    l("2026-12-06T10:00:00Z", "A"), // the Sunday before: outside both
+    l("2026-12-14T08:00:00Z", "A"), // today
+    l("2026-12-13T10:00:00Z", "A"), // yesterday
+    l("2026-12-07T15:00:00Z", "A"), // 6 days 21 h ago: in the last 7 days
+    l("2026-12-07T10:00:00Z", "A"), // 7 days 2 h ago: the 7 before
+    l("2026-11-30T13:00:00Z", "A"), // 13 days 23 h ago: the 7 before
+    l("2026-11-29T10:00:00Z", "A"), // outside both
   ];
-  assert.deepEqual(overviewStats(listens, NOW, "Europe/Paris").week, { count: 1, previous: 1 });
+  const { week } = overviewStats(listens, NOW, "Europe/Paris");
+  assert.equal(week.count, 3);
+  assert.equal(week.previous, 2);
+  // 8 Dec … 14 Dec: the 7 Dec evening listen falls on the 7th, before the first day kept.
+  assert.deepEqual(week.days, [0, 0, 0, 0, 0, 1, 1]);
 });

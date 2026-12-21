@@ -5,6 +5,7 @@ import { artistHref, recordingHref } from "@/lib/entity-links";
 import { artistColor } from "@/lib/artist-color";
 import type { ArtistAnniversary, OnThisDayYear } from "@/lib/listening-memories";
 import { CardNotice } from "./overview-card";
+import { Timeline } from "@/components/ui/timeline";
 
 const linkClass = "hover:underline inline-block pointer-coarse:py-1";
 
@@ -28,32 +29,29 @@ export function MemoriesBody({
           <h3 id="memories-days" className="text-muted-foreground mb-2 text-xs font-medium uppercase tracking-wide">
             {t("onThisDay")}
           </h3>
-          <ol className="divide-border/60 divide-y">
-            {days.slice(0, 4).map((d) => {
+          <Timeline
+            entries={days.slice(0, 4).map((d, i) => {
               const artist = d.artists[0];
               const track = d.tracks[0];
-              return (
-                <li key={d.year} className="flex flex-col gap-0.5 py-2.5">
-                  <p className="text-sm font-medium">
-                    {t("yearsAgo", { years: d.yearsAgo, year: d.year })}
-                    <span className="text-muted-foreground font-normal">
-                      {" · "}
-                      {t("listens", { count: d.count })}
-                    </span>
-                  </p>
-                  <p className="text-muted-foreground min-w-0 truncate text-xs pointer-coarse:text-sm">
-                    {artist && (
-                      <Link
-                        href={artistHref({ mbid: artist.artist_mbid, name: artist.artist_name })}
-                        prefetch={false}
-                        className={linkClass}
-                      >
-                        {artist.artist_name}
-                      </Link>
-                    )}
+              return {
+                id: String(d.year),
+                current: i === 0,
+                when: t("yearsAgo", { years: d.yearsAgo, year: d.year }),
+                title: artist ? (
+                  <Link
+                    href={artistHref({ mbid: artist.artist_mbid, name: artist.artist_name })}
+                    prefetch={false}
+                    className={linkClass}
+                  >
+                    {artist.artist_name}
+                  </Link>
+                ) : (
+                  t("listens", { count: d.count })
+                ),
+                detail: (
+                  <span className="block min-w-0 truncate">
                     {track && (
                       <>
-                        {" · "}
                         <Link
                           href={recordingHref({
                             mbid: track.recording_mbid,
@@ -65,13 +63,15 @@ export function MemoriesBody({
                         >
                           {track.track_name}
                         </Link>
+                        {" · "}
                       </>
                     )}
-                  </p>
-                </li>
-              );
+                    {t("listens", { count: d.count })}
+                  </span>
+                ),
+              };
             })}
-          </ol>
+          />
         </section>
       )}
       {anniversaries.length > 0 && (

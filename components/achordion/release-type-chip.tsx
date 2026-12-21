@@ -18,7 +18,7 @@ export function ReleaseTypeChip({ type }: { type: string | null | undefined }) {
   return (
     <span
       aria-hidden
-      className="bg-foreground/85 text-background pointer-events-none absolute top-2 left-2 inline-flex h-5 items-center rounded-full px-2 text-[10px] font-semibold tracking-wide uppercase"
+      className="bg-foreground/85 text-background pointer-events-none absolute top-2 left-2 inline-flex h-5 items-center rounded-full px-2 text-xs font-semibold tracking-wide uppercase"
     >
       {t(`releaseType.${type}`)}
     </span>

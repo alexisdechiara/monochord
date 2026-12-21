@@ -19,6 +19,9 @@ import { Sparkles, Waypoints } from "lucide-react";
 import { HistoryStatusNote } from "./history-status";
 import { RelativeTime } from "./relative-time";
 import { nameParams } from "@/lib/i18n/elision";
+import { relativeDelta } from "@/lib/data-viz";
+import { DeltaBadge } from "@/components/ui/delta-badge";
+import { MetricValue } from "@/components/ui/metric-value";
 
 /**
  * "You and <artist>" on the artist page: the owner's listens of this
@@ -87,6 +90,10 @@ export async function ArtistOwnerStats({
   const monthLabel = (y: number, m: number, style: "short" | "long") =>
     format.dateTime(new Date(Date.UTC(y, m - 1, 15)), { month: style, year: "numeric", timeZone: "UTC" });
   const first = new Date(stats.firstTs * 1000);
+  // Trend on the listens tile: the last three complete months against the
+  // three before (the current month isn't over, so it's left out).
+  const sum = (from: number, to: number) => stats.months.slice(from, to).reduce((a, m) => a + m.count, 0);
+  const trend = relativeDelta(sum(8, 11), sum(5, 8));
   const max = Math.max(1, ...stats.months.map((m) => m.count));
   // Adaptive mode: the artist's own colour when known, else the primary.
   const color = artistChartColor(getAppearance().adaptive, ownArtistColor(mbid)?.bg);
@@ -150,14 +157,25 @@ export async function ArtistOwnerStats({
               })}
             </p>
           )}
-          {why && <p className="text-muted-foreground mt-1 text-[11px]">{t("aiNote")}</p>}
+          {why && <p className="text-muted-foreground mt-1 text-xs">{t("aiNote")}</p>}
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
       <div className="min-w-0">
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4">
-        <Kpi label={t("listens")} value={format.number(stats.count)} />
+        <Kpi
+          label={t("listens")}
+          value={<MetricValue value={stats.count} />}
+          hint={
+            trend !== null && (
+              <span className="mt-1 inline-flex flex-wrap items-center gap-1">
+                <DeltaBadge delta={trend} tone="primary" />
+                <span>{t("trendHint")}</span>
+              </span>
+            )
+          }
+        />
         <Kpi label={t("rank")} value={t("rankValue", { rank: stats.rank })} />
         <Kpi label={t("share")} value={pct(stats.share)} />
         <Kpi
@@ -174,17 +192,22 @@ export async function ArtistOwnerStats({
       <div className="mt-5">
         <p className="text-muted-foreground mb-2 text-xs">{t("monthsTitle")}</p>
         <div role="img" aria-label={monthsSummary} className="flex h-16 items-end gap-1">
-          {stats.months.map((m) => (
-            <div key={`${m.year}-${m.month}`} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`${monthLabel(m.year, m.month, "short")} · ${format.number(m.count)}`}>
+          {stats.months.map((m, i) => {
+            // The current month isn't over: drawn lighter with a dashed edge.
+            const ongoing = i === stats.months.length - 1;
+            return (
+            <div key={`${m.year}-${m.month}`} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`${monthLabel(m.year, m.month, "short")} · ${format.number(m.count)}${ongoing ? ` · ${t("ongoing")}` : ""}`}>
               <div
-                className="w-full rounded-sm"
+                className={ongoing && m.count ? "w-full rounded-sm border border-dashed" : "w-full rounded-sm"}
                 style={{
                   height: m.count ? `${Math.max(6, (m.count / max) * 100)}%` : "2px",
-                  backgroundColor: m.count ? color : "var(--border)",
+                  backgroundColor: m.count ? (ongoing ? `color-mix(in oklab, ${color} 35%, transparent)` : color) : "var(--border)",
+                  borderColor: ongoing && m.count ? color : undefined,
                 }}
               />
             </div>
-          ))}
+            );
+          })}
         </div>
         <div className="text-muted-foreground mt-1 flex justify-between text-xs">
           <span>{monthLabel(stats.months[0].year, stats.months[0].month, "short")}</span>
@@ -242,7 +265,7 @@ export async function ArtistOwnerStats({
   );
 }
 
-function Kpi({ label, value, hint }: { label: string; value: string; hint?: React.ReactNode }) {
+function Kpi({ label, value, hint }: { label: string; value: React.ReactNode; hint?: React.ReactNode }) {
   return (
     <div className="bg-muted/40 min-w-0 rounded-lg p-3">
       <dt className="text-muted-foreground text-xs leading-snug text-pretty">{label}</dt>

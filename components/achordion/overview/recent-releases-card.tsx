@@ -70,7 +70,7 @@ export async function RecentReleasesCard({ heard }: { heard: ReadonlySet<string>
                     </Link>
                     <span
                       aria-hidden
-                      className="bg-foreground/85 text-background pointer-events-none absolute top-2 left-2 inline-flex h-5 max-w-[calc(100%-1rem)] items-center truncate rounded-full px-2 text-[10px] font-semibold tracking-wide uppercase"
+                      className="bg-foreground/85 text-background pointer-events-none absolute top-2 left-2 inline-flex h-5 max-w-[calc(100%-1rem)] items-center truncate rounded-full px-2 text-xs font-semibold tracking-wide uppercase"
                     >
                       {r.upcoming ? t("upcoming") : tType.has(r.type) ? tType(r.type) : r.type}
                     </span>

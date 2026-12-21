@@ -18,6 +18,8 @@ import {
   splitSessions,
   storedToListen,
   type ListensPeriod,
+  monthParam,
+  parseMonth,
 } from "@/lib/listens-query";
 import { ScrobbleListWithActions } from "@/components/achordion/scrobble-list-with-actions";
 import { PageShell } from "@/components/achordion/page-shell";
@@ -32,7 +34,7 @@ import { profileMetadata } from "@/lib/profile-metadata";
 const PAGE_SIZE = 100;
 
 interface PageParams {
-  searchParams: Promise<{ period?: string; q?: string; artist?: string; page?: string }>;
+  searchParams: Promise<{ period?: string; q?: string; artist?: string; page?: string; month?: string }>;
 }
 
 export async function generateMetadata() {
@@ -83,6 +85,8 @@ export default async function ListensPage({ searchParams }: PageParams) {
   const name = ownerUsername();
   const sp = await searchParams;
   const period: ListensPeriod = parsePeriod(sp.period);
+  // `?month=YYYY-MM` (from a bar of the monthly chart) wins over the period.
+  const month = parseMonth(sp.month);
   const q = (sp.q ?? "").slice(0, 100);
   const artist = (sp.artist ?? "").slice(0, 200);
   const requestedPage = Math.max(1, Math.floor(Number(sp.page) || 1));
@@ -99,12 +103,12 @@ export default async function ListensPage({ searchParams }: PageParams) {
   const yesterday = localize(now - 86_400);
 
   const hasHistory = history.length > 0;
-  const filtered = filterListens(history, { period, q, artist }, now, localize);
+  const filtered = filterListens(history, { period, month, q, artist }, now, localize);
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const page = Math.min(requestedPage, pageCount);
   const pageListens = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const days = groupByDay(pageListens, localize);
-  const isFiltered = period !== "all" || q !== "" || artist !== "";
+  const isFiltered = period !== "all" || q !== "" || artist !== "" || month !== null;
 
   const sessions = splitSessions(history, now - 7 * 86_400);
   const latest = sessions[0];
@@ -125,8 +129,13 @@ export default async function ListensPage({ searchParams }: PageParams) {
     });
   };
 
-  const linkParams = { period: period === "all" ? undefined : period, q: q || undefined, artist: artist || undefined };
-  const filterKey = `${period}|${q}|${artist}|${page}`;
+  const linkParams = {
+    period: period === "all" || month ? undefined : period,
+    month: month ? monthParam(month) : undefined,
+    q: q || undefined,
+    artist: artist || undefined,
+  };
+  const filterKey = `${period}|${month ? monthParam(month) : ""}|${q}|${artist}|${page}`;
 
   return (
     <PageShell className="space-y-6 pt-8">
@@ -157,6 +166,26 @@ export default async function ListensPage({ searchParams }: PageParams) {
         {hasHistory ? (
           <>
             <HistoryAsk />
+            {month && (
+              <p className="bg-primary/10 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-sm">
+                <span>
+                  {t("monthFilter", {
+                    month: format.dateTime(new Date(Date.UTC(month.y, month.m - 1, 15)), {
+                      month: "long",
+                      year: "numeric",
+                      timeZone: "UTC",
+                    }),
+                  })}
+                </span>
+                <Link
+                  href={pageHref({ q: q || undefined, artist: artist || undefined }, 1)}
+                  prefetch={false}
+                  className="text-primary font-medium underline-offset-4 hover:underline pointer-coarse:py-2"
+                >
+                  {t("monthClear")}
+                </Link>
+              </p>
+            )}
             <ListensFilters
               key={`${q}|${artist}`}
               period={period}
