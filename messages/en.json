@@ -140,9 +140,7 @@
       "12m": "12 months"
     },
     "noActivity": "No listening activity for this range.",
-    "listensUnit": "{count, plural, one {listen} other {listens}}",
     "peak": "peak:",
-    "bucketTitle": "{range}: {count, plural, one {# listen} other {# listens}}",
     "noTopArtists": "No top artists for this range.",
     "noTopTracks": "No top tracks for this range.",
     "noTopAlbums": "No top albums for this range.",
@@ -184,12 +182,21 @@
       "artists": "{count, plural, one {# artist} other {# artists}}",
       "total": "{count, plural, one {# artist} other {# artists}} from {countries} countries"
     },
-    "activityAria": "{count, plural, one {# listen} other {# listens}} over the period, as bars",
     "legendPeriod": "Chosen period",
-    "legendPrevious": "Period before ({label}): {count, plural, one {# listen} other {# listens}}{delta, select, none {} other { · {delta} %}}",
     "summary": "{range} · {count, plural, one {# listen} other {# listens}}",
     "sourceHistory": "{range} · from the listening history",
-    "sourceLb": "Computed by ListenBrainz · {period}"
+    "sourceLb": "Computed by ListenBrainz · {period}",
+    "metric": {
+      "label": "Measure",
+      "listens": "Listens",
+      "artists": "Artists",
+      "hours": "Listening time",
+      "listensUnit": "{count, plural, one {listen} other {listens}}",
+      "artistsUnit": "{count, plural, one {artist} other {artists}}",
+      "hoursUnit": "h",
+      "aria": "{metric} over the period: {value}, as bars"
+    },
+    "legendPreviousLine": "Period before ({label}): {value} {unit}"
   },
   "Loves": {
     "title": "Loved tracks",
