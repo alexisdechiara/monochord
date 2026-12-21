@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import type { StatRange } from "@/lib/types/stat-range";
 import { getArtistMapStat } from "@/lib/lb-stats";
+import { Dumbbell } from "@/components/ui/dumbbell";
 import type { FadingArtist } from "@/lib/stats-history";
 import type { HistoryRace, Newcomer } from "@/lib/stats-period";
 import { CachedArtistAvatar } from "@/components/achordion/cached-artist-avatar";
@@ -60,10 +61,13 @@ function ArtistRow({
   name,
   mbid,
   trailing,
+  visual,
 }: {
   name: string;
   mbid: string | null;
   trailing: string;
+  /** Optional small picture before the number (a dumbbell). */
+  visual?: React.ReactNode;
 }) {
   return (
     <li className="flex min-w-0 items-center gap-3 py-2.5 pointer-coarse:py-3">
@@ -75,6 +79,7 @@ function ArtistRow({
       >
         {name}
       </Link>
+      {visual ? <span className="shrink-0 max-sm:hidden">{visual}</span> : null}
       <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{trailing}</span>
     </li>
   );
@@ -95,6 +100,7 @@ export async function FadingList({
   hasPrevious: boolean;
 }) {
   const [t, format] = await Promise.all([getTranslations("Stats.fading"), getFormatter()]);
+  const fadingMax = Math.max(1, ...artists.map((a) => a.before));
   return (
     <div className="space-y-4">
       {!hasPrevious ? (
@@ -108,6 +114,7 @@ export async function FadingList({
               key={a.name}
               name={a.name}
               mbid={a.mbid}
+              visual={<Dumbbell before={a.before} after={a.after} max={fadingMax} />}
               trailing={t("change", { before: format.number(a.before), after: format.number(a.after) })}
             />
           ))}

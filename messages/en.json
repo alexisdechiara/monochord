@@ -695,7 +695,8 @@
       "estimated": "{date} · partly estimated",
       "artistLoop": "Artist on repeat",
       "trackLoop": "Track on repeat",
-      "inARow": "{count} in a row"
+      "inARow": "{count} in a row",
+      "currentVsLongest": "Current streak against the longest"
     },
     "map": {
       "title": "Where your artists come from",

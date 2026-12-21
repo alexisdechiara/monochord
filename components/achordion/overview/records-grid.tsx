@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { ListeningRecords } from "@/lib/listening-records";
 import { artistHref, recordingHref } from "@/lib/entity-links";
 import { cn } from "@/lib/utils";
+import { SegmentedMeter } from "@/components/ui/segmented-meter";
 
 function Tile({
   icon,
@@ -12,12 +13,15 @@ function Tile({
   value,
   hint,
   accent = false,
+  extra,
 }: {
   icon: ReactNode;
   label: string;
   value: ReactNode;
   hint?: ReactNode;
   accent?: boolean;
+  /** Optional picture under the value (a meter). */
+  extra?: ReactNode;
 }) {
   return (
     <li
@@ -33,6 +37,7 @@ function Tile({
         <span className="truncate">{label}</span>
       </p>
       <p className="mt-1 truncate text-xl font-semibold tracking-tight tabular-nums">{value}</p>
+      {extra ? <div className="mt-2">{extra}</div> : null}
       {hint && <p className="text-muted-foreground mt-0.5 line-clamp-2 min-w-0 text-xs break-words @2xl:line-clamp-1">{hint}</p>}
     </li>
   );
@@ -67,6 +72,16 @@ export function RecordsGrid({ records }: { records: ListeningRecords }) {
           icon={<Flame className="size-3.5" />}
           label={t("current")}
           value={t("days", { count: r.current.days })}
+          extra={
+            r.longest && r.longest.days > 1 ? (
+              <SegmentedMeter
+                value={r.current.days}
+                max={r.longest.days}
+                segments={Math.min(r.longest.days, 20)}
+                label={t("currentVsLongest")}
+              />
+            ) : undefined
+          }
           hint={
             r.current.days === 0
               ? t("currentNone")

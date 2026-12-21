@@ -695,7 +695,8 @@
       "estimated": "{date} · en partie estimé",
       "artistLoop": "Artiste en boucle",
       "trackLoop": "Morceau en boucle",
-      "inARow": "{count} d’affilée"
+      "inARow": "{count} d’affilée",
+      "currentVsLongest": "Série en cours par rapport à la plus longue"
     },
     "map": {
       "title": "D’où viennent tes artistes",
