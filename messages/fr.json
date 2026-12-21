@@ -813,7 +813,9 @@
     "discoveryTitle": "Pourquoi cette découverte",
     "discoveryRelated": "Proche de <artists></artists>",
     "aiNote": "Écrit par une IA à partir de l'historique.",
-    "discoveryRelatedPlain": "Découverte récente. Avant ça, {owner} écoutait déjà <artists></artists>, que MusicBrainz relie à cet artiste."
+    "discoveryRelatedPlain": "Découverte récente. Avant ça, {owner} écoutait déjà <artists></artists>, que MusicBrainz relie à cet artiste.",
+    "trendHint": "sur 3 mois",
+    "ongoing": "mois en cours"
   },
   "Search": {
     "label": "Rechercher un artiste",

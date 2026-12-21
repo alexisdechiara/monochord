@@ -813,7 +813,9 @@
     "discoveryTitle": "Why this discovery",
     "discoveryRelated": "Close to <artists></artists>",
     "aiNote": "Written by AI from the listening history.",
-    "discoveryRelatedPlain": "Discovered lately. Before that, {owner} already listened to <artists></artists>, which MusicBrainz links to this artist."
+    "discoveryRelatedPlain": "Discovered lately. Before that, {owner} already listened to <artists></artists>, which MusicBrainz links to this artist.",
+    "trendHint": "last 3 months",
+    "ongoing": "month in progress"
   },
   "Search": {
     "label": "Search for an artist",
