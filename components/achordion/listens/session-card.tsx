@@ -55,6 +55,10 @@ export function SessionCard({
                 .join(", "),
             })}
           </p>
+          {/* With one artist the bar is a single full-width block that says
+              nothing the "top artist" figure doesn't: show it from two. */}
+          {session.artistCount > 1 && (
+          <>
           <div className="flex h-9 w-full gap-0.5 overflow-hidden rounded-md" aria-hidden>
             {session.blocks.map((b, i) => (
               <div
@@ -89,6 +93,8 @@ export function SessionCard({
               </li>
             ))}
           </ul>
+          </>
+          )}
         </div>
 
         <dl className="grid grid-cols-3 gap-4 lg:flex lg:gap-6">

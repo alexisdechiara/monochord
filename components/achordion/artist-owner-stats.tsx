@@ -16,6 +16,7 @@ import { discoveryReason, type RelatedArtist } from "@/lib/discovery-reason";
 import { Sparkles } from "lucide-react";
 import { HistoryStatusNote } from "./history-status";
 import { RelativeTime } from "./relative-time";
+import { nameParams } from "@/lib/i18n/elision";
 
 /**
  * "You and <artist>" on the artist page: the owner's listens of this
@@ -97,7 +98,7 @@ export async function ArtistOwnerStats({
       <h2 id="mine-title" className="text-sm font-semibold tracking-wide uppercase">
         {t("title", { artist: name })}
       </h2>
-      <p className="text-muted-foreground mt-0.5 text-xs">{t("subtitle", { owner })}</p>
+      <p className="text-muted-foreground mt-0.5 text-xs">{t("subtitle", nameParams("owner", owner))}</p>
 
       {(why || (reason && relatedLinks.length > 0)) && (
         <div className="bg-primary/10 mt-4 rounded-lg p-3 text-sm">
@@ -137,7 +138,7 @@ export async function ArtistOwnerStats({
 
       <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
       <div className="min-w-0">
-      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4">
         <Kpi label={t("listens")} value={format.number(stats.count)} />
         <Kpi label={t("rank")} value={t("rankValue", { rank: stats.rank })} />
         <Kpi label={t("share")} value={pct(stats.share)} />
@@ -226,9 +227,9 @@ export async function ArtistOwnerStats({
 function Kpi({ label, value, hint }: { label: string; value: string; hint?: React.ReactNode }) {
   return (
     <div className="bg-muted/40 min-w-0 rounded-lg p-3">
-      <dt className="text-muted-foreground truncate text-xs">{label}</dt>
-      <dd className="mt-0.5 truncate text-lg font-semibold tabular-nums">{value}</dd>
-      {hint && <dd className="text-muted-foreground truncate text-xs">{hint}</dd>}
+      <dt className="text-muted-foreground text-xs leading-snug text-pretty">{label}</dt>
+      <dd className="mt-0.5 text-lg leading-tight font-semibold whitespace-nowrap tabular-nums">{value}</dd>
+      {hint && <dd className="text-muted-foreground text-xs leading-snug text-pretty">{hint}</dd>}
     </div>
   );
 }

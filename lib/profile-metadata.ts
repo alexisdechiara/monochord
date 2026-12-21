@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ownerUsername } from "./owner-name";
 import { ogImagePath, parseCardId, parsePeriod, SHARE_CARDS, type SharePage } from "./share";
+import { nameParams } from "./i18n/elision";
 
 /**
  * Open Graph / Twitter metadata of a profile page. A link copied from
@@ -20,7 +21,7 @@ export async function profileMetadata(
   const name = ownerUsername();
   const t = await getTranslations("Metadata");
   const ogTitle = title ? `${title} · ${t("profileTitle", { name })}` : t("profileTitle", { name });
-  const description = t("profileDescription", { name });
+  const description = t("profileDescription", nameParams("name", name));
   const card = parseCardId(searchParams.card);
   const image =
     card && SHARE_CARDS[card].page === page

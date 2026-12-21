@@ -295,9 +295,7 @@ export async function ArtistInfoSidebar({
         <h2 className="mb-2 text-xs tracking-wide uppercase text-muted-foreground">
           {t("otherLinks")}
         </h2>
-        <ExternalLinks
-          links={urls}
-        />
+        <ExternalLinks links={urls} variant="list" />
       </div>
 
     </aside>

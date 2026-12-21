@@ -2,7 +2,10 @@
   "Metadata": {
     "description": "Un tableau de bord ListenBrainz personnel : écoutes récentes, statistiques et coups de cœur.",
     "profileTitle": "{name} · Monochord",
-    "profileDescription": "Les écoutes ListenBrainz de {name} : ce qui tourne en ce moment, les statistiques et les coups de cœur."
+    "profileDescription": "Les écoutes ListenBrainz {elide, select, yes {d’{name}} other {de {name}}} : ce qui tourne en ce moment, les statistiques et les coups de cœur."
+  },
+  "Layout": {
+    "skipToContent": "Aller au contenu"
   },
   "Header": {
     "home": "Monochord, accueil",
@@ -338,8 +341,8 @@
       "Studio": "Albums + EP"
     },
     "readOn": "Lire sur {source}",
-    "bannerAlt": "Bannière de {name}",
-    "logoAlt": "Logo de {name}",
+    "bannerAlt": "Bannière {elide, select, yes {d’{name}} other {de {name}}}",
+    "logoAlt": "Logo {elide, select, yes {d’{name}} other {de {name}}}",
     "imagesByAudioDb": "Images : TheAudioDB",
     "relatedArtists": "Artistes liés",
     "labels": "Labels",
@@ -793,7 +796,7 @@
   },
   "ArtistMine": {
     "title": "Toi et {artist}",
-    "subtitle": "Les écoutes de {owner}, depuis l’historique complet",
+    "subtitle": "Les écoutes {elide, select, yes {d’{owner}} other {de {owner}}}, depuis l’historique complet",
     "never": "{owner} n’a encore jamais écouté {artist}.",
     "listens": "Écoutes",
     "rank": "Place parmi tes artistes",
@@ -875,7 +878,7 @@
   },
   "EmbedCard": {
     "via": "via {name}",
-    "open": "Voir le profil de {name} sur Monochord",
+    "open": "Voir le profil {elide, select, yes {d’{name}} other {de {name}}} sur Monochord",
     "empty": "Rien à afficher pour cette période.",
     "building": "L’historique d’écoutes est encore en cours de chargement.",
     "listens": "{count, plural, one {# écoute} other {# écoutes}}"
@@ -907,7 +910,7 @@
     },
     "instance": {
       "title": "Instance",
-      "intro": "Réglages du tableau de bord de {owner}. Ils s’appliquent à tous les visiteurs.",
+      "intro": "Réglages du tableau de bord {elide, select, yes {d’{owner}} other {de {owner}}}. Ils s’appliquent à tous les visiteurs.",
       "timezoneLabel": "Fuseau horaire",
       "timezoneHelp": "Sert à ranger tes écoutes par jour, mois et heure.",
       "localeLabel": "Langue par défaut",
