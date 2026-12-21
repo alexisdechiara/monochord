@@ -1,6 +1,5 @@
 import "server-only";
 
-import { unstable_cache } from "next/cache";
 import { getUserTopArtists } from "@/lib/clients/listenbrainz";
 
 /**
@@ -16,9 +15,10 @@ import { getUserTopArtists } from "@/lib/clients/listenbrainz";
  * surfaces don't restate the same numbers.
  *
  * Stateless by design — derived live from `/stats/user/<name>/*`
- * endpoints the existing Stats page reads. `unstable_cache` keeps
- * a 24h slot per username so a busy profile page render is one
- * cache hit, not a round-trip.
+ * endpoints the existing Stats page reads. Not cached here: the
+ * ListenBrainz client keeps the answers (and the last good one for an
+ * outage). A cache around the result used to keep "nothing to say" for
+ * a whole day after a single failed call.
  *
  * The return is structured (the standout artists) rather than a
  * sentence so the renderer can translate it and link each name.
@@ -89,33 +89,14 @@ function composeBio(snapshot: RawSnapshot): ListenerBio | null {
 }
 
 /**
- * Public entry point. Pulls the latest snapshot and composes the
- * bio. Cached 24h per username — bios shift slowly enough that
- * day-old data is fine, and aggressive caching keeps every profile
- * card render free of the underlying LB round-trips.
- *
- * Returns `null` when no clause can be composed (cold user, LB
- * outage, etc.) — callers fall through to no-bio rendering.
+ * Public entry point: `null` when no clause can be composed (cold
+ * user, ListenBrainz outage with nothing kept) — callers fall through
+ * to no-bio rendering.
  */
 export async function getListenerBio(
   name: string,
 ): Promise<ListenerBio | null> {
   if (!name) return null;
-  const cached = unstable_cache(
-    async () => {
-      const snapshot = await fetchSnapshot(name);
-      if (!snapshot) return null;
-      return composeBio(snapshot);
-    },
-    // v2 — composer scope narrowed to the "currently spinning"
-    // clause only (volume + streak moved to <ListenerMilestones>).
-    // Stale v1 entries still carry the volume-suffixed sentence
-    // shape that duplicates the milestone chips.
-    ["listener-bio-v3", name.toLowerCase()],
-    {
-      revalidate: 86400,
-      tags: [`listener-bio:${name.toLowerCase()}`],
-    },
-  );
-  return cached();
+  const snapshot = await fetchSnapshot(name);
+  return snapshot ? composeBio(snapshot) : null;
 }

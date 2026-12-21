@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { isOwnerName } from "@/lib/owner-name";
 import { getRecentListens } from "@/lib/clients/listenbrainz";
 import { shortMemo } from "@/lib/short-memo";
+import { listenBrainzErrorKey } from "@/lib/upstream-error";
+import { failureOf } from "@/lib/upstream-failure";
 
 interface RouteContext {
   params: Promise<{ name: string }>;
@@ -14,6 +16,8 @@ interface RouteContext {
  *
  * Response: `listens` (same shape as the server-rendered list) and
  * `latestTs` (lets the client tell quickly whether anything changed).
+ * When ListenBrainz fails: 502 with the `reason` (an id, see
+ * `lib/upstream-error.ts`); the technical message stays on the server.
  */
 export async function GET(_req: NextRequest, ctx: RouteContext) {
   const { name } = await ctx.params;
@@ -37,8 +41,14 @@ export async function GET(_req: NextRequest, ctx: RouteContext) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {
-    // The upstream message (status, path, body excerpt) stays in the log.
-    console.warn("[recent-listens] upstream failed:", err instanceof Error ? err.message : err);
-    return NextResponse.json({ error: "upstream" }, { status: 502 });
+    // The upstream message (status, path, body excerpt) stays in the
+    // log, where the ListenBrainz client has already written it.
+    if (!failureOf(err)) {
+      console.warn("[recent-listens] failed:", err instanceof Error ? err.message : err);
+    }
+    return NextResponse.json(
+      { error: "upstream", reason: listenBrainzErrorKey(err) },
+      { status: 502, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }

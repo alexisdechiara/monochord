@@ -2,8 +2,9 @@ import "server-only";
 
 import { z } from "zod";
 
-import { cacheTagsLB, lbFetch } from "@/lib/clients/listenbrainz";
+import { PATIENCE_MS, lbFetch } from "@/lib/clients/listenbrainz";
 import { createJsonKv } from "@/lib/json-kv";
+import { settlesWithin } from "@/lib/settles-within";
 import { statFromError, statOk, type StatResult } from "@/lib/stat-result";
 import type { StatRange } from "@/lib/types/stat-range";
 
@@ -12,9 +13,10 @@ import type { StatRange } from "@/lib/types/stat-range";
  * so every card can tell "here's the data (computed X h ago)" from
  * "ListenBrainz is still computing this" and from an outage.
  *
- * All calls are anonymous, cached for an hour under the user's stats
- * tag, and never throw. The last answer with data is kept on the volume
- * and shown (with its date) while ListenBrainz has nothing newer.
+ * All calls are anonymous, cached for an hour in memory, and never
+ * throw. The last answer with data is kept on the volume and shown
+ * (with its date) while ListenBrainz has nothing newer, or takes too
+ * long to say.
  */
 
 const HOUR = 60 * 60;
@@ -33,49 +35,71 @@ const meta = {
 const lastGood = createJsonKv("lb-stats.json");
 const LAST_GOOD_SECONDS = 60 * 24 * 60 * 60;
 
+interface StatOptions<T> {
+  isEmpty?: (data: T) => boolean;
+  notFound?: "none" | "error";
+}
+
 async function stat<P, T>(
   user: string,
   path: string,
   schema: z.ZodType<P>,
   pick: (parsed: P) => { data: T; lastUpdated?: number | null },
-  opts: { isEmpty?: (data: T) => boolean; notFound?: "none" | "error" } = {},
+  opts: StatOptions<T> = {},
 ): Promise<StatResult<T>> {
   const key = `${user}:${path}`;
-  let result: StatResult<T>;
+  const live = ask(key, `/stats/user/${encodeURIComponent(user)}/${path}`, schema, pick, opts);
+  if (await settlesWithin(live, PATIENCE_MS)) {
+    const result = await live;
+    if (result.status === "ok" || result.status === "none") return result;
+  }
+  return (await recall<T>(key)) ?? live;
+}
+
+/** The live answer, kept on the volume when it has data. Never throws. */
+async function ask<P, T>(
+  key: string,
+  path: string,
+  schema: z.ZodType<P>,
+  pick: (parsed: P) => { data: T; lastUpdated?: number | null },
+  opts: StatOptions<T>,
+): Promise<StatResult<T>> {
   try {
-    const parsed = await lbFetch(`/stats/user/${encodeURIComponent(user)}/${path}`, schema, {
+    const parsed = await lbFetch(path, schema, {
       revalidate: HOUR,
-      tags: [cacheTagsLB.userStats(user)],
+      // This module keeps its own last answer with data, dated, which
+      // also covers "not computed yet": no second copy.
+      stale: false,
     });
     const { data, lastUpdated } = pick(parsed);
-    result = statOk(data, lastUpdated, opts.isEmpty);
-  } catch (err) {
-    result = statFromError<T>(err, { notFound: opts.notFound });
-  }
-  if (result.status === "ok") {
-    void lastGood
-      .set(key, JSON.stringify({ data: result.data, lastUpdated: result.lastUpdated, savedAt: Math.floor(Date.now() / 1000) }), { ex: LAST_GOOD_SECONDS })
-      .catch(() => {});
-    return result;
-  }
-  if (result.status === "pending" || result.status === "error") {
-    const kept = await lastGood.get(key).catch(() => null);
-    if (kept) {
-      try {
-        const { data, lastUpdated, savedAt } = JSON.parse(kept) as {
-          data: T;
-          lastUpdated: number | null;
-          savedAt?: number;
-        };
-        // Stats without a date (genres) show when they were last seen, so
-        // the card never passes an old answer off as fresh.
-        return { status: "ok", data, lastUpdated: lastUpdated ?? savedAt ?? null };
-      } catch {
-        // Unreadable entry: fall through to the live answer.
-      }
+    const result = statOk(data, lastUpdated, opts.isEmpty);
+    if (result.status === "ok") {
+      void lastGood
+        .set(key, JSON.stringify({ data: result.data, lastUpdated: result.lastUpdated, savedAt: Math.floor(Date.now() / 1000) }), { ex: LAST_GOOD_SECONDS })
+        .catch(() => {});
     }
+    return result;
+  } catch (err) {
+    return statFromError<T>(err, { notFound: opts.notFound });
   }
-  return result;
+}
+
+/** The last answer that had data, if there is one. Never throws. */
+async function recall<T>(key: string): Promise<StatResult<T> | null> {
+  try {
+    const kept = await lastGood.get(key);
+    if (!kept) return null;
+    const { data, lastUpdated, savedAt } = JSON.parse(kept) as {
+      data: T;
+      lastUpdated: number | null;
+      savedAt?: number;
+    };
+    // Stats without a date (genres) show when they were last seen, so
+    // the card never passes an old answer off as fresh.
+    return { status: "ok", data, lastUpdated: lastUpdated ?? savedAt ?? null };
+  } catch {
+    return null; // Unreadable entry: the live answer is all there is.
+  }
 }
 
 const q = (range: StatRange, count?: number) =>

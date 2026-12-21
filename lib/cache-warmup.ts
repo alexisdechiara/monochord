@@ -12,8 +12,9 @@ import { getConcertSettings, refreshConcerts } from "@/lib/concerts-server";
 /**
  * Resolves the photos of the owner's most played artists in the
  * background, so the overview and the stats show them without waiting
- * for MusicBrainz's one-request-per-second queue. Every MusicBrainz call
- * it makes goes in the queue's background lane, behind visitors' calls.
+ * for MusicBrainz's one-request-per-second queue. Every call it makes to
+ * MusicBrainz or ListenBrainz goes in the background lane, behind the
+ * visitors' ones.
  * Already cached photos cost a disk read and no request. Then computes
  * the artists' own colours (lib/artist-color-server.ts), then, once a
  * day, their recent releases (lib/recent-releases.ts), then the
@@ -49,8 +50,9 @@ export async function warmCaches(): Promise<void> {
     const releases = await refreshRecentReleases(listens);
     if (releases !== null) console.info(`[warmup] recent releases: ${releases}`);
     if (getConcertSettings()) await refreshConcerts();
-    // Last: the first collection takes about a second per artist.
-    await refreshArtistGraph();
+    // Last: the first collection takes about a second per artist. Its
+    // ListenBrainz calls also go behind the visitors' ones.
+    await inBackground(() => refreshArtistGraph());
   } catch (err) {
     console.warn("[warmup] stopped:", err instanceof Error ? err.message : err);
   } finally {
