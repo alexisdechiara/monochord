@@ -813,7 +813,9 @@
     "discoveryTitle": "Pourquoi cette découverte",
     "discoveryRelated": "Proche de <artists></artists>",
     "aiNote": "Écrit par une IA à partir de l'historique.",
-    "discoveryRelatedPlain": "Découverte récente. Avant ça, {owner} écoutait déjà <artists></artists>, que MusicBrainz relie à cet artiste."
+    "discoveryRelatedPlain": "Découverte récente. Avant ça, {owner} écoutait déjà <artists></artists>, que MusicBrainz relie à cet artiste.",
+    "trendHint": "sur 3 mois",
+    "ongoing": "mois en cours"
   },
   "Search": {
     "label": "Rechercher un artiste",
@@ -1464,5 +1466,13 @@
     "layoutTitle": "Disposition de la vue d’ensemble",
     "layoutIntro": "Range les blocs dans l’ordre qui te parle, règle leur largeur ou masque-les. Pense à enregistrer avant de terminer.",
     "later": "Tout se retrouve dans Personnaliser (Apparence et Disposition)."
+  },
+  "DataViz": {
+    "delta": {
+      "up": "En hausse de {value} sur la période précédente",
+      "down": "En baisse de {value} sur la période précédente",
+      "flat": "Stable par rapport à la période précédente"
+    },
+    "meter": "{value} sur {max}"
   }
 }
