@@ -138,7 +138,8 @@ export function CoverArt({
     if (fallbackAlbum) params.set("album", fallbackAlbum);
     else if (fallbackTrack) params.set("track", fallbackTrack);
     if (fallbackAlbum && fallbackMbid) params.set("mbid", fallbackMbid);
-    fetch(`/api/album-cover?${params.toString()}`)
+    // Low priority, like the artist photos: after navigations and data.
+    fetch(`/api/album-cover?${params.toString()}`, { priority: "low" })
       .then((r) => (r.ok ? r.json() : { url: null }))
       .then((d: { url: string | null }) => {
         if (d.url) {

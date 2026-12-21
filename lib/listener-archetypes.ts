@@ -1,6 +1,5 @@
 import "server-only";
 
-import { unstable_cache } from "next/cache";
 import {
   getDailyActivity,
   getUserTopArtists,
@@ -21,8 +20,9 @@ import {
  * user can verify from their own Stats page.
  *
  * Stateless: every archetype is computed live from the same
- * /stats/user/<name>/* endpoints the Stats page already uses.
- * Cached 24h per user via `unstable_cache`.
+ * /stats/user/<name>/* endpoints the Stats page already uses,
+ * cached by the ListenBrainz client (not here: a cache around the
+ * result kept "no chips" for a day after one failed call).
  */
 
 export type ArchetypeId =
@@ -153,23 +153,10 @@ async function computeArchetypes(name: string): Promise<Archetype[]> {
     .slice(0, 3);
 }
 
-/**
- * Public entry point. Cached 24h per username — archetypes are
- * stable enough at that cadence and aggressive caching keeps every
- * profile-page render free of the underlying LB round-trips.
- */
+/** Public entry point. No chips when ListenBrainz can't say and nothing was kept. */
 export async function getListenerArchetypes(
   name: string,
 ): Promise<Archetype[]> {
   if (!name) return [];
-  const cached = unstable_cache(
-    () => computeArchetypes(name),
-    // v3 — returns message ids + params instead of English copy.
-    ["listener-archetypes-v3", name.toLowerCase()],
-    {
-      revalidate: 86400,
-      tags: [`listener-archetypes:${name.toLowerCase()}`],
-    },
-  );
-  return cached();
+  return computeArchetypes(name);
 }

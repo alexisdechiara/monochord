@@ -24,6 +24,7 @@ import {
 import { ScrobbleListWithActions } from "@/components/achordion/scrobble-list-with-actions";
 import { PageShell } from "@/components/achordion/page-shell";
 import { EmptyState } from "@/components/achordion/empty-state";
+import { StatErrorNotice } from "@/components/achordion/stat-error-scope";
 import { HistoryStatusNote } from "@/components/achordion/history-status";
 import { SessionCard } from "@/components/achordion/listens/session-card";
 import { ListensFilters } from "@/components/achordion/listens/listens-filters";
@@ -44,15 +45,13 @@ export async function generateMetadata() {
 
 /** History not cached yet: show the latest listens straight from ListenBrainz. */
 async function RecentFallback({ name, timeZone }: { name: string; timeZone: string }) {
-  const t = await getTranslations("Listens");
   let listens: Awaited<ReturnType<typeof getRecentListens>> | null = null;
-  let message: string | null = null;
   try {
     listens = await getRecentListens(name, { count: PAGE_SIZE });
   } catch (err) {
-    message = (await getTranslations("Errors"))(listenBrainzErrorKey(err));
+    // Same banner (reason, "See more", retry) as the other ListenBrainz cards.
+    return <StatErrorNotice reason={listenBrainzErrorKey(err)} />;
   }
-  if (!listens) return <EmptyState title={t("loadError")} description={message ?? t("retry")} />;
   return <ScrobbleListWithActions username={name} initialListens={listens} clockTimeZone={timeZone} />;
 }
 

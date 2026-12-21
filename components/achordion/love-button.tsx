@@ -6,16 +6,19 @@ import { useTranslations } from "next-intl";
 import { feedbackTrackAction } from "@/app/(app)/track/actions";
 import { cn } from "@/lib/utils";
 import { useLoved } from "./loved-tracks-provider";
+import { useUpstreamToasts } from "./upstream-details";
 
 /**
  * Love / unlove a recording: flips the shared loved-set at once, then
- * calls ListenBrainz; reverts and shows the error on failure, and
+ * calls ListenBrainz; reverts and shows the error on failure (with
+ * the reason and "See more" when ListenBrainz is what failed), and
  * offers an undo on success. Shared by the one-click heart and the
  * ⋮ menu item.
  */
 export function useLoveToggle(recordingMbid: string | null | undefined) {
   const t = useTranslations("Actions");
   const { isLoved, setLoved } = useLoved();
+  const upstream = useUpstreamToasts();
   const mbid = recordingMbid ?? null;
   const loved = isLoved(mbid);
 
@@ -24,7 +27,8 @@ export function useLoveToggle(recordingMbid: string | null | undefined) {
     const result = await feedbackTrackAction({ recordingMbid: target, score });
     if (!result.ok) {
       setLoved(target, prevScore);
-      toast.error(t(`errors.${result.error}`));
+      if (result.upstream) upstream.actionFailed(result.upstream);
+      else toast.error(t(`errors.${result.error}`));
       return;
     }
     toast.success(score ? t("loved") : t("unloved"), {

@@ -44,9 +44,8 @@ function StatNotice({
   className?: string;
 }) {
   const t = useTranslations("StatState");
-  const tErrors = useTranslations("Errors");
   if (result.status === "error") {
-    return <StatErrorNotice body={tErrors(result.error)} className={className} />;
+    return <StatErrorNotice reason={result.error} className={className} />;
   }
   const { icon, title, body } =
     result.status === "pending"

@@ -56,7 +56,9 @@ export function LazyArtistAvatar({
         : null;
     if (!query) return;
     let canceled = false;
-    fetch(`/api/artist-image?${query}`)
+    // Low priority: a page of artists starts dozens of these, and they
+    // must not hold up a navigation or an error message in the queue.
+    fetch(`/api/artist-image?${query}`, { priority: "low" })
       .then((r) => (r.ok ? r.json() : { url: null }))
       .then((data: { url: string | null }) => {
         if (!canceled && data.url) setImageUrl(data.url);

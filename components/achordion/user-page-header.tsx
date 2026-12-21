@@ -20,10 +20,11 @@ import { SectionTabs, type SectionTab } from "./section-tabs";
 import { getGlobalLayout } from "@/lib/page-layout-server";
 import { PageShareButton } from "./share-button";
 
-// The header blocks on one upstream call (playing-now). Bound it well
-// under the entity-page deadline so a slow ListenBrainz moment
-// degrades to the client-polled indicator instead of stalling.
-const HEADER_LOOKUP_DEADLINE_MS = 4000;
+// The header waits for one upstream call (playing-now), so that the
+// record is right from the first paint when ListenBrainz is quick. Past
+// this it is painted with the last listen, and the browser, which asks
+// again as soon as it is up, puts the current track in.
+const HEADER_LOOKUP_DEADLINE_MS = 800;
 
 /** Profile tabs: route + message key in the `Tabs` namespace. */
 export const PROFILE_TABS = [

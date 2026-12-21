@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { UpstreamDetailsButton } from "@/components/achordion/upstream-details-button";
+import { reasonFromDigest } from "@/lib/upstream-error";
 
 export default function AppError({
   error,
@@ -15,6 +17,7 @@ export default function AppError({
   reset: () => void;
 }) {
   const t = useTranslations("Errors");
+  const tUpstream = useTranslations("Upstream");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   // The browser-side React render is also pending while reset() runs;
@@ -25,11 +28,14 @@ export default function AppError({
     console.error(error);
   }, [error]);
 
+  // A failed ListenBrainz call is tagged with why (`lib/upstream-error.ts`):
+  // the page then says so, and "See more" opens the status dialog.
+  const lbReason = reasonFromDigest(error.digest);
   // Both upstream APIs ship a rate-limit-tagged Error; we treat them
   // the same in the UI (the "what is this service" sentence picks the
   // right name based on the digest).
   const mbRateLimited = error.digest === "MB_RATE_LIMITED";
-  const lbRateLimited = error.digest === "LB_RATE_LIMITED";
+  const lbRateLimited = lbReason === "rateLimited";
   const rateLimited = mbRateLimited || lbRateLimited;
   const rateLimitedService = lbRateLimited ? "ListenBrainz" : "MusicBrainz";
 
@@ -92,12 +98,16 @@ export default function AppError({
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
         {rateLimited
           ? t("pageRateLimitedTitle", { service: rateLimitedService })
-          : t("pageTitle")}
+          : lbReason
+            ? tUpstream(`reasons.${lbReason}.title`)
+            : t("pageTitle")}
       </h1>
       <p className="text-muted-foreground">
         {rateLimited
           ? t("pageRateLimitedBody", { service: rateLimitedService })
-          : t("pageBody")}
+          : lbReason
+            ? tUpstream(`reasons.${lbReason}.body`)
+            : t("pageBody")}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button onClick={handleRetry} disabled={isRetrying}>
@@ -110,6 +120,7 @@ export default function AppError({
             t("retry")
           )}
         </Button>
+        {lbReason && <UpstreamDetailsButton size="default" />}
         <Button variant="outline" nativeButton={false} render={<Link href="/" />}>
           {t("backHome")}
         </Button>

@@ -1,116 +1,336 @@
 import "server-only";
-import { fetchWithTimeout } from "@/lib/fetch-timeout";
-import { dedupeListens, rawListenFields } from "@/lib/listen-dedupe";
 
 import { z } from "zod";
 
-const LB_BASE = "https://api.listenbrainz.org/1";
-const LB_LABS_BASE = "https://labs.api.listenbrainz.org";
+import { currentLane } from "@/lib/background-work";
+import { createJsonKv, type JsonKv } from "@/lib/json-kv";
+import { keyedLookup } from "@/lib/keyed-lookup";
+import { createLastGood, type LastGood } from "@/lib/last-good";
+import { dedupeListens, rawListenFields } from "@/lib/listen-dedupe";
+import type { Lane } from "@/lib/rate-queue";
+import { settlesWithin } from "@/lib/settles-within";
+import { createSwrCache, type SwrCache } from "@/lib/swr-cache";
+import { listenBrainzDigest, reasonForKind } from "@/lib/upstream-error";
+import { failureOf, type UpstreamFailure, type UpstreamFailureKind } from "@/lib/upstream-failure";
+import { createUpstreamGate, type UpstreamGate } from "@/lib/upstream-gate";
+import { upstreamJournal } from "@/lib/upstream-journal";
+import { upstreamCall, type RetryPolicy } from "@/lib/upstream-request";
+import { USER_AGENT } from "@/lib/user-agent";
 
-// Hard ceiling on a single LB HTTP round-trip. LB usually answers in
-// <2s but can leave a connection open indefinitely on some endpoints
-// (observed: a release-group listener-stats request that never
-// returned, which wedged the /release-group render's Suspense
-// boundary and hung the whole page stream — curl saw a 30s+ partial
-// response; the browser sat on its skeleton). Without an abort, a hung
-// LB call blocks the React stream forever. AbortSignal.timeout turns
-// the hang into a thrown error the callers' `.catch` already handles,
-// so the affected section degrades to empty instead of hanging the
-// page. Mirrors mbFetch's MB_FETCH_TIMEOUT_MS.
-const LB_FETCH_TIMEOUT_MS = 10000;
+/**
+ * Where the ListenBrainz API lives. `LISTENBRAINZ_API_URL` (and
+ * `LISTENBRAINZ_LABS_API_URL`) point Monochord at another server: a
+ * self-hosted ListenBrainz, or a local stand-in when testing how the
+ * site behaves when the API misbehaves. Read at call time, so one
+ * Docker image serves any setup.
+ */
+function baseUrl(fromEnv: string | undefined, fallback: string): string {
+  const raw = fromEnv?.trim().replace(/\/+$/, "");
+  return raw && /^https?:\/\//i.test(raw) ? raw : fallback;
+}
+const apiBase = () => `${baseUrl(process.env.LISTENBRAINZ_API_URL, "https://api.listenbrainz.org")}/1`;
+const labsBase = () => baseUrl(process.env.LISTENBRAINZ_LABS_API_URL, "https://labs.api.listenbrainz.org");
+
+// How long a caller waits, at most, for one ListenBrainz answer: the
+// wait for a free slot, the HTTP call and a possible second try all
+// fit in the budget. ListenBrainz usually answers in under two seconds
+// but can leave a connection open indefinitely (observed: a
+// release-group listener-stats request that never returned and wedged
+// the page stream on its skeleton). The deadline turns that hang into
+// a thrown error the callers already handle, so the affected section
+// degrades instead of hanging the page. Background jobs, which nobody
+// is watching, wait longer than a page does.
+const LIMITS: Record<Lane, { budgetMs: number; attemptMs: number }> = {
+  foreground: { budgetMs: 12_000, attemptMs: 8_000 },
+  background: { budgetMs: 30_000, attemptMs: 20_000 },
+};
+
+/**
+ * How long a page waits for a new answer when it has an older one to
+ * show. Past that a slow ListenBrainz is treated like one that is down:
+ * the older answer is shown and the call carries on, for the next page.
+ */
+export const PATIENCE_MS = 1_500;
+
+/** The HTTP status older callers look at, for failures that have none. */
+function statusOf(failure: UpstreamFailure): number {
+  const fallback: Record<UpstreamFailureKind, number> = {
+    network: 503,
+    timeout: 504,
+    rateLimited: 429,
+    server: 502,
+    invalid: 502,
+    rejected: 400,
+  };
+  return failure.kind === "invalid" || failure.status === null ? fallback[failure.kind] : failure.status;
+}
 
 export class ListenBrainzError extends Error {
   // Next.js preserves `digest` across the server→client error boundary
-  // even in production (where the message is sanitized), so we tag
-  // 429 / 503 responses with a known string and let
-  // `app/(app)/error.tsx` show a rate-limit-specific page instead of
-  // the generic fallback. Mirrors the MusicBrainzError pattern.
+  // even in production (where the message is sanitized), so a failure
+  // is tagged with its reason (`lib/upstream-error.ts`) and
+  // `app/(app)/error.tsx` says what went wrong instead of showing the
+  // generic page. Mirrors the MusicBrainzError pattern.
   digest?: string;
+  /**
+   * What actually went wrong (`lib/upstream-failure.ts`), when the call
+   * failed. Absent for the two statuses that are answers: 204 (not
+   * computed yet) and 404 (nothing by that name).
+   */
+  readonly failure?: UpstreamFailure;
   constructor(
     public status: number,
     message: string,
+    failure?: UpstreamFailure,
   ) {
     super(message);
-    if (status === 429 || status === 503) {
-      this.digest = "LB_RATE_LIMITED";
-    }
+    this.name = "ListenBrainzError";
+    this.failure = failure;
+    if (failure) this.digest = listenBrainzDigest(reasonForKind(failure.kind));
+  }
+  /**
+   * Next bundles this module more than once and the copies share one
+   * cache (see `runtime()`): an error made by one copy can reach a
+   * caller of another. Recognised by name, so `instanceof` holds for all.
+   */
+  static [Symbol.hasInstance](value: unknown): value is ListenBrainzError {
+    return value instanceof Error && value.name === "ListenBrainzError";
   }
 }
 
-export const cacheTagsLB = {
-  userListens: (name: string) => `lb:user:${name}:listens`,
-  userStats: (name: string) => `lb:user:${name}:stats`,
-  user: (name: string) => `lb:user:${name}`,
-  recording: (mbid: string) => `lb:recording:${mbid}`,
-};
+// ─── Runtime: gates, memory cache, last good answers ────────────────
+//
+// Every HTTP call below goes through `send()`: a gate per host (a few
+// calls at a time, the rate limit ListenBrainz announces, a pause when
+// it is down), one more try when it can help, and the real reason of a
+// failure kept in the journal (`lib/upstream-journal.ts`) for the
+// status dialog. See `lib/upstream-request.ts`.
+//
+// Reads are cached here, not in Next's data cache: that cache keeps any
+// 200, so an HTML error page sent with a 200 used to be served as
+// "ListenBrainz data" for a whole hour. Instead:
+//
+// 1. a memory cache (`lib/swr-cache.ts`): fresh for the call's
+//    `revalidate`, then served stale while one refresh runs;
+// 2. the last good answer in the `kv` store `lb-responses`
+//    (`lib/last-good.ts`), read when the call fails or takes more than
+//    `PATIENCE_MS`, so an outage shows the numbers of an hour ago rather
+//    than an error or a skeleton, and after a restart, to fill the
+//    memory cache again: the first pages after a deploy don't wait for
+//    ListenBrainz.
+//
+// The state lives on `globalThis`: Next bundles this module more than
+// once (pages, route handlers), and they must share one gate.
+
+type Host = "api" | "labs";
+
+interface Runtime {
+  gates: Record<Host, UpstreamGate>;
+  cache: SwrCache;
+  lastGood: LastGood | null;
+  recordings: JsonKv | null;
+}
+
+const RUNTIME = Symbol.for("monochord.listenbrainz");
+
+function runtime(): Runtime {
+  const g = globalThis as unknown as Record<symbol, Runtime | undefined>;
+  return (g[RUNTIME] ??= {
+    gates: {
+      api: createUpstreamGate({
+        maxConcurrent: 4,
+        backgroundSpacingMs: 1_000,
+        maxWaiting: { foreground: 60, background: 40 },
+        breakerThreshold: 5,
+        breakerOpenMs: 15_000,
+        breakerMaxMs: 120_000,
+        foregroundRateWaitMs: 2_500,
+      }),
+      labs: createUpstreamGate({
+        maxConcurrent: 2,
+        backgroundSpacingMs: 1_000,
+        maxWaiting: { foreground: 20, background: 40 },
+        breakerThreshold: 5,
+        breakerOpenMs: 15_000,
+        breakerMaxMs: 120_000,
+        foregroundRateWaitMs: 2_500,
+      }),
+    },
+    // Bodies are kept as text: about 24 MB of them at most.
+    cache: createSwrCache({
+      maxEntries: 800,
+      maxWeight: 24_000_000,
+      weigh: (value) => (typeof value === "string" ? value.length : 0),
+    }),
+    lastGood: null,
+    recordings: null,
+  });
+}
+
+function lastGood(): LastGood {
+  const rt = runtime();
+  return (rt.lastGood ??= createLastGood({
+    store: createJsonKv("lb-responses"),
+    keepMs: 30 * 86_400_000,
+    maxValueLength: 256_000,
+  }));
+}
+
+interface Call {
+  host: Host;
+  method: "GET" | "POST";
+  /** Path and query, after the API's base URL. */
+  path: string;
+  body?: unknown;
+  /** The owner's token: only ever set by the write helpers and the token check. */
+  token?: string;
+  retry: RetryPolicy;
+  /** Non-2xx statuses that are answers for this call (returned, not thrown). */
+  answers?: readonly number[];
+}
+
+/** One HTTP call, through the gate. Throws `ListenBrainzError` carrying the failure. */
+async function send<T>(call: Call, schema: z.ZodType<T>) {
+  const lane = currentLane();
+  const headers: Record<string, string> = { "User-Agent": USER_AGENT, Accept: "application/json" };
+  if (call.body !== undefined) headers["Content-Type"] = "application/json";
+  if (call.token) headers.Authorization = `Token ${call.token}`;
+  try {
+    return await upstreamCall(
+      { fetch: (url, init) => fetch(url, init), gate: runtime().gates[call.host], journal: upstreamJournal },
+      {
+        service: "listenbrainz",
+        method: call.method,
+        url: `${call.host === "api" ? apiBase() : labsBase()}${call.path}`,
+        headers,
+        body: call.body === undefined ? undefined : JSON.stringify(call.body),
+        lane,
+        ...LIMITS[lane],
+        retry: call.retry,
+        answers: call.answers,
+        shape: (json) => {
+          const parsed = schema.safeParse(json);
+          return parsed.success ? { ok: true, value: parsed.data } : { ok: false, issues: parsed.error.issues };
+        },
+      },
+    );
+  } catch (err) {
+    const failure = failureOf(err);
+    if (failure) throw new ListenBrainzError(statusOf(failure), failure.detail, failure);
+    throw err;
+  }
+}
 
 interface FetchOptions {
-  /** Seconds — default 60. Pass 0 to disable caching. */
+  /** Seconds an answer counts as fresh — default 60. */
   revalidate?: number;
-  tags?: string[];
   /**
-   * Bypass the Next data cache entirely. Used by live polling routes
-   * (recent-listens, playing-now) where stale-from-cache defeats the
-   * point of polling.
+   * Always ask ListenBrainz: no memory cache, no stale answer. Used by
+   * live polling routes (recent-listens, playing-now) where a cached
+   * answer defeats the point of polling.
    */
   noStore?: boolean;
+  /**
+   * False: when the call fails, fail, rather than give the last good
+   * answer. For data that must not be shown old (what is playing now)
+   * and for callers that keep their own last good value.
+   */
+  stale?: boolean;
+}
+
+/**
+ * Options for lookups about the catalog (an artist's listeners, a
+ * recording's popularity, similar artists): cached in memory only.
+ * Crawlers walk thousands of such pages; keeping a last good answer on
+ * disk for each would grow the database for numbers nobody misses
+ * during an outage. The owner's own data is what gets kept.
+ */
+const CATALOG = (revalidate: number): FetchOptions => ({ revalidate, stale: false });
+
+/** Fresh for `revalidate`, then served stale while refreshing for 10 times that (10 min to 24 h). */
+function swrPolicy(revalidateSeconds: number) {
+  const freshMs = Math.max(0, revalidateSeconds) * 1000;
+  return { freshMs, staleMs: Math.min(Math.max(freshMs * 10, 600_000), 86_400_000) };
+}
+
+/** The last good answer for a call, if it still reads as what the caller expects. */
+async function recallGood<T>(key: string, schema: z.ZodType<T>) {
+  const kept = await lastGood().recall(key);
+  if (typeof kept?.value !== "string") return null;
+  try {
+    return { text: kept.value, value: schema.parse(JSON.parse(kept.value)), savedAt: kept.savedAt };
+  } catch {
+    return null; // Stored by an older version: the shape has changed since.
+  }
+}
+
+/**
+ * A cached read. The body is cached as text and parsed for each reader,
+ * so no two callers ever share (and mutate) the same objects.
+ */
+async function read<T>(call: Call, schema: z.ZodType<T>, opts: FetchOptions): Promise<T> {
+  const key =
+    `${call.method} ${call.host === "api" ? "" : `${call.host}:`}${call.path}` +
+    (call.body === undefined ? "" : ` ${JSON.stringify(call.body)}`);
+  const keepLastGood = !opts.noStore && opts.stale !== false;
+
+  const load = async (): Promise<string> => {
+    const answer = await send(call, schema);
+    // 204 = "statistics not calculated yet", 404 = nothing by that
+    // name: typed errors callers turn into "still computing" or null.
+    // Thrown from here they are never cached, as before.
+    if (answer.status === 204) {
+      throw new ListenBrainzError(204, `LB 204 (not calculated yet): ${call.path}`);
+    }
+    if (answer.status !== 200) {
+      throw new ListenBrainzError(answer.status, `LB ${answer.status}: ${call.path}`);
+    }
+    if (keepLastGood) void lastGood().remember(key, answer.text);
+    return answer.text;
+  };
+
+  const { cache } = runtime();
+  if (keepLastGood && !cache.has(key)) {
+    const kept = await recallGood(key, schema);
+    if (kept) cache.seed(key, kept.text, kept.savedAt);
+  }
+  const live = opts.noStore ? load() : cache.get(key, swrPolicy(opts.revalidate ?? 60), load);
+  if (keepLastGood && currentLane() === "foreground" && !(await settlesWithin(live, PATIENCE_MS))) {
+    const kept = await recallGood(key, schema);
+    if (kept) return kept.value;
+  }
+  let text: string;
+  try {
+    text = await live;
+  } catch (err) {
+    if (!keepLastGood || !(err instanceof ListenBrainzError) || !err.failure) throw err;
+    const kept = await recallGood(key, schema);
+    if (!kept) throw err;
+    return kept.value;
+  }
+  return schema.parse(JSON.parse(text));
+}
+
+/**
+ * The owner just changed their listens or loves: forget what is cached
+ * about them, in memory and as last good answers, so the next page
+ * asks ListenBrainz again and an outage can't bring the old state back.
+ */
+export function forgetListenBrainzUser(userName: string): void {
+  const user = encodeURIComponent(userName);
+  const prefixes = [`GET /user/${user}/`, `GET /feedback/user/${user}/`];
+  runtime().cache.invalidate((key) => prefixes.some((prefix) => key.startsWith(prefix)));
+  for (const prefix of prefixes) lastGood().forgetPrefix(prefix);
 }
 
 export async function lbFetch<T>(
   path: string,
-  schema: z.ZodSchema<T>,
+  schema: z.ZodType<T>,
   opts: FetchOptions = {},
 ): Promise<T> {
-  const url = `${LB_BASE}${path}`;
   // Reads are always anonymous: the owner's token is only ever sent by
   // the write helpers below, so every response is safe to share.
-  const noStore = opts.noStore === true;
-  const headers: Record<string, string> = {
-    "User-Agent": USER_AGENT,
-    Accept: "application/json",
-  };
-  let res: Response;
-  try {
-    res = await fetchWithTimeout(url, {
-      headers,
-      signal: AbortSignal.timeout(LB_FETCH_TIMEOUT_MS),
-      cache: noStore ? "no-store" : undefined,
-      next: noStore
-        ? undefined
-        : {
-            revalidate: opts.revalidate ?? 60,
-            tags: opts.tags,
-          },
-    });
-  } catch (e) {
-    // AbortSignal.timeout fires a TimeoutError DOMException; network
-    // failures throw TypeError. Normalize both into a ListenBrainzError
-    // so a hung/failed LB call surfaces as a thrown error the caller's
-    // `.catch` handles — never an indefinitely pending fetch that
-    // wedges the React stream.
-    const aborted = e instanceof DOMException && e.name === "TimeoutError";
-    throw new ListenBrainzError(
-      aborted ? 504 : 503,
-      aborted
-        ? `LB timeout after ${LB_FETCH_TIMEOUT_MS}ms: ${path}`
-        : `LB fetch failed: ${e instanceof Error ? e.message : String(e)}`,
-    );
-  }
-
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new ListenBrainzError(res.status, `LB ${res.status}: ${body.slice(0, 200)}`);
-  }
-
-  // 204 = "statistics not calculated yet": no body to parse. Surface it
-  // as a typed error so callers can show the "still computing" state
-  // instead of failing on an empty JSON body.
-  if (res.status === 204) {
-    throw new ListenBrainzError(204, `LB 204 (not calculated yet): ${path}`);
-  }
-
-  const json = await res.json();
-  return schema.parse(json);
+  return read({ host: "api", method: "GET", path, retry: "safe", answers: [404] }, schema, opts);
 }
 
 const ListenSchema = z.object({
@@ -179,7 +399,7 @@ export async function getRecentListens(
     count?: number;
     minTs?: number;
     maxTs?: number;
-    /** Skip the Next data cache — for client-polled live views. */
+    /** Always ask ListenBrainz — for client-polled live views. */
     live?: boolean;
   } = {},
 ): Promise<Listen[]> {
@@ -193,12 +413,7 @@ export async function getRecentListens(
   const result = await lbFetch(
     path,
     ListensResponseSchema,
-    opts.live
-      ? { noStore: true }
-      : {
-          revalidate: 60,
-          tags: [cacheTagsLB.userListens(userName), cacheTagsLB.user(userName)],
-        },
+    opts.live ? { noStore: true } : { revalidate: 60 },
   );
   // The same play submitted by two sources (direct scrobble + Last.fm
   // importer) shows once. See lib/listen-dedupe.ts.
@@ -208,8 +423,8 @@ export async function getRecentListens(
 /**
  * One raw page of the history for the full-history cache
  * (`lib/listen-history.ts`): up to 1,000 listens strictly older than
- * `maxTs`, newest first. Always bypasses the Next data cache; the
- * history file is the cache.
+ * `maxTs`, newest first. Never cached here; the history itself is
+ * the cache.
  */
 export async function getListensPage(
   userName: string,
@@ -280,9 +495,8 @@ export async function getPlayingNow(
     const result = await lbFetch(
       `/user/${encodeURIComponent(userName)}/playing-now`,
       PlayingNowResponseSchema,
-      opts.live
-        ? { noStore: true }
-        : { revalidate: 30, tags: [cacheTagsLB.user(userName)] },
+      // Never an old answer: "playing now" from an hour ago would be a lie.
+      opts.live ? { noStore: true } : { revalidate: 30, stale: false },
     );
     const listen = result.payload.listens[0];
     return listen ? cleanListenInPlace(listen) : null;
@@ -314,7 +528,7 @@ export async function getTopRecordingsForArtist(
     const result = await lbFetch(
       `/popularity/top-recordings-for-artist/${encodeURIComponent(artistMbid)}`,
       z.array(TopRecordingForArtistSchema),
-      { revalidate: 60 * 60 * 6 },
+      CATALOG(60 * 60 * 6),
     );
     return result;
   } catch {
@@ -367,46 +581,54 @@ const RecordingMetadataEntrySchema = z.object({
 
 export type RecordingMetadata = z.infer<typeof RecordingMetadataEntrySchema>;
 
+const DAY_S = 86_400;
+
+/**
+ * Name, artist, release and cover of recordings, by MBID. Kept on disk
+ * one recording at a time (`lib/keyed-lookup.ts`): the list of loves
+ * only asks about the recordings it has never seen, and keeps its
+ * covers and links when ListenBrainz is down. A month for a recording
+ * with its cover, a day otherwise (a cover may be added any time).
+ */
 export async function getRecordingMetadata(
   recordingMbids: string[],
 ): Promise<Map<string, RecordingMetadata>> {
-  const out = new Map<string, RecordingMetadata>();
-  if (recordingMbids.length === 0) return out;
-  const chunks: string[][] = [];
-  for (let i = 0; i < recordingMbids.length; i += 50) {
-    chunks.push(recordingMbids.slice(i, i + 50));
-  }
-  await Promise.all(
-    chunks.map(async (chunk) => {
-      try {
-        // LB's `inc` param expects a literal `+` between values. URLSearchParams
-        // would encode it as %2B, which the API rejects with a 400 ("invalid
-        // inc argument 'artist+release'"). Build the query string by hand so
-        // the plus survives.
-        const mbids = encodeURIComponent(chunk.join(","));
-        const url = `${LB_BASE}/metadata/recording/?recording_mbids=${mbids}&inc=artist+release`;
-        const res = await fetchWithTimeout(url, {
-          headers: {
-            "User-Agent": USER_AGENT,
-            Accept: "application/json",
-          },
-          next: {
-            revalidate: 60 * 60 * 6,
-            tags: ["lb:metadata:recording"],
-          },
-        });
-        if (!res.ok) return;
-        const json = (await res.json()) as Record<string, unknown>;
-        for (const [mbid, raw] of Object.entries(json)) {
-          const parsed = RecordingMetadataEntrySchema.safeParse(raw);
-          if (parsed.success) out.set(mbid, parsed.data);
-        }
-      } catch {
-        // Best-effort — leave the chunk un-enriched.
+  const revive = (raw: unknown): RecordingMetadata | null => {
+    const parsed = RecordingMetadataEntrySchema.safeParse(raw);
+    return parsed.success ? parsed.data : null;
+  };
+  const rt = runtime();
+  return keyedLookup<RecordingMetadata>({
+    store: (rt.recordings ??= createJsonKv("lb-recordings")),
+    keys: recordingMbids,
+    batch: 50,
+    revive,
+    keepSeconds: (value) => (value?.release?.caa_id ? 30 * DAY_S : DAY_S),
+    load: async (batch) => {
+      // LB's `inc` param expects a literal `+` between values. URLSearchParams
+      // would encode it as %2B, which the API rejects with a 400 ("invalid
+      // inc argument 'artist+release'"). Build the query string by hand so
+      // the plus survives.
+      const mbids = encodeURIComponent(batch.join(","));
+      const out = new Map<string, RecordingMetadata>();
+      // Any JSON will do: entries are checked one by one.
+      const json = await read(
+        {
+          host: "api",
+          method: "GET",
+          path: `/metadata/recording/?recording_mbids=${mbids}&inc=artist+release`,
+          retry: "safe",
+        },
+        z.record(z.string(), z.unknown()),
+        CATALOG(60),
+      );
+      for (const [mbid, raw] of Object.entries(json)) {
+        const entry = revive(raw);
+        if (entry) out.set(mbid, entry);
       }
-    }),
-  );
-  return out;
+      return out;
+    },
+  });
 }
 
 // ─── User stats ─────────────────────────────────────────────────────
@@ -416,7 +638,6 @@ export {
   type StatRange,
 } from "@/lib/types/stat-range";
 import type { StatRange } from "@/lib/types/stat-range";
-import { USER_AGENT } from "@/lib/user-agent";
 
 const StatTopArtistsSchema = z.object({
   payload: z.object({
@@ -446,7 +667,7 @@ export async function getUserTopArtists(
     const result = await lbFetch(
       `/stats/user/${encodeURIComponent(name)}/artists?${params}`,
       StatTopArtistsSchema,
-      { revalidate: 60 * 60, tags: [cacheTagsLB.userStats(name)] },
+      { revalidate: 60 * 60 },
     );
     return result.payload.artists;
   } catch (err) {
@@ -479,7 +700,7 @@ export async function getUserDistinctArtistCount(
     const result = await lbFetch(
       `/stats/user/${encodeURIComponent(name)}/artists?${params}`,
       StatTopArtistsSchema,
-      { revalidate: 60 * 60, tags: [cacheTagsLB.userStats(name)] },
+      { revalidate: 60 * 60 },
     );
     return result.payload.total_artist_count ?? null;
   } catch (err) {
@@ -508,12 +729,20 @@ const ListenCountSchema = z.object({
  */
 export async function getUserListenCount(
   name: string,
+  opts: {
+    /**
+     * Ask ListenBrainz now, or return null: for code that decides
+     * something from the count (the history's weekly check), which must
+     * never act on a remembered answer.
+     */
+    fresh?: boolean;
+  } = {},
 ): Promise<number | null> {
   try {
     const result = await lbFetch(
       `/user/${encodeURIComponent(name)}/listen-count`,
       ListenCountSchema,
-      { revalidate: 60 * 5, tags: [cacheTagsLB.userStats(name)] },
+      opts.fresh ? { noStore: true } : { revalidate: 60 * 5 },
     );
     return result.payload.count;
   } catch (err) {
@@ -553,7 +782,7 @@ export async function getUserTopRecordings(
     const result = await lbFetch(
       `/stats/user/${encodeURIComponent(name)}/recordings?${params}`,
       StatTopRecordingsSchema,
-      { revalidate: 60 * 60, tags: [cacheTagsLB.userStats(name)] },
+      { revalidate: 60 * 60 },
     );
     return result.payload.recordings;
   } catch (err) {
@@ -585,7 +814,7 @@ export async function getListeningActivity(
     const result = await lbFetch(
       `/stats/user/${encodeURIComponent(name)}/listening-activity?range=${range}`,
       ListeningActivitySchema,
-      { revalidate: 60 * 60, tags: [cacheTagsLB.userStats(name)] },
+      { revalidate: 60 * 60 },
     );
     return result.payload.listening_activity;
   } catch (err) {
@@ -620,7 +849,7 @@ export async function getDailyActivity(
     const result = await lbFetch(
       `/stats/user/${encodeURIComponent(name)}/daily-activity?range=${range}`,
       DailyActivitySchema,
-      { revalidate: 60 * 60, tags: [cacheTagsLB.userStats(name)] },
+      { revalidate: 60 * 60 },
     );
     return result.payload.daily_activity;
   } catch (err) {
@@ -652,7 +881,7 @@ export async function getReleaseGroupListeners(
     const result = await lbFetch(
       `/stats/release-group/${encodeURIComponent(mbid)}/listeners`,
       ReleaseGroupListenersSchema,
-      { revalidate: 60 * 60 * 6 },
+      CATALOG(60 * 60 * 6),
     );
     return result.payload;
   } catch (err) {
@@ -686,22 +915,18 @@ export async function getRecordingPopularity(
   mbid: string,
 ): Promise<RecordingPopularity | null> {
   try {
-    const url = `${LB_BASE}/popularity/recording`;
-    const res = await fetchWithTimeout(url, {
-      method: "POST",
-      headers: {
-        "User-Agent": USER_AGENT,
-        Accept: "application/json",
-        "Content-Type": "application/json",
+    const json = await read(
+      {
+        host: "api",
+        method: "POST",
+        path: "/popularity/recording",
+        body: { recording_mbids: [mbid] },
+        // A lookup, although it is a POST: asking twice changes nothing.
+        retry: "safe",
       },
-      body: JSON.stringify({ recording_mbids: [mbid] }),
-      next: {
-        revalidate: 60 * 60 * 6,
-        tags: [cacheTagsLB.recording(mbid)],
-      },
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
+      z.unknown(),
+      CATALOG(60 * 60 * 6),
+    );
     const parsed = RecordingPopularityResponseSchema.safeParse(json);
     if (!parsed.success || parsed.data.length === 0) return null;
     const item = parsed.data[0];
@@ -754,25 +979,19 @@ export async function getSimilarArtistsOrNull(
   limit = 12,
 ): Promise<SimilarArtist[] | null> {
   try {
-    const res = await fetchWithTimeout(`${LB_LABS_BASE}/similar-artists/json`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent": USER_AGENT,
-        Accept: "application/json",
+    const rows = await read(
+      {
+        host: "labs",
+        method: "POST",
+        path: "/similar-artists/json",
+        body: [{ artist_mbids: [mbid], algorithm: SIMILAR_ARTISTS_ALGORITHM }],
+        retry: "safe",
       },
-      body: JSON.stringify([
-        { artist_mbids: [mbid], algorithm: SIMILAR_ARTISTS_ALGORITHM },
-      ]),
-      next: {
-        revalidate: 60 * 60 * 24,
-        tags: [`lb:similar-artists:${mbid}`],
-      },
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
-    if (!Array.isArray(json)) return null;
-    const parsed = z.array(SimilarArtistSchema).safeParse(json);
+      // A body that isn't a list is a failure, and is never kept.
+      z.array(z.unknown()),
+      CATALOG(60 * 60 * 24),
+    );
+    const parsed = z.array(SimilarArtistSchema).safeParse(rows);
     if (!parsed.success) return null;
     // LB returns the seed artist first sometimes — filter it
     return parsed.data
@@ -798,7 +1017,7 @@ export async function getArtistListeners(
     const result = await lbFetch(
       `/stats/artist/${encodeURIComponent(mbid)}/listeners`,
       ArtistListenersSchema,
-      { revalidate: 60 * 60 * 6 },
+      CATALOG(60 * 60 * 6),
     );
     return result.payload;
   } catch (err) {
@@ -851,10 +1070,7 @@ export async function getUserFeedbackPage(
   const result = await lbFetch(
     `/feedback/user/${encodeURIComponent(userName)}/get-feedback?${params}`,
     FeedbackResponseSchema,
-    {
-      revalidate: 60 * 5,
-      tags: [`lb:user:${userName}:feedback`, cacheTagsLB.user(userName)],
-    },
+    { revalidate: 60 * 5 },
   );
   return {
     feedback: result.feedback,
@@ -868,57 +1084,37 @@ export async function getUserFeedbackPage(
  * times per render and wants O(1) membership. Drops feedback rows
  * without a recording_mbid (older MSID-only entries) — the action
  * menu can't act on them anyway since the LB write API requires an
- * MBID.
+ * MBID. Throws when ListenBrainz can't say.
  */
 export async function getUserLovedRecordings(
   username: string,
 ): Promise<Set<string>> {
   const params = new URLSearchParams({ score: "1", count: "1000" });
-  try {
-    const result = await lbFetch(
-      `/feedback/user/${encodeURIComponent(username)}/get-feedback?${params}`,
-      FeedbackResponseSchema,
-      {
-        revalidate: 60,
-        tags: [`lb:user:${username}:loved`, cacheTagsLB.user(username)],
-      },
-    );
-    const out = new Set<string>();
-    for (const f of result.feedback) {
-      if (f.recording_mbid) out.add(f.recording_mbid);
-    }
-    return out;
-  } catch {
-    return new Set();
+  const result = await lbFetch(
+    `/feedback/user/${encodeURIComponent(username)}/get-feedback?${params}`,
+    FeedbackResponseSchema,
+    { revalidate: 60 },
+  );
+  const out = new Set<string>();
+  for (const f of result.feedback) {
+    if (f.recording_mbid) out.add(f.recording_mbid);
   }
+  return out;
 }
 
 // ─── Write helper ───────────────────────────────────────────────────
 
 /**
  * Shared POST wrapper for LB write endpoints. Throws ListenBrainzError
- * on non-2xx with the response body included for debugging — callers
- * (typically server actions) should catch and surface the message.
+ * on failure, with what went wrong in `failure` — callers (server
+ * actions) turn it into an error code.
+ *
+ * `retry: "unsent"`: a write is sent again only when the first try
+ * provably never reached ListenBrainz (connection refused or timed out
+ * before anything was sent), so nothing is ever submitted twice.
  */
 async function lbPost(path: string, token: string, body: unknown): Promise<void> {
-  const res = await fetchWithTimeout(`${LB_BASE}${path}`, {
-    method: "POST",
-    headers: {
-      Authorization: `Token ${token}`,
-      "Content-Type": "application/json",
-      "User-Agent": USER_AGENT,
-      Accept: "application/json",
-    },
-    body: JSON.stringify(body),
-    cache: "no-store",
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new ListenBrainzError(
-      res.status,
-      `LB ${res.status} on ${path}: ${text.slice(0, 300)}`,
-    );
-  }
+  await send({ host: "api", method: "POST", path, body, token, retry: "unsent" }, z.unknown());
 }
 
 // ─── Recording feedback (love / hate / clear) ───────────────────────
@@ -1012,16 +1208,13 @@ export type LbTokenCheck =
  */
 export async function validateLbToken(token: string): Promise<LbTokenCheck> {
   try {
-    const res = await fetchWithTimeout(`${LB_BASE}/validate-token`, {
-      headers: { Authorization: `Token ${token}` },
-      cache: "no-store",
-    });
-    if (res.status === 400 || res.status === 401) return { status: "invalid" };
-    if (!res.ok) return { status: "unreachable" };
-    const parsed = ValidateTokenSchema.safeParse(await res.json());
-    if (!parsed.success) return { status: "unreachable" };
-    const name = parsed.data.user_name?.trim();
-    return parsed.data.valid && name ? { status: "valid", userName: name } : { status: "invalid" };
+    const answer = await send(
+      { host: "api", method: "GET", path: "/validate-token", token, retry: "safe", answers: [400, 401] },
+      ValidateTokenSchema,
+    );
+    if (!answer.value) return { status: "invalid" };
+    const name = answer.value.user_name?.trim();
+    return answer.value.valid && name ? { status: "valid", userName: name } : { status: "invalid" };
   } catch {
     return { status: "unreachable" };
   }

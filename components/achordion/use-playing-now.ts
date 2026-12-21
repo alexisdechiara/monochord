@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PlayingNowListen } from "@/lib/clients/listenbrainz";
+import { useUpstreamPollReport } from "./upstream-details";
 
 // Adaptive polling: when the user is actively on-air, run fast (track
 // changes feel snappy on the pill). When they're idle / not playing,
@@ -23,7 +24,8 @@ const INTERACTION_POLL_COOLDOWN_MS = 10_000;
 /**
  * Polls `/api/user/<name>/playing-now` and returns the track the owner
  * is playing (or null). `unavailable` is true while ListenBrainz
- * doesn't answer; the last known track is kept meanwhile.
+ * doesn't answer; the last known track is kept meanwhile, and the
+ * owner gets a notification with the reason.
  */
 export function usePlayingNow(
   username: string,
@@ -39,6 +41,7 @@ export function usePlayingNow(
   const currentRef = useRef<PlayingNowListen | null>(initialListen);
   const [unavailable, setUnavailable] = useState(false);
   const lastTrackKeyRef = useRef<string | null>(keyOf(initialListen));
+  const report = useUpstreamPollReport();
 
   useEffect(() => {
     let canceled = false;
@@ -64,11 +67,16 @@ export function usePlayingNow(
         const data = (await res.json()) as {
           listen: PlayingNowListen | null;
           unavailable?: boolean;
+          reason?: unknown;
         };
         if (canceled) return;
         // ListenBrainz blip: keep what's shown, flag it, try again next tick.
         setUnavailable(!!data.unavailable);
-        if (data.unavailable) return;
+        if (data.unavailable) {
+          report(data.reason ?? "unreachable");
+          return;
+        }
+        report(null);
         const newKey = keyOf(data.listen);
         if (newKey !== lastTrackKeyRef.current) {
           lastTrackKeyRef.current = newKey;
@@ -152,7 +160,7 @@ export function usePlayingNow(
       document.removeEventListener("pointerdown", onInteraction);
       document.removeEventListener("keydown", onInteraction);
     };
-  }, [username]);
+  }, [username, report]);
 
   return { listen, unavailable, ended };
 }

@@ -7,8 +7,11 @@ import type { Listen } from "@/lib/clients/listenbrainz";
 import { editListenAction } from "@/app/(app)/track/actions";
 import { isUnchanged, LISTEN_FIELD_MAX, parseListenEdit, sameAfterFolding } from "@/lib/listen-edit";
 import { listenMsid } from "@/lib/listen-ref";
+import type { ListenBrainzErrorKey } from "@/lib/upstream-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { openUpstreamDetails } from "./upstream-details";
+import { UpstreamDetailsButton } from "./upstream-details-button";
 
 /**
  * Inline form to correct a listen's title, artist or album (owner
@@ -30,6 +33,7 @@ export function ListenEditForm({
   onSaved: (edit: { track: string; artist: string; release: string | null }) => void;
 }) {
   const t = useTranslations("Actions");
+  const tUpstream = useTranslations("Upstream");
   const format = useFormatter();
   const id = useId();
   const meta = listen.track_metadata;
@@ -42,6 +46,8 @@ export function ListenEditForm({
   const [artist, setArtist] = useState(current.artist);
   const [release, setRelease] = useState(current.release ?? "");
   const [failed, setFailed] = useState(false);
+  // Why, when ListenBrainz is what failed.
+  const [reason, setReason] = useState<ListenBrainzErrorKey | null>(null);
   const [pending, start] = useTransition();
   const firstRef = useRef<HTMLInputElement>(null);
 
@@ -84,7 +90,12 @@ export function ListenEditForm({
       }
       if (result.error === "editPartial") {
         // Both copies exist now: show the corrected one and say so.
-        toast.error(t("errors.editPartial"), { duration: 12_000 });
+        toast.error(t("errors.editPartial"), {
+          duration: 12_000,
+          ...(result.upstream
+            ? { action: { label: tUpstream("seeMore"), onClick: openUpstreamDetails } }
+            : {}),
+        });
         onSaved(edit);
         return;
       }
@@ -94,6 +105,7 @@ export function ListenEditForm({
         onClose();
         return;
       }
+      setReason(result.upstream ?? null);
       setFailed(true);
     });
   }
@@ -177,11 +189,17 @@ export function ListenEditForm({
           <div role="alert" className="mt-3 flex flex-col items-start gap-2 text-sm sm:flex-row sm:items-center">
             <p className="min-w-0 flex-1">
               <span className="text-destructive font-semibold">{t("editFailedTitle")}</span>{" "}
-              <span className="text-muted-foreground">{t("editFailedBody")}</span>
+              <span className="text-muted-foreground">
+                {reason ? `${tUpstream(`reasons.${reason}.body`)} ` : null}
+                {t("editFailedBody")}
+              </span>
             </p>
-            <Button type="button" variant="outline" size="sm" onClick={save} className="pointer-coarse:min-h-11">
-              {t("retry")}
-            </Button>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              {reason && <UpstreamDetailsButton />}
+              <Button type="button" variant="outline" size="sm" onClick={save} className="pointer-coarse:min-h-11">
+                {t("retry")}
+              </Button>
+            </div>
           </div>
         )}
       </div>

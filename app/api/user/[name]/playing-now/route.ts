@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { isOwnerName } from "@/lib/owner-name";
 import { getPlayingNow } from "@/lib/clients/listenbrainz";
 import { shortMemo } from "@/lib/short-memo";
+import { listenBrainzErrorKey } from "@/lib/upstream-error";
+import { failureOf } from "@/lib/upstream-failure";
 
 interface RouteContext {
   params: Promise<{ name: string }>;
@@ -9,9 +11,12 @@ interface RouteContext {
 
 /**
  * The owner's currently-playing track, for the live on-air indicator.
- * Read live from ListenBrainz (`live: true` skips the Next data cache),
+ * Read live from ListenBrainz (`live: true`: never a cached answer),
  * memoized for 5 s in memory so any number of visitors polling every
  * 10–20 s cost at most one ListenBrainz call per 5 s.
+ *
+ * When ListenBrainz fails: `unavailable` with the `reason` (an id, see
+ * `lib/upstream-error.ts`). The technical message stays on the server.
  */
 export async function GET(_req: NextRequest, ctx: RouteContext) {
   const { name } = await ctx.params;
@@ -31,13 +36,13 @@ export async function GET(_req: NextRequest, ctx: RouteContext) {
   } catch (err) {
     // ListenBrainz down or returning HTML: the on-air indicator is
     // decorative, so degrade to "nothing playing" instead of a 5xx the
-    // poller would log as an error on every page.
-    console.warn(
-      "[playing-now] upstream failed:",
-      err instanceof Error ? err.message : err,
-    );
+    // poller would log as an error on every page. The ListenBrainz
+    // client has already logged its own failures.
+    if (!failureOf(err)) {
+      console.warn("[playing-now] failed:", err instanceof Error ? err.message : err);
+    }
     return NextResponse.json(
-      { listen: null, unavailable: true },
+      { listen: null, unavailable: true, reason: listenBrainzErrorKey(err) },
       { headers: { "Cache-Control": "no-store" } },
     );
   }

@@ -39,6 +39,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          // Sonner's own 24px button is too small for a thumb.
+          actionButton: "pointer-coarse:h-11! pointer-coarse:px-4! pointer-coarse:text-sm!",
         },
       }}
       {...props}

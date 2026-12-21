@@ -50,8 +50,6 @@
   },
   "Listens": {
     "title": "Écoutes",
-    "loadError": "Impossible de charger les écoutes",
-    "retry": "Réessaie dans un instant.",
     "older": "Plus anciennes",
     "empty": "Aucune écoute pour l’instant",
     "noListensYet": "Pas encore d'écoute.",
@@ -529,8 +527,11 @@
   },
   "Errors": {
     "rateLimited": "ListenBrainz limite nos requêtes en ce moment. Patiente une minute et réessaie.",
-    "unavailable": "ListenBrainz ne répond pas pour l’instant. Réessaie bientôt.",
+    "unavailable": "ListenBrainz renvoie une erreur de son côté. Réessaie bientôt.",
     "unreachable": "Impossible de joindre ListenBrainz. Réessaie dans un instant.",
+    "timeout": "ListenBrainz met trop de temps à répondre. Réessaie dans un instant.",
+    "invalid": "ListenBrainz a renvoyé une réponse que Monochord ne sait pas lire. Réessaie bientôt.",
+    "rejected": "ListenBrainz a refusé cette requête.",
     "pageEyebrow": "Un problème est survenu",
     "pageRateLimitedEyebrow": "Doucement",
     "pageTitle": "Impossible de charger cette page.",
@@ -541,6 +542,70 @@
     "retrying": "Nouvel essai…",
     "backHome": "Retour à l'accueil",
     "reference": "Référence de l'erreur :"
+  },
+  "Upstream": {
+    "seeMore": "Voir plus",
+    "reasons": {
+      "unreachable": {
+        "title": "Impossible de joindre ListenBrainz",
+        "body": "La connexion au serveur de ListenBrainz n’a pas pu être établie."
+      },
+      "timeout": {
+        "title": "ListenBrainz met trop de temps à répondre",
+        "body": "La réponse n’est pas arrivée à temps : Monochord n’attend que quelques secondes."
+      },
+      "unavailable": {
+        "title": "ListenBrainz renvoie une erreur",
+        "body": "Le serveur de ListenBrainz a répondu par une erreur de son côté."
+      },
+      "rateLimited": {
+        "title": "ListenBrainz limite les requêtes",
+        "body": "Trop de requêtes en peu de temps : ListenBrainz demande d’attendre avant de réessayer."
+      },
+      "invalid": {
+        "title": "Réponse illisible de ListenBrainz",
+        "body": "ListenBrainz a renvoyé autre chose que les données attendues, par exemple une page de maintenance."
+      },
+      "rejected": {
+        "title": "ListenBrainz a refusé une requête",
+        "body": "ListenBrainz a refusé la requête telle qu’elle a été envoyée."
+      },
+      "mixed": {
+        "title": "ListenBrainz ne répond pas correctement",
+        "body": "Plusieurs appels ont échoué, pour des raisons différentes."
+      }
+    },
+    "toast": {
+      "stale": "Monochord affiche les dernières données reçues.",
+      "actionFailed": "Ta modification n’a pas été enregistrée.",
+      "recovered": "ListenBrainz répond de nouveau"
+    },
+    "dialog": {
+      "title": "État de ListenBrainz",
+      "description": "Ce que Monochord a constaté en appelant ListenBrainz depuis une heure.",
+      "state": {
+        "ok": "ListenBrainz répond normalement.",
+        "refused": "ListenBrainz répond, mais il a refusé une requête.",
+        "unstable": "ListenBrainz répond, mais pas à chaque fois.",
+        "down": "Le dernier appel à ListenBrainz a échoué."
+      },
+      "lastSuccess": "Dernière réponse correcte : <time></time>.",
+      "noSuccess": "Aucune réponse correcte depuis le démarrage du serveur.",
+      "paused": "Monochord a mis ses appels en pause pour ne pas surcharger ListenBrainz ({count, plural, one {# appel non envoyé} other {# appels non envoyés}}). Il réessaie tout seul.",
+      "meanwhile": "En attendant, Monochord affiche les dernières données reçues et tout ce qui vient de l’historique d’écoutes.",
+      "listTitle": "Erreurs depuis une heure",
+      "empty": "Aucune erreur depuis une heure.",
+      "status": "erreur {status}",
+      "occurrences": "{count, plural, one {1 fois} other {# fois}}",
+      "last": "dernière fois : <time></time>",
+      "technical": "Message technique",
+      "attempts": "{count, plural, =0 {non envoyé, appels en pause} one {1 essai} other {# essais}}",
+      "ownerOnly": "Le message technique est réservé au propriétaire : connecte-toi pour le voir.",
+      "copy": "Copier les détails",
+      "copied": "Copié",
+      "loading": "Lecture de l’état…",
+      "loadError": "Impossible de lire l’état pour le moment."
+    }
   },
   "Archetypes": {
     "sameThingOnRepeat": {
@@ -638,7 +703,6 @@
     "errorTitle": "Impossible de charger ces stats",
     "retry": "Réessayer",
     "freshness": "Stats calculées <time></time>",
-    "bannerTitle": "ListenBrainz ne répond pas",
     "bannerBody": "Certaines cartes ne peuvent pas se charger pour le moment. Tout ce qui vient de l’historique d’écoutes reste affiché.",
     "unavailable": "Indisponible pour le moment."
   },

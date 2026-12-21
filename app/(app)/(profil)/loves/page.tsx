@@ -124,8 +124,7 @@ async function LovesBody({ name, view, show }: { name: string; view: LovesView; 
   }
   if (!loaded) {
     // Same banner as every other ListenBrainz card of the profile.
-    const tErrors = await getTranslations("Errors");
-    return <StatErrorNotice body={tErrors(errorKey!)} />;
+    return <StatErrorNotice reason={errorKey!} />;
   }
   const { tracks, total } = loaded;
   if (tracks.length === 0) {

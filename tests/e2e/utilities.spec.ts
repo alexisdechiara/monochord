@@ -56,6 +56,23 @@ test("utility: /api/health answers without calling anything upstream", async ({ 
   expect((await r.json()).ok).toBe(true);
 });
 
+test("security: a visitor learns that ListenBrainz fails, never the technical message", async ({
+  request,
+}) => {
+  // Make the server call ListenBrainz at least once, whatever it answers.
+  await request.get("/listens");
+  const r = await request.get("/api/upstream-status");
+  expect(r.status()).toBe(200);
+  expect(r.headers()["cache-control"] ?? "").toContain("no-store");
+  const { listenbrainz } = await r.json();
+  expect(["ok", "unstable", "down"]).toContain(listenbrainz.state);
+  expect(listenbrainz.detailed).toBe(false);
+  for (const failure of listenbrainz.failures) {
+    // No endpoint (it names the owner), error code or message.
+    expect(Object.keys(failure).sort()).toEqual(["at", "count", "firstAt", "kind", "status"]);
+  }
+});
+
 test("security: the owner-only API routes refuse any other account", async ({ request }) => {
   for (const route of ["recent-listens", "playing-now"]) {
     const r = await request.get(`/api/user/someone-else-entirely/${route}`);

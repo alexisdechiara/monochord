@@ -50,8 +50,6 @@
   },
   "Listens": {
     "title": "Listens",
-    "loadError": "Couldn't load listens",
-    "retry": "Try again in a moment.",
     "older": "Older",
     "empty": "No listens yet",
     "noListensYet": "No listens yet.",
@@ -529,8 +527,11 @@
   },
   "Errors": {
     "rateLimited": "ListenBrainz is rate-limiting us right now. Give it a minute and try again.",
-    "unavailable": "ListenBrainz isn't responding right now. Try again shortly.",
+    "unavailable": "ListenBrainz is returning an error on its side. Try again shortly.",
     "unreachable": "Couldn't reach ListenBrainz. Try again in a moment.",
+    "timeout": "ListenBrainz is taking too long to answer. Try again in a moment.",
+    "invalid": "ListenBrainz sent an answer Monochord can’t read. Try again shortly.",
+    "rejected": "ListenBrainz refused this request.",
     "pageEyebrow": "Something went wrong",
     "pageRateLimitedEyebrow": "Slow down a sec",
     "pageTitle": "We hit a snag loading this page.",
@@ -541,6 +542,70 @@
     "retrying": "Retrying…",
     "backHome": "Back to home",
     "reference": "Error reference:"
+  },
+  "Upstream": {
+    "seeMore": "See more",
+    "reasons": {
+      "unreachable": {
+        "title": "Couldn’t reach ListenBrainz",
+        "body": "The connection to ListenBrainz’s server couldn’t be established."
+      },
+      "timeout": {
+        "title": "ListenBrainz is taking too long to answer",
+        "body": "The answer didn’t arrive in time: Monochord only waits a few seconds."
+      },
+      "unavailable": {
+        "title": "ListenBrainz is returning an error",
+        "body": "ListenBrainz’s server answered with an error of its own."
+      },
+      "rateLimited": {
+        "title": "ListenBrainz is limiting requests",
+        "body": "Too many requests in a short time: ListenBrainz asks to wait before trying again."
+      },
+      "invalid": {
+        "title": "Unreadable answer from ListenBrainz",
+        "body": "ListenBrainz sent something other than the expected data, a maintenance page for instance."
+      },
+      "rejected": {
+        "title": "ListenBrainz refused a request",
+        "body": "ListenBrainz turned the request down as it was sent."
+      },
+      "mixed": {
+        "title": "ListenBrainz isn’t answering properly",
+        "body": "Several calls failed, for different reasons."
+      }
+    },
+    "toast": {
+      "stale": "Monochord is showing the last data it received.",
+      "actionFailed": "Your change wasn’t saved.",
+      "recovered": "ListenBrainz is answering again"
+    },
+    "dialog": {
+      "title": "ListenBrainz status",
+      "description": "What Monochord saw when calling ListenBrainz over the last hour.",
+      "state": {
+        "ok": "ListenBrainz is answering normally.",
+        "refused": "ListenBrainz answers, but it refused a request.",
+        "unstable": "ListenBrainz is answering, but not every time.",
+        "down": "The latest call to ListenBrainz failed."
+      },
+      "lastSuccess": "Last good answer: <time></time>.",
+      "noSuccess": "No good answer since the server started.",
+      "paused": "Monochord paused its calls so as not to overload ListenBrainz ({count, plural, one {# call not sent} other {# calls not sent}}). It tries again by itself.",
+      "meanwhile": "Meanwhile, Monochord shows the last data it received and everything computed from the listening history.",
+      "listTitle": "Errors in the last hour",
+      "empty": "No error in the last hour.",
+      "status": "error {status}",
+      "occurrences": "{count, plural, one {once} other {# times}}",
+      "last": "latest: <time></time>",
+      "technical": "Technical message",
+      "attempts": "{count, plural, =0 {not sent, calls paused} one {1 attempt} other {# attempts}}",
+      "ownerOnly": "The technical message is kept for the owner: sign in to see it.",
+      "copy": "Copy the details",
+      "copied": "Copied",
+      "loading": "Reading the status…",
+      "loadError": "Couldn’t read the status right now."
+    }
   },
   "Archetypes": {
     "sameThingOnRepeat": {
@@ -638,7 +703,6 @@
     "errorTitle": "Couldn't load these stats",
     "retry": "Try again",
     "freshness": "Stats computed <time></time>",
-    "bannerTitle": "ListenBrainz isn’t responding",
     "bannerBody": "Some cards can’t load right now. Everything computed from the listening history is still here.",
     "unavailable": "Unavailable for now."
   },

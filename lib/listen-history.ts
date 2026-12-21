@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { copyFile, mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { inBackground } from "@/lib/background-work";
 import { getListensPage, getUserListenCount, ListenBrainzError } from "@/lib/clients/listenbrainz";
 import { dataDir, getDb } from "@/lib/db";
 import { readHistory, writeHistory, type Persisted } from "@/lib/db/history-store";
@@ -209,15 +210,22 @@ async function save(input: HistoryFile): Promise<void> {
   }
 }
 
-/** One page, retried with a growing pause on rate limits and outages. */
+/**
+ * One page, tried again with a growing pause while ListenBrainz is the
+ * problem (no connection, no answer in time, rate limit, 5xx, a web
+ * page instead of data). A request it refuses (4xx) won't do better the
+ * next time: the sync stops. During an outage the client pauses its own
+ * calls (`lib/upstream-gate.ts`), so these tries cost ListenBrainz
+ * next to nothing.
+ */
 async function fetchPage(owner: string, maxTs?: number): Promise<StoredListen[]> {
   for (let attempt = 1; ; attempt++) {
     try {
       const page = await getListensPage(owner, { maxTs });
       return page.map(toStoredListen);
     } catch (err) {
-      const retryable =
-        err instanceof ListenBrainzError && [429, 502, 503, 504].includes(err.status);
+      const failure = err instanceof ListenBrainzError ? err.failure : undefined;
+      const retryable = failure !== undefined && failure.kind !== "rejected";
       if (!retryable || attempt >= MAX_ATTEMPTS) throw err;
       await sleep(10_000 * attempt);
     }
@@ -256,12 +264,15 @@ async function backfill(start: HistoryFile): Promise<HistoryFile> {
 export function syncHistory(): Promise<void> {
   // Nothing to sync before the setup wizard has named an owner.
   if (!ownerUsername()) return Promise.resolve();
-  rt.syncing ??= (async () => {
+  // In the background lane: a page being rendered for a visitor always
+  // goes before the sync at ListenBrainz's door, even when the sync was
+  // started by that page.
+  rt.syncing ??= inBackground(async () => {
     try {
       let file = await load();
       file = await topUp(file);
       if (recountDue(file, Date.now())) {
-        file = afterRecount(file, await getUserListenCount(file.user), Date.now());
+        file = afterRecount(file, await getUserListenCount(file.user, { fresh: true }), Date.now());
         await save(file);
       }
       if (backfillCursor(file) !== null) await backfill(file);
@@ -274,7 +285,7 @@ export function syncHistory(): Promise<void> {
     } finally {
       rt.syncing = null;
     }
-  })();
+  });
   return rt.syncing;
 }
 

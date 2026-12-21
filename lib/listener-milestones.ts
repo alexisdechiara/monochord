@@ -1,6 +1,5 @@
 import "server-only";
 
-import { unstable_cache } from "next/cache";
 import {
   getListeningActivity,
   getUserDistinctArtistCount,
@@ -18,8 +17,9 @@ import {
  * writing anything.
  *
  * Stateless: pulls from the same /stats/user/<name>/* endpoints
- * the Stats page already reads, all cached for 24h via
- * `unstable_cache`. Empty / cold users get zero chips — the
+ * the Stats page already reads, cached by the ListenBrainz client
+ * (not here: a cache around the result kept "no chips" for a day
+ * after one failed call). Empty / cold users get zero chips — the
  * thresholds below ensure we never label a brand-new account
  * with embarrassing milestones like "5 plays".
  */
@@ -139,17 +139,5 @@ export async function getListenerMilestones(
   name: string,
 ): Promise<Milestone[]> {
   if (!name) return [];
-  const cached = unstable_cache(
-    async () => composeMilestones(await fetchData(name)),
-    // v4 — total-plays chip now reads LB's live listen-count
-    // endpoint instead of summing the lagging /stats bucket sum,
-    // so the number matches the LB website. Bumping the key evicts
-    // v3 entries still holding the stale stats-derived total.
-    ["listener-milestones-v5", name.toLowerCase()],
-    {
-      revalidate: 86400,
-      tags: [`listener-milestones:${name.toLowerCase()}`],
-    },
-  );
-  return cached();
+  return composeMilestones(await fetchData(name));
 }

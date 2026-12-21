@@ -5,23 +5,19 @@ import { isOwnerName, ownerUsername } from "@/lib/owner-name";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { LovedTracksProvider } from "@/components/achordion/loved-tracks-provider";
+import { UpstreamStatusDialog } from "@/components/achordion/upstream-status-dialog";
+import { UpstreamWatcher } from "@/components/achordion/upstream-watcher";
 import { getUserLovedRecordings } from "@/lib/clients/listenbrainz";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  // Loved-track state only feeds the owner's love / unlove controls.
   const viewer = await currentViewer();
-  const username = isOwnerName(viewer) ? viewer : null;
-
-  let initialLoved: string[] = [];
-  if (username) {
-    try {
-      const set = await getUserLovedRecordings(username);
-      initialLoved = [...set];
-    } catch {
-      // A failed loved-tracks fetch must not block the page; fall back to empty.
-      initialLoved = [];
-    }
-  }
+  // Loved-track state only feeds the owner's love / unlove controls. Not
+  // awaited: the page is painted whether ListenBrainz has answered or not,
+  // and the hearts fill in when it does (null: it couldn't say).
+  const loved =
+    viewer && isOwnerName(viewer)
+      ? getUserLovedRecordings(viewer).then((set) => [...set], () => null)
+      : null;
 
   const t = await getTranslations("Layout");
   const body = (
@@ -39,12 +35,15 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           down each time a section arrives (layout shift on phones). */}
       <main id="main" tabIndex={-1} className="min-h-[calc(100svh-3.5rem)] outline-none">{children}</main>
       <SiteFooter />
+      {/* "See more" on a ListenBrainz error (banner, notification, error
+          page) opens this one dialog; the watcher tells the owner when
+          calls fail behind their back. */}
+      <UpstreamStatusDialog />
+      <UpstreamWatcher />
     </>
   );
 
-  if (!username) return body;
+  if (!loved) return body;
 
-  return (
-    <LovedTracksProvider initialLoved={initialLoved}>{body}</LovedTracksProvider>
-  );
+  return <LovedTracksProvider loved={loved}>{body}</LovedTracksProvider>;
 }
