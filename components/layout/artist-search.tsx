@@ -4,8 +4,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Search, X } from "lucide-react";
-import { artistHref } from "@/lib/entity-links";
-import { SEARCH_MAX, SEARCH_MIN } from "@/lib/artist-search";
+import { artistHref, recordingHref, releaseGroupHref } from "@/lib/entity-links";
+import { SEARCH_MAX, SEARCH_MIN, SEARCH_PAGES, matchPages } from "@/lib/artist-search";
 import { cn } from "@/lib/utils";
 
 interface Option {
@@ -13,8 +13,11 @@ interface Option {
   href: string;
   name: string;
   detail: string | null;
-  group: "mine" | "catalog";
+  group: Group;
 }
+
+type Group = "pages" | "mine" | "albums" | "tracks" | "catalog";
+type Entry = { title: string; artist: string; mbid: string | null; count: number };
 
 interface Results {
   q: string;
@@ -27,14 +30,16 @@ interface Results {
 const DEBOUNCE_MS = 300;
 
 /**
- * Header artist search (combobox). Shows the owner's own artists first
- * (from the cached history, with play counts), then MusicBrainz
- * results. Arrow keys move, Enter opens, Escape closes. Below md it
+ * Header search (combobox, also Ctrl/⌘+K and "/"). Profile pages first
+ * (matched locally from one letter), then the owner's own artists,
+ * albums and tracks (from the cached history, with play counts), then
+ * MusicBrainz artists. Arrow keys move, Enter opens, Escape closes. Below md it
  * folds into a search button that opens a full-width field under the
  * header.
  */
 export function ArtistSearch() {
   const t = useTranslations("Search");
+  const tabs = useTranslations("Tabs");
   const router = useRouter();
   const id = useId();
   const listId = `${id}-list`;
@@ -62,6 +67,8 @@ export function ArtistSearch() {
         if (!res.ok) throw new Error(String(res.status));
         const data = (await res.json()) as {
           mine: Array<{ name: string; mbid: string | null; count: number }>;
+          albums?: Entry[];
+          tracks?: Entry[];
           catalog: Array<{ mbid: string; name: string; disambiguation: string | null; type: string | null; country: string | null }>;
           catalogError: boolean;
           catalogBusy?: boolean;
@@ -77,6 +84,20 @@ export function ArtistSearch() {
               name: a.name,
               detail: t("plays", { count: a.count }),
               group: "mine" as const,
+            })),
+            ...(data.albums ?? []).map((a, i) => ({
+              id: `${id}-a${i}`,
+              href: releaseGroupHref({ mbid: a.mbid, artist: a.artist, title: a.title }),
+              name: a.title,
+              detail: `${a.artist} · ${t("plays", { count: a.count })}`,
+              group: "albums" as const,
+            })),
+            ...(data.tracks ?? []).map((a, i) => ({
+              id: `${id}-t${i}`,
+              href: recordingHref({ mbid: a.mbid, artist: a.artist, title: a.title }),
+              name: a.title,
+              detail: `${a.artist} · ${t("plays", { count: a.count })}`,
+              group: "tracks" as const,
             })),
             ...data.catalog.map((a, i) => ({
               id: `${id}-c${i}`,
@@ -137,8 +158,22 @@ export function ArtistSearch() {
   }, []);
 
   const shown = ready && results && results.q === query ? results : null;
-  const options = shown?.options ?? [];
-  const expanded = open && ready;
+  // Profile pages answer from the first letter, without a request.
+  const pageOptions: Option[] = matchPages(
+    SEARCH_PAGES.map((p) => ({
+      ...p,
+      names: p.key === "relations" ? [tabs("relations")] : [tabs(p.key), tabs(`short.${p.key}`)],
+    })),
+    query,
+  ).map((p) => ({
+    id: `${id}-p-${p.key}`,
+    href: p.href,
+    name: p.names[0],
+    detail: null,
+    group: "pages" as const,
+  }));
+  const options = [...pageOptions, ...(shown?.options ?? [])];
+  const expanded = open && (ready || pageOptions.length > 0);
 
   function go(option: Option) {
     setOpen(false);
@@ -170,8 +205,11 @@ export function ArtistSearch() {
     }
   }
 
-  const groups: Array<{ key: "mine" | "catalog"; label: string }> = [
+  const groups: Array<{ key: Group; label: string }> = [
+    { key: "pages", label: t("pages") },
     { key: "mine", label: t("mine") },
+    { key: "albums", label: t("albums") },
+    { key: "tracks", label: t("tracks") },
     { key: "catalog", label: t("catalog") },
   ];
 
@@ -286,7 +324,7 @@ export function ArtistSearch() {
           {shown && options.length === 0 && !loading && (
             <p className="text-muted-foreground px-2 py-3 text-sm">{t("none")}</p>
           )}
-          {!shown && <p className="text-muted-foreground px-2 py-3 text-sm">{t("loading")}</p>}
+          {ready && !shown && <p className="text-muted-foreground px-2 py-3 text-sm">{t("loading")}</p>}
           {shown?.catalogError && (
             <p className="text-muted-foreground px-2 py-2 text-xs">
               {t(shown.catalogBusy ? "catalogBusy" : "catalogError")}
@@ -294,7 +332,7 @@ export function ArtistSearch() {
           )}
         </div>
         <p className="sr-only" aria-live="polite">
-          {shown ? t("count", { count: options.length }) : ""}
+          {shown || pageOptions.length > 0 ? t("count", { count: options.length }) : ""}
         </p>
       </div>
     </div>

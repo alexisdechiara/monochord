@@ -20,6 +20,9 @@ export function foldText(s: string): string {
     .normalize("NFD")
     .replace(/\p{M}+/gu, "")
     .toLowerCase()
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae")
+    .replace(/ß/g, "ss")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -53,6 +56,68 @@ export function matchOwnerArtists(artists: OwnerArtistHit[], query: string, limi
   }
   scored.sort((x, y) => Number(y.prefix) - Number(x.prefix) || y.a.count - x.a.count);
   return scored.slice(0, limit).map((s) => s.a);
+}
+
+/** An album or a track from the owner's history, with its play count. */
+export interface OwnerEntryHit {
+  title: string;
+  artist: string;
+  mbid: string | null;
+  count: number;
+}
+
+function tally(listens: StoredListen[], pick: (l: StoredListen) => { title: string | null; mbid: string | null }) {
+  const byKey = new Map<string, OwnerEntryHit>();
+  for (const l of listens) {
+    const { title, mbid } = pick(l);
+    if (!title) continue;
+    const key = mbid ?? `n:${foldText(l.artist)}\u0000${foldText(title)}`;
+    const hit = byKey.get(key);
+    if (hit) hit.count++;
+    else byKey.set(key, { title, artist: l.artist, mbid, count: 1 });
+  }
+  return [...byKey.values()];
+}
+
+/** The owner's albums (release groups when known) with their play counts. */
+export function ownerAlbums(listens: StoredListen[]): OwnerEntryHit[] {
+  return tally(listens, (l) => ({ title: l.release, mbid: l.releaseGroupMbid }));
+}
+
+/** The owner's tracks with their play counts. */
+export function ownerTracks(listens: StoredListen[]): OwnerEntryHit[] {
+  return tally(listens, (l) => ({ title: l.track, mbid: l.recordingMbid }));
+}
+
+/** Albums or tracks whose title contains the query; word starts first, then the most played. */
+export function matchOwnerEntries(entries: OwnerEntryHit[], query: string, limit = 3): OwnerEntryHit[] {
+  const q = foldText(query);
+  if (q.length < SEARCH_MIN) return [];
+  const scored: Array<{ e: OwnerEntryHit; prefix: boolean }> = [];
+  for (const e of entries) {
+    const title = foldText(e.title);
+    const at = title.indexOf(q);
+    if (at < 0) continue;
+    scored.push({ e, prefix: at === 0 || title[at - 1] === " " });
+  }
+  scored.sort((x, y) => Number(y.prefix) - Number(x.prefix) || y.e.count - x.e.count);
+  return scored.slice(0, limit).map((s) => s.e);
+}
+
+/** Profile pages the search can jump to, matched on their translated names. */
+export const SEARCH_PAGES = [
+  { key: "overview", href: "/" },
+  { key: "listens", href: "/listens" },
+  { key: "stats", href: "/stats" },
+  { key: "loves", href: "/loves" },
+  { key: "relations", href: "/relations" },
+] as const;
+
+/** Pages whose name (or short name) contains the query; 1 character is enough. */
+export function matchPages<T extends { names: string[] }>(pages: readonly T[], query: string): T[] {
+  const q = foldText(query);
+  if (!q) return [];
+  return pages.filter((p) => p.names.some((n) => foldText(n).includes(q)));
 }
 
 /** A typed query, checked: trimmed, 2–100 characters, else null. */

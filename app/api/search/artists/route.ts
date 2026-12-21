@@ -5,9 +5,13 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import {
   escapeLucene,
   matchOwnerArtists,
+  matchOwnerEntries,
+  ownerAlbums,
   ownerArtists,
+  ownerTracks,
   parseSearchQuery,
   type OwnerArtistHit,
+  type OwnerEntryHit,
 } from "@/lib/artist-search";
 import type { StoredListen } from "@/lib/listen-history-core";
 
@@ -16,13 +20,15 @@ export const dynamic = "force-dynamic";
 // The owner's artist list is rebuilt only when the history changes.
 let artistsFor: StoredListen[] | null = null;
 let artistsCache: OwnerArtistHit[] = [];
+let albumsCache: OwnerEntryHit[] = [];
+let tracksCache: OwnerEntryHit[] = [];
 
 /**
  * Header artist search: `GET /api/search/artists?q=…`.
  *
- * Returns `{ mine, catalog, catalogError }`: the owner's own artists
- * matching the query (from the cached history, instant, with play
- * counts), then MusicBrainz's artist search (deadline-bound; on
+ * Returns `{ mine, albums, tracks, catalog, catalogError }`: the owner's
+ * own artists, albums and tracks matching the query (from the cached
+ * history, instant, with play counts), then MusicBrainz's artist search (deadline-bound; on
  * failure `catalog` is empty and `catalogError` true, `mine` still
  * answers). Rate-limited per IP; the MusicBrainz half also has an
  * instance-wide budget (`lib/search-budget.ts`) and answers
@@ -38,9 +44,13 @@ export async function GET(request: Request) {
   const { listens } = await getListenHistory().catch(() => ({ listens: [] as StoredListen[] }));
   if (artistsFor !== listens) {
     artistsCache = ownerArtists(listens);
+    albumsCache = ownerAlbums(listens);
+    tracksCache = ownerTracks(listens);
     artistsFor = listens;
   }
   const mine = matchOwnerArtists(artistsCache, q, 5);
+  const albums = matchOwnerEntries(albumsCache, q, 3);
+  const tracks = matchOwnerEntries(tracksCache, q, 3);
 
   // The catalog half has its own, stricter budgets (per visitor and for
   // the whole instance): it shares the MusicBrainz queue with every
@@ -48,7 +58,7 @@ export async function GET(request: Request) {
   const perVisitor = await checkRateLimit("catalog", request);
   if (!perVisitor.ok || !mayQueryCatalog(musicBrainzQueueDepth())) {
     return Response.json(
-      { mine, catalog: [], catalogError: true, catalogBusy: true },
+      { mine, albums, tracks, catalog: [], catalogError: true, catalogBusy: true },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   }
@@ -72,7 +82,7 @@ export async function GET(request: Request) {
     }));
 
   return Response.json(
-    { mine, catalog, catalogError },
+    { mine, albums, tracks, catalog, catalogError },
     { headers: { "Cache-Control": "private, max-age=60" } },
   );
 }
