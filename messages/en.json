@@ -44,7 +44,6 @@
     "relations": "Relations"
   },
   "Profile": {
-    "listenBrainzDown": "ListenBrainz isn't responding",
     "currentlySpinning": "Currently spinning <artists></artists>.",
     "eyebrowSince": "Listening since {date}"
   },
@@ -721,7 +720,6 @@
     "lovesTitle": "Latest loves",
     "lovesSubtitle": "{count, plural, =0 {No loved tracks} one {# loved track} other {# loved tracks}}",
     "lovesAll": "See all {count, number}",
-    "lovesEmpty": "No loved tracks yet.",
     "calendarTitle": "Your year, day by day",
     "calendarSubtitle": "Over 12 months: longest streak {streak, plural, one {# day} other {# days}} · {active, plural, one {# day} other {# days}} with listens",
     "calendarBiggest": "biggest day on {date} ({count, number})",

@@ -63,20 +63,20 @@ function LoveItem({ t }: { t: LovedTrack }) {
             {t.trackName}
           </Link>
         </p>
-        <p className="text-muted-foreground truncate text-xs">
+        <p className="text-muted-foreground flex min-w-0 items-baseline text-xs">
           <Link
             href={artistHref({
               mbid: t.artistMbid,
               name: t.artistName,
             })}
             prefetch={false}
-            className="hover:text-foreground relative z-10 pointer-coarse:inline-block pointer-coarse:px-1 pointer-coarse:py-1"
+            className="hover:text-foreground relative z-10 max-w-[65%] shrink-0 truncate pointer-coarse:py-1 pointer-coarse:pr-1 only:max-w-full"
           >
             {t.artistName}
           </Link>
           {t.releaseName && (
             <>
-              <span className="mx-1.5 opacity-50">·</span>
+              <span className="mx-1.5 shrink-0 opacity-50">·</span>
               <Link
                 href={releaseGroupHref({
                   mbid: t.releaseGroupMbid,
@@ -84,7 +84,7 @@ function LoveItem({ t }: { t: LovedTrack }) {
                   title: t.releaseName,
                 })}
                 prefetch={false}
-                className="hover:text-foreground relative z-10 italic pointer-coarse:inline-block pointer-coarse:px-1 pointer-coarse:py-1"
+                className="hover:text-foreground relative z-10 min-w-0 truncate italic pointer-coarse:py-1"
               >
                 {t.releaseName}
               </Link>

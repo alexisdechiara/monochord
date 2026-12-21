@@ -86,7 +86,7 @@ What was removed from Achordion and must not come back without the owner asking:
 
 - A failure has one of six reasons (`ListenBrainzErrorKey`, `lib/upstream-error.ts`: `rateLimited`, `unavailable`, `unreachable`, `timeout`, `invalid`, `rejected`), worded in `Upstream.reasons.*`. API routes send it as `reason`, server actions as `upstream`, a render error as its digest (`LB_*`).
 - **The technical message is for the signed-in owner only** (their choice). It stays in the log and in the journal (`lib/upstream-journal.ts`, in memory, the last hour is shown); `/api/upstream-status` gives everyone the state and the reasons, and adds endpoint, code and message when `isOwner()`. Don't send `failure.detail` to the client any other way.
-- A card shows `<StatErrorNotice reason>`; inside `<StatErrorScope>` the page shows one banner instead, with the reason, "See more" and "Retry". "See more" (`<UpstreamDetailsButton>`, `openUpstreamDetails()`) opens the one status dialog mounted in the app layout.
+- A card shows `<StatErrorNotice reason>`; inside `<StatErrorScope>` the page shows one banner instead, with the reason, "See more" and "Retry". While that banner is up the page refreshes itself after 30 s, 1 min and 2 min (visible tab only), then leaves it to "Retry". "See more" (`<UpstreamDetailsButton>`, `openUpstreamDetails()`) opens the one status dialog mounted in the app layout.
 - Notifications (`useUpstreamToasts()`, rules in `lib/upstream-notice.ts`) are for the owner only, each with "See more": always for an action that didn't go through; once per 10 minutes for a poll or a background call that fails, never while the banner says it; once when ListenBrainz answers again.
 
 ### Admin space

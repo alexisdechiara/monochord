@@ -41,6 +41,17 @@ test("counts by MBID, falls back to the name for unmapped listens only", () => {
   assert.deepEqual(s.tracks[0], { name: "A", mbid: "ra", count: 2 });
 });
 
+test("guest appearances count as listens but don't lift the rank above the tops", () => {
+  const listens = [
+    l("2026-12-10T10:00:00Z", "Ysé", ["y"]),
+    l("2026-12-10T11:00:00Z", "Big, Ysé", ["b", "y"]),
+    l("2026-12-10T12:00:00Z", "Big, Ysé", ["b", "y"]),
+  ];
+  const s = artistOwnerStats(listens, YSE, NOW, "Europe/Paris")!;
+  assert.equal(s.count, 3);
+  assert.equal(s.rank, 2); // Big leads as primary artist, 2 to 1
+});
+
 test("world comparison: rank among top listeners and share of world listens", () => {
   const world = { total_listen_count: 1000, listeners: [{ user_name: "x", listen_count: 90 }, { user_name: "Me", listen_count: 50 }] };
   assert.deepEqual(worldComparison("me", 50, world), { listenerRank: 2, worldShare: 0.05 });

@@ -21,8 +21,20 @@ export interface LocalParts {
  * Converts unix seconds to calendar parts in `timeZone`. Offsets are
  * whole quarter hours, so results are memoized per 15-minute slot:
  * a full history costs a few thousand Intl calls, not one per listen.
+ * One localizer per time zone is kept, so those calls are paid once per
+ * process and not again on every page view.
  */
 export function makeLocalizer(timeZone: string): (ts: number) => LocalParts {
+  let localizer = localizers.get(timeZone);
+  if (!localizer) localizers.set(timeZone, (localizer = createLocalizer(timeZone)));
+  return localizer;
+}
+
+const localizers = new Map<string, (ts: number) => LocalParts>();
+/** About five years of quarter hours; past that the memo starts over. */
+const MAX_SLOTS = 200_000;
+
+function createLocalizer(timeZone: string): (ts: number) => LocalParts {
   const fmt = new Intl.DateTimeFormat("en-US", {
     timeZone,
     year: "numeric",
@@ -41,6 +53,7 @@ export function makeLocalizer(timeZone: string): (ts: number) => LocalParts {
         if (part.type !== "literal") p[part.type] = Number(part.value);
       }
       parts = { y: p.year, m: p.month, d: p.day, h: p.hour % 24 };
+      if (cache.size >= MAX_SLOTS) cache.clear();
       cache.set(slot, parts);
     }
     return parts;

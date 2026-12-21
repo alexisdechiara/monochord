@@ -20,7 +20,6 @@ import type { StatRange } from "@/lib/types/stat-range";
  */
 
 const HOUR = 60 * 60;
-const caa = z.union([z.number(), z.string()]).nullish();
 const meta = {
   range: z.string().optional(),
   last_updated: z.number().optional(),
@@ -102,132 +101,7 @@ async function recall<T>(key: string): Promise<StatResult<T> | null> {
   }
 }
 
-const q = (range: StatRange, count?: number) =>
-  new URLSearchParams(count ? { range, count: String(count) } : { range }).toString();
-
-// ─── Top entities ───────────────────────────────────────────────────
-
-const TopArtists = z.object({
-  payload: z.object({
-    ...meta,
-    total_artist_count: z.number().optional(),
-    artists: z.array(
-      z.object({
-        artist_name: z.string(),
-        artist_mbid: z.string().nullish(),
-        listen_count: z.number(),
-      }),
-    ),
-  }),
-});
-export type TopArtistStat = z.infer<typeof TopArtists>["payload"];
-
-export function getTopArtistsStat(user: string, range: StatRange, count = 25) {
-  return stat(user, `artists?${q(range, count)}`, TopArtists, (p) => ({
-    data: p.payload,
-    lastUpdated: p.payload.last_updated,
-  }), { isEmpty: (d) => d.artists.length === 0 });
-}
-
-const TopReleaseGroups = z.object({
-  payload: z.object({
-    ...meta,
-    total_release_group_count: z.number().optional(),
-    release_groups: z.array(
-      z.object({
-        release_group_name: z.string(),
-        release_group_mbid: z.string().nullish(),
-        artist_name: z.string(),
-        artist_mbids: z.array(z.string()).nullish(),
-        listen_count: z.number(),
-        caa_id: caa,
-        caa_release_mbid: z.string().nullish(),
-      }),
-    ),
-  }),
-});
-export type TopReleaseGroupStat = z.infer<typeof TopReleaseGroups>["payload"];
-
-export function getTopReleaseGroupsStat(user: string, range: StatRange, count = 24) {
-  return stat(user, `release-groups?${q(range, count)}`, TopReleaseGroups, (p) => ({
-    data: p.payload,
-    lastUpdated: p.payload.last_updated,
-  }), { isEmpty: (d) => d.release_groups.length === 0 });
-}
-
-const TopRecordings = z.object({
-  payload: z.object({
-    ...meta,
-    total_recording_count: z.number().optional(),
-    recordings: z.array(
-      z.object({
-        track_name: z.string(),
-        recording_mbid: z.string().nullish(),
-        artist_name: z.string(),
-        artist_mbids: z.array(z.string()).nullish(),
-        release_name: z.string().nullish(),
-        release_mbid: z.string().nullish(),
-        listen_count: z.number(),
-        caa_id: caa,
-        caa_release_mbid: z.string().nullish(),
-      }),
-    ),
-  }),
-});
-export type TopRecordingStat = z.infer<typeof TopRecordings>["payload"];
-
-export function getTopRecordingsStat(user: string, range: StatRange, count = 25) {
-  return stat(user, `recordings?${q(range, count)}`, TopRecordings, (p) => ({
-    data: p.payload,
-    lastUpdated: p.payload.last_updated,
-  }), { isEmpty: (d) => d.recordings.length === 0 });
-}
-
-// ─── Activity ───────────────────────────────────────────────────────
-
-const ListeningActivity = z.object({
-  payload: z.object({
-    ...meta,
-    listening_activity: z.array(
-      z.object({
-        from_ts: z.number(),
-        to_ts: z.number(),
-        listen_count: z.number(),
-        time_range: z.string(),
-      }),
-    ),
-  }),
-});
-export type ListeningActivityBucket =
-  z.infer<typeof ListeningActivity>["payload"]["listening_activity"][number];
-
-export function getListeningActivityStat(user: string, range: StatRange) {
-  return stat(user, `listening-activity?${q(range)}`, ListeningActivity, (p) => ({
-    data: p.payload.listening_activity,
-    lastUpdated: p.payload.last_updated,
-  }), { isEmpty: (d) => d.every((b) => b.listen_count === 0) });
-}
-
-const DailyActivity = z.object({
-  payload: z.object({
-    ...meta,
-    /** Keyed by weekday ("Monday"…), hours in UTC. */
-    daily_activity: z.record(
-      z.string(),
-      z.array(z.object({ hour: z.number(), listen_count: z.number() })),
-    ),
-  }),
-});
-export type DailyActivityStat = z.infer<typeof DailyActivity>["payload"]["daily_activity"];
-
-export function getDailyActivityStat(user: string, range: StatRange) {
-  return stat(user, `daily-activity?${q(range)}`, DailyActivity, (p) => ({
-    data: p.payload.daily_activity,
-    lastUpdated: p.payload.last_updated,
-  }), {
-    isEmpty: (d) => Object.values(d).every((hours) => hours.every((h) => h.listen_count === 0)),
-  });
-}
+const q = (range: StatRange) => new URLSearchParams({ range }).toString();
 
 const ArtistMap = z.object({
   payload: z.object({
