@@ -84,3 +84,22 @@ export function shares(values: readonly number[]): number[] {
 function round(n: number): number {
   return Math.round(n * 100) / 100;
 }
+
+/**
+ * Rank of each series at each step (1 = most), for a bump chart. Ties
+ * keep the series' order; a series still at 0 is ranked after the others.
+ * `series[i][t]` is series i's value at step t.
+ */
+export function bumpRanks(series: readonly (readonly number[])[]): number[][] {
+  const steps = Math.max(0, ...series.map((s) => s.length));
+  const out = series.map(() => new Array<number>(steps).fill(0));
+  for (let t = 0; t < steps; t++) {
+    const order = series
+      .map((s, i) => ({ i, v: s[t] ?? 0 }))
+      .sort((a, b) => b.v - a.v || a.i - b.i);
+    order.forEach(({ i }, rank) => {
+      out[i][t] = rank + 1;
+    });
+  }
+  return out;
+}

@@ -166,7 +166,10 @@
       "subtitle": "Écoutes cumulées de tes 5 artistes principaux sur la période",
       "leader": "En tête : <artist></artist>, avec {gap, plural, one {# écoute} other {# écoutes}} d’avance",
       "tooShort": "Pas assez de points sur cette période pour une course.",
-      "seriesSummary": "{artist} : {count, plural, one {# écoute} other {# écoutes}}"
+      "seriesSummary": "{artist} : {count, plural, one {# écoute} other {# écoutes}}",
+      "modeLabel": "Affichage de la course",
+      "modeTotal": "Cumul",
+      "modeRank": "Classement"
     },
     "fading": {
       "title": "Délaissés",

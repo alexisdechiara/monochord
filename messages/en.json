@@ -166,7 +166,10 @@
       "subtitle": "Cumulative listens of your top 5 artists over the period",
       "leader": "In the lead: <artist></artist>, {gap, plural, one {# listen} other {# listens}} ahead",
       "tooShort": "Not enough points in this period for a race.",
-      "seriesSummary": "{artist}: {count, plural, one {# listen} other {# listens}}"
+      "seriesSummary": "{artist}: {count, plural, one {# listen} other {# listens}}",
+      "modeLabel": "Race view",
+      "modeTotal": "Running total",
+      "modeRank": "Ranking"
     },
     "fading": {
       "title": "Drifting away",
