@@ -4,6 +4,8 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from "react";
@@ -15,36 +17,50 @@ type LovedTracksContextValue = {
 
 const LovedTracksContext = createContext<LovedTracksContextValue | null>(null);
 
+/**
+ * Which recordings the owner loves, for the hearts and the ⋮ menus.
+ *
+ * `loved` comes unawaited from the server layout, so no page waits for
+ * ListenBrainz because of it. What the owner clicks goes on top of that
+ * list: it wins over an answer that may be a minute old, and a click
+ * made before the list arrived isn't lost when it does.
+ */
 export function LovedTracksProvider({
-  initialLoved,
+  loved,
   children,
 }: {
-  initialLoved: string[];
+  /** Recording MBIDs, or null when ListenBrainz couldn't say. */
+  loved: Promise<string[] | null>;
   children: ReactNode;
 }) {
-  const [loved, setLovedSet] = useState<Set<string>>(
-    () => new Set(initialLoved),
-  );
+  const [known, setKnown] = useState<ReadonlySet<string>>(() => new Set());
+  const [clicked, setClicked] = useState<ReadonlyMap<string, boolean>>(() => new Map());
+
+  useEffect(() => {
+    let current = true;
+    loved.then(
+      (mbids) => {
+        if (current && mbids) setKnown(new Set(mbids));
+      },
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [loved]);
 
   const isLoved = useCallback(
-    (mbid: string | null | undefined) => !!mbid && loved.has(mbid),
-    [loved],
+    (mbid: string | null | undefined) => !!mbid && (clicked.get(mbid) ?? known.has(mbid)),
+    [clicked, known],
   );
 
   const setLoved = useCallback((mbid: string, score: 0 | 1 | -1) => {
-    setLovedSet((prev) => {
-      const next = new Set(prev);
-      if (score === 1) next.add(mbid);
-      else next.delete(mbid);
-      return next;
-    });
+    setClicked((prev) => new Map(prev).set(mbid, score === 1));
   }, []);
 
-  return (
-    <LovedTracksContext.Provider value={{ isLoved, setLoved }}>
-      {children}
-    </LovedTracksContext.Provider>
-  );
+  const value = useMemo(() => ({ isLoved, setLoved }), [isLoved, setLoved]);
+
+  return <LovedTracksContext.Provider value={value}>{children}</LovedTracksContext.Provider>;
 }
 
 /**

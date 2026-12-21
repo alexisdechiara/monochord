@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import { deleteListenAction } from "@/app/(app)/track/actions";
+import type { ListenBrainzErrorKey } from "@/lib/upstream-error";
 
 /** How long the owner has to undo a deletion. */
 export const UNDO_DELETE_MS = 8_000;
@@ -10,7 +11,8 @@ export const UNDO_DELETE_MS = 8_000;
  * Delete a listen with an undo window. ListenBrainz deletions can't be
  * reverted, so nothing is sent until the window closes: the row is
  * hidden at once (`hide`), a toast offers "Undo" for 8 s (`restore`),
- * and only then is the delete sent. If it fails the row comes back.
+ * and only then is the delete sent. If it fails the row comes back,
+ * with the reason when ListenBrainz is what failed (`onUpstreamFailure`).
  *
  * The timer lives outside React so it survives the row unmounting.
  * Closing or reloading the tab inside the window cancels the delete
@@ -24,6 +26,7 @@ export function deleteWithUndo({
   restore,
   labels,
   onDeleted,
+  onUpstreamFailure,
 }: {
   recordingMsid: string;
   listenedAt: number;
@@ -31,6 +34,8 @@ export function deleteWithUndo({
   restore: () => void;
   labels: { deleted: string; undo: string; error: (code: string) => string };
   onDeleted?: () => void;
+  /** ListenBrainz didn't take the delete: say why (replaces the generic error). */
+  onUpstreamFailure?: (reason: ListenBrainzErrorKey) => void;
 }) {
   let canceled = false;
   hide();
@@ -51,7 +56,8 @@ export function deleteWithUndo({
     const result = await deleteListenAction({ recordingMsid, listenedAt });
     if (!result.ok) {
       restore();
-      toast.error(labels.error(result.error));
+      if (result.upstream && onUpstreamFailure) onUpstreamFailure(result.upstream);
+      else toast.error(labels.error(result.error));
       return;
     }
     onDeleted?.();

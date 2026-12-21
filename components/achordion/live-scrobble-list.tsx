@@ -6,6 +6,7 @@ import type { Listen } from "@/lib/clients/listenbrainz";
 import { ScrobbleList } from "./scrobble-list";
 import { TrackActionsMenu } from "./track-actions-menu";
 import { listenRowKey, listenTrackRef } from "@/lib/listen-ref";
+import { useUpstreamPollReport } from "./upstream-details";
 
 // Tightened from 25s → 15s. ListenBrainz ingestion adds ~10-20s of
 // its own lag between scrobble submission and the listen being
@@ -60,6 +61,8 @@ export function LiveScrobbleList({
   // Owner-only: visitors (and the server render) get no write controls.
   const viewerName = session?.user?.isOwner ? session.user.mbUsername : null;
   const viewer = viewerName ? { mbUsername: viewerName } : null;
+  // The owner is told when the list can't be refreshed (and why).
+  const report = useUpstreamPollReport();
 
   useEffect(() => {
     let canceled = false;
@@ -78,12 +81,21 @@ export function LiveScrobbleList({
           `/api/user/${encodeURIComponent(username)}/recent-listens`,
           { cache: "no-store" },
         );
-        if (!res.ok) return;
+        if (!res.ok) {
+          // 502 with a reason: ListenBrainz failed. Anything else (our
+          // own rate limit, a proxy page) is not ListenBrainz's doing.
+          if (res.status === 502) {
+            const body = (await res.json().catch(() => null)) as { reason?: unknown } | null;
+            if (!canceled && body?.reason !== undefined) report(body.reason);
+          }
+          return;
+        }
         const data = (await res.json()) as {
           listens: Listen[];
           latestTs: number | null;
         };
         if (canceled) return;
+        report(null);
         if (data.latestTs !== latestTsRef.current) {
           latestTsRef.current = data.latestTs;
           setListens(limit ? data.listens.slice(0, limit) : data.listens);
@@ -140,7 +152,7 @@ export function LiveScrobbleList({
       document.removeEventListener("pointerdown", onInteraction);
       document.removeEventListener("keydown", onInteraction);
     };
-  }, [username, limit]);
+  }, [username, limit, report]);
 
   return (
     <ScrobbleList bare={bare}

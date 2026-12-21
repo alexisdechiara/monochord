@@ -20,6 +20,7 @@ import {
 import { ConfirmDialog } from "./track-actions/confirm-dialog";
 import { LoveButton, useLoveToggle } from "./love-button";
 import { deleteWithUndo } from "./deferred-delete";
+import { useUpstreamToasts } from "./upstream-details";
 
 export type TrackRef = {
   recordingMbid?: string | null;
@@ -63,6 +64,7 @@ export function TrackActionsMenu({
   loveShown?: boolean;
 }) {
   const t = useTranslations("Actions");
+  const upstream = useUpstreamToasts();
   const [deleteOpen, setDeleteOpen] = useState(false);
   if (!viewer) return null;
   // Delete / edit only make sense for an actual listen owned by the
@@ -134,6 +136,7 @@ export function TrackActionsMenu({
                 undo: t("undo"),
                 error: (code) => t(`errors.${code}`),
               },
+              onUpstreamFailure: upstream.actionFailed,
             });
           }}
         />
