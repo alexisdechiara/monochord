@@ -10,15 +10,17 @@ export async function generateMetadata() {
 
 /**
  * Relations: every artist of the owner's history as a point, linked by
- * shared genres, collaborations, band membership and ListenBrainz
- * similarity, grouped into galaxies. The graph is built in the
- * background (lib/artist-graph.ts) and drawn by a WebGL client island.
+ * shared genres, collaborations, band membership, ListenBrainz
+ * similarity and the owner's own listening sessions, grouped into
+ * galaxies. The graph is built and laid out in the background
+ * (lib/artist-graph.ts) and drawn by a WebGL client island.
+ * `?artist=<MBID>` opens the map on that artist.
  */
 export default async function RelationsPage() {
   const t = await getTranslations("Relations");
   return (
     <PageShell className="space-y-4 pt-6">
-      <p className="text-muted-foreground max-w-prose text-sm">{t("intro")}</p>
+      <p className="text-muted-foreground max-w-4xl text-sm text-pretty">{t("intro")}</p>
       <RelationsGraph />
     </PageShell>
   );

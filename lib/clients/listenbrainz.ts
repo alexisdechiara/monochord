@@ -744,10 +744,15 @@ const SimilarArtistSchema = z.object({
 
 export type SimilarArtist = z.infer<typeof SimilarArtistSchema>;
 
-export async function getSimilarArtists(
+/**
+ * Similar artists, or `null` when ListenBrainz didn't answer (down, error,
+ * unreadable body): a caller that stores the list can then tell "no
+ * similar artist" from "ask again later".
+ */
+export async function getSimilarArtistsOrNull(
   mbid: string,
   limit = 12,
-): Promise<SimilarArtist[]> {
+): Promise<SimilarArtist[] | null> {
   try {
     const res = await fetchWithTimeout(`${LB_LABS_BASE}/similar-artists/json`, {
       method: "POST",
@@ -764,18 +769,26 @@ export async function getSimilarArtists(
         tags: [`lb:similar-artists:${mbid}`],
       },
     });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     const json = await res.json();
-    if (!Array.isArray(json)) return [];
+    if (!Array.isArray(json)) return null;
     const parsed = z.array(SimilarArtistSchema).safeParse(json);
-    if (!parsed.success) return [];
+    if (!parsed.success) return null;
     // LB returns the seed artist first sometimes — filter it
     return parsed.data
       .filter((a) => a.artist_mbid !== mbid)
       .slice(0, limit);
   } catch {
-    return [];
+    return null;
   }
+}
+
+/** Similar artists; an empty list when ListenBrainz has none or didn't answer. */
+export async function getSimilarArtists(
+  mbid: string,
+  limit = 12,
+): Promise<SimilarArtist[]> {
+  return (await getSimilarArtistsOrNull(mbid, limit)) ?? [];
 }
 
 export async function getArtistListeners(

@@ -224,20 +224,39 @@
   },
   "Relations": {
     "title": "Relations",
-    "intro": "Each point is an artist you listen to, sized by your listens. Links come from MusicBrainz genres, collaborations, bands and ListenBrainz similar artists; artists close to each other form galaxies.",
-    "loading": "Loading the graph",
-    "error": "The graph couldn't be loaded. Try again in a moment.",
-    "noWebgl": "Your browser doesn't support WebGL 2, which the graph needs.",
-    "settling": "Arranging the galaxies…",
-    "canvasLabel": "{count, plural, one {Graph of one artist} other {Graph of # artists}} and their relations",
-    "reset": "Recenter",
+    "intro": "The artists you listen to, linked by what they share. The bigger a point, the more you play it; the most linked to each other form galaxies.",
+    "loading": "Loading the map",
+    "error": "The map couldn't be loaded.",
+    "retry": "Try again",
+    "noWebgl": "Your browser doesn't support WebGL 2, which the map needs. The lists on this page still work.",
+    "canvasLabel": "{count, plural, one {Map of one artist} other {Map of # artists}} and their relations",
+    "keys": "With the keyboard: arrows move the map, plus and minus zoom, zero shows everything. The lists on this page give the same content.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "reset": "Show everything",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Leave full screen",
+    "hint": {
+      "mouse": "Drag to move, {key} + wheel to zoom, click a point to pick an artist.",
+      "mouseFree": "Drag to move, wheel to zoom, click a point to pick an artist.",
+      "touch": "Two fingers to move and zoom, tap a point to pick an artist.",
+      "touchFree": "Drag to move, pinch to zoom, tap a point to pick an artist.",
+      "wheel": "Hold {key} while scrolling to zoom",
+      "twoFingers": "Use two fingers to move the map"
+    },
     "search": "Find an artist",
+    "searchEmpty": "No artist on the map by that name.",
+    "notOnMap": "This artist isn't on the map.",
+    "update": {
+      "text": "The map has been rebuilt.",
+      "action": "Refresh"
+    },
     "empty": {
-      "title": "No graph yet",
-      "body": "The graph is built in the background from your listening history. It will show up here in a few minutes."
+      "title": "No map yet",
+      "body": "The map is built in the background from your listening history. It will show up here in a few minutes."
     },
     "building": {
-      "title": "Building the graph",
+      "title": "Building the map",
       "progress": "{done, number} of {total, number} artists analysed"
     },
     "period": {
@@ -249,31 +268,58 @@
     "color": {
       "label": "Colours",
       "galaxy": "Galaxies",
-      "artist": "Artist colour"
+      "artist": "Artist",
+      "discovery": "Discovery",
+      "generation": "Decade"
+    },
+    "legend": {
+      "discovery": "Year of your first listen",
+      "generation": "Decade born or formed",
+      "unknown": "Unknown"
     },
     "links": {
       "label": "Links shown",
       "genre": "Genres",
       "collab": "Collaborations",
-      "member": "Bands",
-      "similar": "Similar"
+      "member": "Band members",
+      "similar": "Similar",
+      "session": "Played together"
+    },
+    "kinds": {
+      "genre": "same genre",
+      "collab": "collaboration",
+      "member": "member",
+      "similar": "similar",
+      "session": "played together"
     },
     "themes": {
       "label": "Themes"
     },
     "galaxies": {
-      "title": "Galaxies",
-      "help": "Artists more linked to each other than to the rest. Tap a galaxy to highlight it.",
-      "unnamed": "No shared genre"
+      "title": "Your galaxies",
+      "help": "Artists more linked to each other than to the rest. Pick one to see it up close.",
+      "unnamed": "No shared genre",
+      "around": "Around {name}",
+      "share": "{share} of your listens",
+      "top": "Its artists, most played first"
+    },
+    "bridges": {
+      "title": "Bridges",
+      "help": "Artists linked to several galaxies at once.",
+      "between": "Between {galaxies}"
     },
     "unlinked": "Unlinked",
     "listens": "{count, plural, one {# listen} other {# listens}}",
     "artists": "{count, plural, one {# artist} other {# artists}}",
-    "related": "{count, plural, =0 {No linked artist} one {# linked artist} other {# linked artists}}",
+    "firstListen": "first listen in {year}",
+    "begin": "born or formed in {year}",
+    "related": "{count, plural, =0 {Linked to no artist} one {Linked to # artist} other {Linked to # artists}}",
     "noRelated": "No link of the kinds shown.",
+    "more": "and {count, plural, one {# other} other {# others}}",
     "openArtist": "Open the artist page",
     "close": "Close",
-    "summary": "{artists, plural, one {# artist} other {# artists}}, {links, plural, one {# link} other {# links}}"
+    "summary": "{artists, plural, one {# artist} other {# artists}}, {links, plural, one {# link} other {# links}}",
+    "sources": "Genres, collaborations and bands come from MusicBrainz, similar artists from ListenBrainz, and “played together” from your own listening sessions."
   },
   "Entity": {
     "track": "Track",
@@ -850,6 +896,7 @@
     "discoveryRelated": "Close to <artists></artists>",
     "aiNote": "Written by AI from the listening history.",
     "discoveryRelatedPlain": "Discovered lately. Before that, {owner} already listened to <artists></artists>, which MusicBrainz links to this artist.",
+    "onMap": "See on the relations map",
     "trendHint": "last 3 months",
     "ongoing": "month in progress"
   },
