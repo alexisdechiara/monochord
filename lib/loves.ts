@@ -5,6 +5,8 @@ import {
   type FeedbackItem,
 } from "@/lib/clients/listenbrainz";
 import { caaReleaseUrl } from "@/lib/clients/coverart";
+import { getListenHistory } from "@/lib/listen-history";
+import { listensOfLoves, withKnownArtists } from "@/lib/loves-stats";
 import { pendingActions } from "@/lib/outbox";
 
 export interface LovedTrack {
@@ -100,28 +102,39 @@ async function enrichLoves(feedback: FeedbackItem[]): Promise<LovedTrack[]> {
     mbidLoves.map((f) => f.recording_mbid),
   );
 
+  // Loves MusicBrainz doesn't know may come without a name, artist or
+  // cover: the owner listened to those tracks, so the history has them.
+  const unknown = feedback.filter((f) => !enriched.get(f.recording_mbid ?? "")?.recording?.name);
+  const listens = unknown.length > 0 ? listensOfLoves(unknown, (await getListenHistory()).listens) : [];
+  const heard = new Map(unknown.map((f, i) => [f, listens[i]]));
+
   const tracks: LovedTrack[] = feedback.flatMap((f) => {
+    const listen = heard.get(f);
     const meta = f.recording_mbid
       ? enriched.get(f.recording_mbid)
       : undefined;
     const trackName =
-      meta?.recording?.name ?? f.track_metadata?.track_name ?? null;
+      meta?.recording?.name ?? f.track_metadata?.track_name ?? listen?.track ?? null;
     const artistName =
       meta?.artist?.name ??
       meta?.artist?.artists?.[0]?.name ??
       f.track_metadata?.artist_name ??
+      listen?.artist ??
       null;
     if (!trackName || !artistName) return [];
     const cover = pickCoverUrl(
       meta?.release?.caa_release_mbid ??
         f.track_metadata?.mbid_mapping?.caa_release_mbid ??
+        listen?.caaReleaseMbid ??
         undefined,
       meta?.release?.caa_id ??
         f.track_metadata?.mbid_mapping?.caa_id ??
+        listen?.caaId ??
         undefined,
       meta?.release?.mbid ??
         f.track_metadata?.mbid_mapping?.release_mbid ??
         f.track_metadata?.additional_info?.release_mbid ??
+        listen?.releaseMbid ??
         undefined,
     );
     return [
@@ -129,19 +142,24 @@ async function enrichLoves(feedback: FeedbackItem[]): Promise<LovedTrack[]> {
         trackName,
         artistName,
         recordingMbid: f.recording_mbid ?? null,
-        artistMbid: meta?.artist?.artists?.[0]?.artist_mbid ?? null,
+        artistMbid:
+          meta?.artist?.artists?.[0]?.artist_mbid ??
+          f.track_metadata?.mbid_mapping?.artist_mbids?.[0] ??
+          listen?.artistMbids[0] ??
+          null,
         releaseName:
-          meta?.release?.name ?? f.track_metadata?.release_name ?? null,
+          meta?.release?.name ?? f.track_metadata?.release_name ?? listen?.release ?? null,
         releaseMbid: meta?.release?.mbid ?? null,
         releaseGroupMbid:
           meta?.release?.release_group_mbid ??
           f.track_metadata?.additional_info?.release_group_mbid ??
+          listen?.releaseGroupMbid ??
           null,
         cover,
         lovedAt: f.created,
       },
     ];
   });
-  return tracks;
+  return withKnownArtists(tracks);
 }
 

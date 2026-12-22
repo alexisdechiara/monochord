@@ -43,7 +43,8 @@ import { profileMetadata } from "@/lib/profile-metadata";
 import { CardShareButton } from "@/components/achordion/share-button";
 
 const RECENT_COUNT = 8;
-const LOVES_COUNT = 6;
+/** As many as the recent listens beside it, so both cards end together. */
+const LOVES_COUNT = RECENT_COUNT;
 
 function ListSkeleton({ rows = RECENT_COUNT }: { rows?: number }) {
   return (
@@ -103,7 +104,8 @@ async function RecentListensCard({ name }: { name: string }) {
 
 async function LatestLovesCard({ name }: { name: string }) {
   const t = await getTranslations("Overview");
-  const result = await loadLoves(name, LOVES_COUNT).then(
+  // Ask for more than shown: a love nobody can name is left out.
+  const result = await loadLoves(name, LOVES_COUNT * 3).then(
     (loves) => statOk(loves, null, () => false),
     (err: unknown) => statFromError<Awaited<ReturnType<typeof loadLoves>>>(err),
   );

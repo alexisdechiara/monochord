@@ -30,7 +30,7 @@ function Kpi({
     <div
       className={cn(
         "border-border/60 bg-card min-w-0 rounded-xl border p-4",
-        main && "border-chart-1/40 bg-chart-1/5 col-span-2 lg:col-span-1",
+        main && "border-chart-1/40 bg-chart-1/5",
       )}
     >
       <p className="text-muted-foreground flex items-center gap-1 text-xs font-medium">
@@ -51,12 +51,12 @@ function Kpi({
         <p
           className={cn(
             "min-w-0 truncate font-semibold tracking-tight tabular-nums",
-            main ? "text-3xl sm:text-4xl" : "text-2xl",
+            main ? "text-2xl sm:text-4xl" : "text-2xl",
           )}
         >
           {value}
         </p>
-        {aside && <div className="mb-1 shrink-0">{aside}</div>}
+        {aside && <div className="mb-1 hidden shrink-0 sm:block">{aside}</div>}
       </div>
       {hint && <div className="text-muted-foreground mt-1 flex min-w-0 items-center gap-1.5 text-xs">{hint}</div>}
     </div>
@@ -65,7 +65,8 @@ function Kpi({
 
 /**
  * Headline numbers from the history: this week first (the number that
- * moves), then three secondary numbers over the last 12 months.
+ * moves), then three secondary numbers over the last 12 months. Two by two on
+ * phones and tablets, so none is left alone on its line.
  */
 export function KpiRow({ stats, currentMonth }: { stats: OverviewStats; currentMonth: { year: number; month: number } }) {
   const t = useTranslations("Overview");
@@ -92,10 +93,10 @@ export function KpiRow({ stats, currentMonth }: { stats: OverviewStats; currentM
           change !== null ? (
             <>
               <DeltaBadge delta={change} tone="primary" />
-              <span className="truncate">{t("kpiWeekChangeLabel")}</span>
+              <span className="min-w-0 sm:truncate">{t("kpiWeekChangeLabel")}</span>
             </>
           ) : (
-            <span className="truncate">{t("kpiWeekNoPrevious")}</span>
+            <span className="min-w-0 sm:truncate">{t("kpiWeekNoPrevious")}</span>
           )
         }
         info={t("kpiWeekInfo")}

@@ -198,7 +198,7 @@ async function LovesBody({ name, view, show }: { name: string; view: LovesView; 
         )}
       </div>
 
-      <aside className="min-w-0">
+      <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
         <OverviewCard id="loved-artists" title={tr("topArtists")} subtitle={
             total > tracks.length
               ? tr("topArtistsOfLatest", { count: tracks.length })

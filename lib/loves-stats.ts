@@ -46,6 +46,33 @@ export function groupLovesByArtist<T extends LoveRow>(rows: T[]): Array<{ name: 
   return [...groups.values()].sort((a, b) => b.rows.length - a.rows.length || a.name.localeCompare(b.name));
 }
 
+/** Gives rows without an artist MBID the one another row has for the same name, so an artist is counted once. */
+export function withKnownArtists<T extends LoveRow>(rows: T[]): T[] {
+  const known = new Map<string, string>();
+  for (const r of rows) {
+    const k = fold(r.artistName);
+    if (r.artistMbid && !known.has(k)) known.set(k, r.artistMbid);
+  }
+  return rows.map((r) => (r.artistMbid ? r : { ...r, artistMbid: known.get(fold(r.artistName)) ?? null }));
+}
+
+/**
+ * The listen each love is about, for loves ListenBrainz can't describe. Same order as `loves`; null when the history doesn't have it.
+ */
+export function listensOfLoves<L extends { recordingMbid: string | null; msid: string | null }>(
+  loves: ReadonlyArray<{ recording_mbid?: string | null; recording_msid?: string | null }>,
+  listens: readonly L[],
+): Array<L | null> {
+  const wanted = new Set(loves.flatMap((f) => [f.recording_mbid, f.recording_msid]).filter(Boolean));
+  const found = new Map<string, L>();
+  for (const l of listens) {
+    for (const id of [l.recordingMbid, l.msid]) {
+      if (id && wanted.has(id) && !found.has(id)) found.set(id, l);
+    }
+  }
+  return loves.map((f) => found.get(f.recording_mbid ?? "") ?? found.get(f.recording_msid ?? "") ?? null);
+}
+
 /** How many loves to show: `show` param clamped to [step, max], in steps. */
 export function parseShow(raw: string | undefined, step = 24, max = 480): number {
   const n = Math.floor(Number(raw));

@@ -6,8 +6,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * Lays out a profile page's blocks in the order and widths the owner
- * chose (Admin › Layout): one column on phones, a 6-column grid from
- * the large breakpoint. Blocks without content are skipped; the owner's
+ * chose (Admin › Layout): one column on phones, rows of sixths from
+ * the large breakpoint. A row left short (a card with no data renders
+ * nothing, sometimes only after streaming) is filled by its other blocks. Blocks without content are skipped; the owner's
  * own notes and pictures render through <CustomBlock>.
  */
 export function BlockGrid({
@@ -18,7 +19,7 @@ export function BlockGrid({
   blocks: Partial<Record<string, ReactNode>>;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-(--page-gap) lg:grid-cols-6">
+    <div className="grid grid-cols-1 gap-(--page-gap) lg:flex lg:flex-wrap">
       {visibleBlocks(layout).map((b) => {
         const content = isCustomBlock(b)
           ? isEmptyCustomBlock(b) ? null : <CustomBlock block={b} />

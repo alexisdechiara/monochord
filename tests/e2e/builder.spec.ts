@@ -46,7 +46,7 @@ test.describe("layout builder", () => {
     await expect(note.getByText("Beaucoup de <b>Pomme</b>.")).toBeVisible();
     await expect(note.locator("p")).toHaveCount(2);
     await expect(note.locator("b")).toHaveCount(0);
-    expect(await note.getAttribute("class")).toContain("lg:col-span-3");
+    expect(await note.getAttribute("class")).toContain("lg:grow-3");
   });
 
   test("an uploaded picture is served as AVIF or WebP", async ({ page, request }) => {

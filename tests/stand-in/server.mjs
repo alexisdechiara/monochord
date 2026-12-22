@@ -58,6 +58,11 @@ const listens = Array.from({ length: 900 }, (_, i) => {
 const mbidOf = (listen) => listen.track_metadata.mbid_mapping?.recording_mbid;
 const loved = [...new Map(listens.slice(0, 40).filter((_, i) => i % 3 === 0).map((l) => [mbidOf(l), l])).values()];
 
+// Newest loves ListenBrainz never linked to MusicBrainz: no MBID, and a
+// name only when asked (`metadata=true`), or none at all for the last one.
+const unlinked = new Set(loved.slice(1, 5));
+const nameless = loved[4];
+
 /** Distinct keys of the listens, most played first: `[key, listens]`. */
 function ranking(keyOf) {
   const counts = new Map();
@@ -358,11 +363,14 @@ function listenbrainz(method, path, q, body) {
     const offset = Number(q.get("offset") ?? 0);
     const rows = loved.slice(offset, offset + Number(q.get("count") ?? 25)).map((l) => ({
       created: l.listened_at + 60,
-      recording_mbid: mbidOf(l),
+      recording_mbid: unlinked.has(l) ? null : mbidOf(l),
       recording_msid: l.recording_msid,
       score: 1,
       user_id: b,
-      track_metadata: null,
+      track_metadata:
+        q.get("metadata") === "true" && l !== nameless
+          ? { track_name: l.track_metadata.track_name, artist_name: l.track_metadata.artist_name, release_name: null }
+          : null,
     }));
     return ok({ count: rows.length, total_count: loved.length, offset, feedback: rows });
   }

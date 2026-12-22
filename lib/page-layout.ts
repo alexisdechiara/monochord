@@ -32,16 +32,20 @@ export const PAGE_BLOCKS = {
 } as const satisfies Record<LayoutPage, readonly string[]>;
 export type BlockId<P extends LayoutPage = LayoutPage> = (typeof PAGE_BLOCKS)[P][number];
 
-/** Share of a large screen's 6-column grid. Phones always stack. */
+/** Share of a large screen's row, in sixths. Phones always stack. */
 export const BLOCK_WIDTHS = ["full", "two-thirds", "half", "third"] as const;
 export type BlockWidth = (typeof BLOCK_WIDTHS)[number];
 
-/** Literal class names so Tailwind sees them. */
+/**
+ * Flex sizes, so blocks grow in proportion when their row has room left.
+ * Literal class names so Tailwind sees them. The pixel taken off keeps
+ * rounding from pushing the last block of a full row to the next line.
+ */
 export const WIDTH_CLASS: Record<BlockWidth, string> = {
-  full: "lg:col-span-6",
-  "two-thirds": "lg:col-span-4",
-  half: "lg:col-span-3",
-  third: "lg:col-span-2",
+  full: "lg:basis-full",
+  "two-thirds": "lg:grow-4 lg:basis-[calc((100%+var(--page-gap))*4/6-var(--page-gap)-1px)]",
+  half: "lg:grow-3 lg:basis-[calc((100%+var(--page-gap))*3/6-var(--page-gap)-1px)]",
+  third: "lg:grow-2 lg:basis-[calc((100%+var(--page-gap))*2/6-var(--page-gap)-1px)]",
 };
 /** Columns out of 6, for the admin's schematic preview. */
 export const WIDTH_COLUMNS: Record<BlockWidth, number> = {
@@ -163,7 +167,7 @@ export function moveBlock(layout: PageLayout, from: number, to: number): PageLay
   return { ...layout, blocks };
 }
 
-/** Rows of the 6-column grid, as a browser would pack them in order. */
+/** Rows of six columns, as a browser would pack them in order. */
 export function packRows(blocks: Block[]): Block[][] {
   const rows: Block[][] = [];
   let row: Block[] = [];
