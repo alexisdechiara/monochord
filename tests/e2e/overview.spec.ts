@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { assertCleanRoute } from "./_helpers";
+import { assertCleanRoute, streamed } from "./_helpers";
 
 /**
  * Overview page, visitor journey. A card with nothing to show (empty
@@ -41,6 +41,7 @@ const rowGaps = () => {
 test("overview: a card without data leaves no hole in its row", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await assertCleanRoute(page, "/");
+  await streamed(page);
   const genres = page.locator('[data-block="genres"]');
   test.skip((await genres.count()) === 0, "the history is still empty");
   await expect(page.locator('[data-block="genres"] > section')).toBeVisible();
@@ -55,6 +56,7 @@ test("overview: a card without data leaves no hole in its row", async ({ page })
 test("overview: as many latest loves as recent listens", async ({ page }) => {
   test.skip(process.env.E2E_BASE_URL !== undefined || process.env.E2E_LIVE === "1", "needs the stand-in's loves");
   await assertCleanRoute(page, "/");
+  await streamed(page);
   await expect(page.locator("#recent li")).toHaveCount(8);
   await expect(page.locator("#loves li")).toHaveCount(8);
 });
@@ -62,6 +64,7 @@ test("overview: as many latest loves as recent listens", async ({ page }) => {
 test("loves: the most loved artists stay in view while scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
   await assertCleanRoute(page, "/loves");
+  await streamed(page);
   const card = page.locator("#loved-artists");
   test.skip((await card.count()) === 0, "no loves");
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 3));

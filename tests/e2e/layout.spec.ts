@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { streamed } from "./_helpers";
 import { signInAsOwner } from "./_owner";
 
 /**
@@ -45,6 +46,7 @@ test.describe("layout editor", () => {
     await expect(page.getByText("Layout saved")).toBeVisible();
 
     await page.goto("/");
+    await streamed(page);
     const order = await page.locator("[data-block]").evaluateAll((els) =>
       els.map((e) => e.getAttribute("data-block")),
     );
@@ -67,9 +69,11 @@ test.describe("layout editor", () => {
     await expect(page.getByText("Layout saved")).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
+    await streamed(page);
     await expect(page.locator('[data-block="calendar"]')).toBeHidden();
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
+    await streamed(page);
     await expect(page.locator('[data-block="calendar"]')).toBeVisible();
   });
 
@@ -78,6 +82,7 @@ test.describe("layout editor", () => {
     await page.getByRole("button", { name: "Go back to the default layout" }).click();
     await expect(page.getByText("Default layout restored")).toBeVisible();
     await page.goto("/");
+    await streamed(page);
     const order = await page.locator("[data-block]").evaluateAll((els) =>
       els.map((e) => e.getAttribute("data-block")),
     );

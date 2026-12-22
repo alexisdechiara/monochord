@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
 
+import { streamed } from "./_helpers";
 import { signInAsOwner } from "./_owner";
 
 /**
@@ -41,6 +42,7 @@ test.describe("layout builder", () => {
     await expect(page.getByText("Layout saved")).toBeVisible();
 
     await page.goto("/");
+    await streamed(page);
     const note = page.locator("[data-block^='text-']");
     await expect(note.getByRole("heading", { name: "Ce mois-ci" })).toBeVisible();
     await expect(note.getByText("Beaucoup de <b>Pomme</b>.")).toBeVisible();
@@ -65,6 +67,7 @@ test.describe("layout builder", () => {
     await expect(page.getByText("Layout saved")).toBeVisible();
 
     await page.goto("/");
+    await streamed(page);
     const img = page.locator("[data-block^='image-'] img");
     await expect(img).toHaveAttribute("alt", "Un vinyle orange");
     await expect(page.getByText("Mon disque du moment")).toBeVisible();
@@ -99,6 +102,7 @@ test.describe("layout builder", () => {
     await page.getByRole("button", { name: "Save the layout" }).click();
     await expect(page.getByText("Layout saved")).toBeVisible();
     await page.goto("/");
+    await streamed(page);
     await expect(page.locator("[data-block^='image-']")).toHaveCount(0);
     await expect(page.locator("[data-block^='text-']")).toHaveCount(1);
   });

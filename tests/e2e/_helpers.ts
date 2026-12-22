@@ -199,3 +199,12 @@ export async function assertCleanRoute(
     `${path} had same-origin failures:\n  ${ownOriginFailures.join("\n  ")}`,
   ).toEqual([]);
 }
+
+/**
+ * Wait until React has moved every streamed part into place. Until then
+ * the HTML holds a second, hidden copy of it, and on a slow runner a
+ * locator can match both.
+ */
+export async function streamed(page: Page): Promise<void> {
+  await expect(page.locator('div[hidden][id^="S:"]')).toHaveCount(0);
+}
