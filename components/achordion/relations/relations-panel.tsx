@@ -60,6 +60,8 @@ interface PanelProps {
   colors: readonly string[];
   selected: number | null;
   galaxy: number | null;
+  /** Lists the artists that tie galaxies together: only when there is no map to show them over. */
+  withBridges: boolean;
   /** Shows an artist on the map (or nothing). */
   onSelect: (index: number | null) => void;
   /** Puts a galaxy forward (or none). */
@@ -409,9 +411,8 @@ function BridgeList({ graph, onSelect }: PanelProps) {
 }
 
 /**
- * Beside the map: the chosen artist or galaxy, then every galaxy and the
- * artists that tie them together. Everything the map shows can be reached
- * from here with a keyboard.
+ * Beside the map: the chosen artist or galaxy, then every galaxy.
+ * Everything the map shows can be reached from here with a keyboard.
  */
 export function RelationsPanel(props: PanelProps) {
   const t = useTranslations("Relations");
@@ -426,7 +427,7 @@ export function RelationsPanel(props: PanelProps) {
         <GalaxyCard {...props} c={galaxy} />
       ) : null}
       <GalaxyList {...props} />
-      <BridgeList {...props} />
+      {props.withBridges && <BridgeList {...props} />}
       <div className="text-muted-foreground space-y-1 px-1 text-xs">
         <p>{t("summary", { artists: graph.nodes.length, links: graph.edges.length })}</p>
         <p>{t("sources")}</p>

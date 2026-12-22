@@ -2,46 +2,101 @@
 
 import { useId, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { EDGE_KINDS, type ArtistGraph, type EdgeKind } from "@/lib/artist-graph-types";
 import { EDGE_COLORS, EDGE_STYLES, searchNodes } from "@/lib/relations-view";
 import { cn } from "@/lib/utils";
 
-/** A row of mutually exclusive choices (period, colours). */
-export function Segmented<T extends string>({
+/** One setting of the map: its name and its value on the button, every choice explained in the menu. */
+function MapSelect({
+  name,
+  value,
+  active = false,
+  disabled,
+  children,
+}: {
+  name: string;
+  value: string;
+  /** It hides part of the map: the button says so. */
+  active?: boolean;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        disabled={disabled}
+        className={cn(
+          "bg-background hover:bg-muted data-popup-open:bg-muted focus-visible:ring-ring flex h-9 min-w-0 items-center gap-1.5 rounded-md border pr-2 pl-3 text-sm outline-none focus-visible:ring-2 disabled:opacity-50 pointer-coarse:h-11",
+          active && "border-primary",
+        )}
+      >
+        <span className="text-muted-foreground shrink-0">{name}</span>
+        <span className="min-w-0 flex-1 truncate text-left font-medium sm:max-w-44">{value}</span>
+        <ChevronDown className="text-muted-foreground size-4 shrink-0" aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-80 max-w-[calc(100vw-1.5rem)]">{children}</DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+const ITEM = "gap-2.5 py-1.5 pointer-coarse:py-2.5";
+
+/** A choice and what it does. */
+function Choice({ label, help }: { label: string; help?: string }) {
+  return (
+    <span className="min-w-0 flex-1">
+      <span className="block truncate font-medium">{label}</span>
+      {help && <span className="text-muted-foreground block text-xs leading-4">{help}</span>}
+    </span>
+  );
+}
+
+/** A setting with one value at a time (period, colours, theme). */
+export function ChoiceSelect<T extends string>({
+  name,
+  title,
   value,
   options,
   onChange,
-  label,
+  active,
+  disabled,
 }: {
-  /** Null when none applies for now. */
-  value: T | null;
-  options: readonly { value: T; label: string }[];
-  onChange: (v: T) => void;
-  label: string;
+  name: string;
+  /** What the setting does, on top of the menu. */
+  title: string;
+  value: T;
+  options: readonly { value: T; label: string; help?: string; note?: string }[];
+  onChange: (value: T) => void;
+  active?: boolean;
+  disabled?: boolean;
 }) {
   return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="border-border/60 bg-muted/40 inline-flex max-w-full overflow-x-auto rounded-lg border p-1"
-    >
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={cn(
-            "shrink-0 rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors max-sm:flex-1 pointer-coarse:py-2.5",
-            value === o.value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
+    <MapSelect name={name} value={options.find((o) => o.value === value)?.label ?? ""} active={active} disabled={disabled}>
+      <DropdownMenuGroup>
+        <DropdownMenuLabel>{title}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={value} onValueChange={(v) => onChange(v as T)}>
+          {options.map((o) => (
+            <DropdownMenuRadioItem key={o.value} value={o.value} closeOnClick className={ITEM}>
+              <Choice label={o.label} help={o.help} />
+              {o.note && <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{o.note}</span>}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuGroup>
+    </MapSelect>
   );
 }
 
@@ -65,36 +120,73 @@ export function LinkSample({ kind, className }: { kind: EdgeKind; className?: st
   );
 }
 
-/** Which kinds of link are drawn; doubles as the legend of their strokes. */
-export function KindToggles({
+/** Which kinds of link are drawn. */
+export function LinksSelect({
   shown,
-  onToggle,
+  onChange,
 }: {
   shown: ReadonlySet<EdgeKind>;
-  onToggle: (kind: EdgeKind) => void;
+  onChange: (shown: ReadonlySet<EdgeKind>) => void;
 }) {
-  const t = useTranslations("Relations");
+  const t = useTranslations("Relations.links");
+  const all = shown.size === EDGE_KINDS.length;
+  const [only] = shown;
+  const value = all ? t("all") : shown.size === 1 ? t(only) : t("some", { count: shown.size, total: EDGE_KINDS.length });
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("links.label")}>
-      {EDGE_KINDS.map((kind) => (
-        <button
-          key={kind}
-          type="button"
-          aria-pressed={shown.has(kind)}
-          onClick={() => onToggle(kind)}
-          className={cn(
-            "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs transition-opacity pointer-coarse:py-2.5",
-            shown.has(kind) ? "opacity-100" : "opacity-45",
-          )}
-        >
-          {/* The strokes are drawn for the dark map: keep them on a dark chip in both themes. */}
-          <span className="rounded-sm bg-[#0c0c12] px-1 py-1">
-            <LinkSample kind={kind} />
-          </span>
-          {t(`links.${kind}`)}
-        </button>
+    <MapSelect name={t("name")} value={value} active={!all}>
+      <DropdownMenuGroup>
+        <DropdownMenuLabel>{t("label")}</DropdownMenuLabel>
+        {EDGE_KINDS.map((kind) => (
+          <DropdownMenuCheckboxItem
+            key={kind}
+            checked={shown.has(kind)}
+            onCheckedChange={(on) => {
+              const next = new Set(shown);
+              if (on) next.add(kind);
+              else next.delete(kind);
+              onChange(next);
+            }}
+            className={ITEM}
+          >
+            <LinkChip kind={kind} />
+            <Choice label={t(kind)} help={t(`help.${kind}`)} />
+          </DropdownMenuCheckboxItem>
+        ))}
+      </DropdownMenuGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        closeOnClick={false}
+        onClick={() => onChange(new Set(all ? [] : EDGE_KINDS))}
+        className={cn(ITEM, "font-medium")}
+      >
+        {t(all ? "hideAll" : "showAll")}
+      </DropdownMenuItem>
+    </MapSelect>
+  );
+}
+
+/** The strokes are drawn for the dark map: keep them on a dark chip in both themes. */
+function LinkChip({ kind }: { kind: EdgeKind }) {
+  return (
+    <span className="shrink-0 rounded-sm bg-[#0c0c12] px-1 py-1">
+      <LinkSample kind={kind} />
+    </span>
+  );
+}
+
+/** What the strokes on the map mean. Nothing to click: they are chosen in the menu above it. */
+export function LinksLegend({ shown }: { shown: ReadonlySet<EdgeKind> }) {
+  const t = useTranslations("Relations.links");
+  if (shown.size === 0) return null;
+  return (
+    <ul aria-label={t("legend")} className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+      {EDGE_KINDS.filter((kind) => shown.has(kind)).map((kind) => (
+        <li key={kind} className="flex items-center gap-1.5">
+          <LinkChip kind={kind} />
+          {t(kind)}
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 

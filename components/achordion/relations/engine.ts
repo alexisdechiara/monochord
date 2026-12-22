@@ -1,5 +1,6 @@
 import type { Graph as CosmosGraph } from "@cosmos.gl/graph";
-import type { ArtistGraph, EdgeKind } from "@/lib/artist-graph-types";
+import { nodeRadius, type ArtistGraph, type EdgeKind } from "@/lib/artist-graph-types";
+import { replayCursor, replayPace, type RelationsTimeline, type ReplayCursor } from "@/lib/relations-replay";
 import {
   CANVAS_BACKGROUND,
   COMPACT_WIDTH,
@@ -10,6 +11,7 @@ import {
   cosmosPositions,
   cosmosTransform,
   fitCamera,
+  framePadding,
   hexToRgba,
   labelOrder,
   linkArrays,
@@ -52,8 +54,37 @@ export interface EngineScene {
   colors: readonly string[];
   /** Galaxy names to write above the galaxies, most important first. */
   captions: readonly { c: number; text: string; color: string }[];
-  /** While the history is replayed: artists not heard yet are absent, those first heard this month are ringed. */
-  replay?: { fresh: readonly number[]; glide: number } | null;
+}
+
+/**
+ * The history being replayed, day by day. The engine owns its clock: sizes
+ * follow the days at every frame, without going through React.
+ */
+interface Replay {
+  cursor: ReplayCursor;
+  /** The last day. */
+  last: number;
+  /** Listens of the most played artist at the end: sizes grow towards their final ones. */
+  top: number;
+  /** Days gone by, with decimals. */
+  clock: number;
+  pace: number;
+  speed: number;
+  playing: boolean;
+  /** Diameters the points are growing to. */
+  target: Float32Array;
+  /** How much each artist is there, 0-1: its links fade in with it. */
+  presence: Float32Array;
+  /** Fades after a day the artist was listened to. */
+  glow: Float32Array;
+  /** When artists heard for the first time appeared. */
+  born: Map<number, number>;
+  /** Sizes, then links, are still on their way. */
+  growing: boolean;
+  linking: boolean;
+  labelledAt: number;
+  told: { day: number; at: number };
+  steady: { day: number; at: number };
 }
 
 export interface Emphasis {
@@ -88,9 +119,19 @@ const CAPTION_INDENT = 14;
 /** Room the ring of a chosen point takes around it. */
 const RING_ROOM = 5;
 const LABEL_CHARS = 24;
-/** Newcomers of a replayed month that get a ring, and that are named before the others. */
-const FRESH_RINGS = 24;
-const FRESH_NAMES = 6;
+/** Replay: time points take to follow their count, artists to get their links, a listened artist's halo to fade. */
+const GROW_MS = 170;
+const LINK_MS = 260;
+const GLOW_MS = 420;
+/** An artist heard for the first time sends out a ring, and is named before the others for a while. */
+const BORN_RING_MS = 1100;
+const BORN_NAME_MS = 1800;
+const BORN_NAMES = 6;
+/** Names are placed again this often while the map fills up. */
+const REPLAY_LABELS_MS = 220;
+/** How often a playing replay tells the page its day, for the date and for heavier lists. */
+const TELL_MS = 80;
+const STEADY_MS = 600;
 /** The way between two artists is drawn over the map, this thick. */
 const PATH_WIDTH = 3;
 /** Same strokes as the links under it: solid, dashed, dotted. */
@@ -98,6 +139,9 @@ const PATH_DASHES = [[], [9, 6], [2, 6]] as const;
 /** How far in and out the zoom goes, relative to the zoom showing everything. */
 const MIN_ZOOM = 0.7;
 const MAX_ZOOM = 14;
+/** An open panel (taller than its title) pushes the map aside, on a map at least this wide. */
+const PANEL_MIN_HEIGHT = 80;
+export const PANEL_BESIDE_WIDTH = 720;
 /** Extra reach around a point, px: a finger needs more than a cursor. */
 const SLOP_MOUSE = 4;
 const SLOP_TOUCH = 14;
@@ -161,6 +205,14 @@ export class RelationsEngine {
   private pinch: { distance: number; x: number; y: number } | null = null;
   private pointer: { x: number; y: number } | null = null;
   private observer: ResizeObserver | null = null;
+  private replay: Replay | null = null;
+  private watchers = new Set<() => void>();
+  /** Colours of the links as if every artist were there. */
+  private linkColors: Float32Array<ArrayBuffer> = new Float32Array(0);
+  /** Part of the canvas under a panel of the page: galaxy names keep clear of it. */
+  private reserved: Rect | null = null;
+  /** That room was told once: from then on, changes glide. */
+  private settledIn = false;
   private destroyed = false;
   private readonly reduced: boolean;
 
@@ -246,15 +298,20 @@ export class RelationsEngine {
     if (!g) return;
     const first = !this.scene;
     const moved = !first && this.scene!.arrangement.positions !== scene.arrangement.positions;
-    const relink = first || !!scene.replay || !!this.scene!.replay;
+    const before = this.scene;
     this.scene = scene;
+    // Only the names changed (the replay, a language): the points are left alone.
+    if (before && before.arrangement === scene.arrangement && before.counts === scene.counts && before.colors === scene.colors) {
+      this.labelsDirty = true;
+      return;
+    }
     const { positions } = scene.arrangement;
     this.galaxies = scene.graph.communities.map(() => []);
     scene.graph.nodes.forEach((n, i) => this.galaxies[n.c]?.push(i));
     this.pick = buildPickIndex(positions, 2 * Math.max(1, scene.graph.unit));
-    // Same places (another colouring, the next month of the replay): the camera is left alone.
+    // Same places (another colouring): the camera is left alone.
     if (first || moved) {
-      const fit = fitCamera(scene.arrangement.all, this.width, this.height);
+      const fit = this.whole(scene.arrangement.all);
       const kept = { ...this.cam, k: (this.cam.k * fit.k) / this.fit.k };
       this.fit = fit;
       this.anim = null;
@@ -263,16 +320,248 @@ export class RelationsEngine {
     g.setPointPositions(cosmosPositions(positions), true);
     this.applySizes();
     const colors = new Float32Array(scene.colors.length * 4);
-    scene.colors.forEach((hex, i) => colors.set(hexToRgba(hex, (scene.counts[i] ?? 0) > 0 ? 1 : scene.replay ? 0 : 0.3), i * 4));
+    scene.colors.forEach((hex, i) => colors.set(hexToRgba(hex, (scene.counts[i] ?? 0) > 0 ? 1 : 0.3), i * 4));
     g.setPointColors(colors);
-    if (relink) this.applyLinks();
-    const glide = first || snap || this.reduced ? 0 : Math.min(MOVE_MS, scene.replay?.glide ?? MOVE_MS);
+    if (first) this.applyLinks();
+    const glide = first || snap || this.reduced ? 0 : MOVE_MS;
     g.render(undefined, glide);
     if (glide) this.glideUntil = performance.now() + glide + 60;
     if (glide && moved) this.busyUntil = this.glideUntil;
-    if (relink) this.applyHighlight();
+    if (first) this.applyHighlight();
     this.labelsDirty = true;
     this.dirty = true;
+  }
+
+  size(): { width: number; height: number } {
+    return { width: this.width, height: this.height };
+  }
+
+  /** Room taken over the map by a panel, in canvas pixels. */
+  reserve(rect: Rect | null): void {
+    const first = !this.reserved && !this.settledIn;
+    this.reserved = rect;
+    this.labelsDirty = true;
+    const s = this.scene;
+    if (!s || !this.cosmos) return;
+    this.settledIn = true;
+    const fit = this.whole(s.arrangement.all);
+    if (fit.x === this.fit.x && fit.k === this.fit.k) return;
+    this.fit = fit;
+    this.applySizes();
+    const glide = first || this.reduced || this.replay ? 0 : MOVE_MS;
+    this.cosmos.render(undefined, glide);
+    this.glideUntil = performance.now() + glide + 60;
+    // A view the visitor chose stays; the whole map makes room.
+    if (!this.moved) this.moveTo(fit, first, false);
+    else this.setCam(this.cam);
+  }
+
+  /** The camera that shows everything, beside an open panel when the map is wide enough for both. */
+  private whole(box: Box): Camera {
+    const pad = framePadding(this.width);
+    const r = this.reserved;
+    if (r && r.h > PANEL_MIN_HEIGHT && this.width >= PANEL_BESIDE_WIDTH) pad.left = r.x + r.w + 12;
+    return fitCamera(box, this.width, this.height, pad);
+  }
+
+  // ── Replay ───────────────────────────────────────────────────────────
+
+  /** Empties the map, then fills it again day by day. Without `play` it waits on the first day. */
+  startReplay(timeline: RelationsTimeline, play: boolean): void {
+    const s = this.scene;
+    if (!s) return;
+    const count = s.graph.nodes.length;
+    const cursor = replayCursor(timeline);
+    cursor.moveTo(0);
+    this.replay = {
+      cursor,
+      last: timeline.days - 1,
+      top: Math.max(1, ...s.graph.nodes.map((n) => n.listens)),
+      clock: 0,
+      pace: replayPace(timeline.days),
+      speed: 1,
+      playing: play,
+      target: new Float32Array(count),
+      presence: new Float32Array(count).fill(1),
+      glow: new Float32Array(count),
+      born: new Map(),
+      growing: true,
+      linking: true,
+      labelledAt: 0,
+      told: { day: 0, at: 0 },
+      steady: { day: 0, at: 0 },
+    };
+    this.aim();
+    this.applyHighlight();
+    this.tell(true);
+  }
+
+  /** Back to the map as it is today. */
+  stopReplay(): void {
+    if (!this.replay) return;
+    this.replay = null;
+    if (this.scene && this.cosmos) {
+      this.applySizes();
+      this.applyLinks();
+      const glide = this.reduced ? 0 : MOVE_MS;
+      this.cosmos.render(undefined, glide);
+      this.glideUntil = performance.now() + glide + 60;
+      this.applyHighlight();
+    }
+    this.tell(true);
+  }
+
+  playReplay(playing: boolean): void {
+    const r = this.replay;
+    if (!r) return;
+    // Played to the end: start over.
+    if (playing && r.clock >= r.last) this.goToDay(0);
+    r.playing = playing;
+    this.tell(true);
+  }
+
+  /** Shows a day, and stays on it. */
+  seekReplay(day: number): void {
+    if (!this.replay) return;
+    this.replay.playing = false;
+    this.goToDay(day);
+    this.tell(true);
+  }
+
+  setReplaySpeed(speed: number): void {
+    if (this.replay) this.replay.speed = speed;
+  }
+
+  /** Calls back when the replay's day or its playing changes. Returns how to stop. */
+  watchReplay = (watcher: () => void): (() => void) => {
+    this.watchers.add(watcher);
+    return () => this.watchers.delete(watcher);
+  };
+
+  /** The day shown, a few times a second at most. */
+  replayDay = (): number => this.replay?.told.day ?? 0;
+  /** The same, seldom enough while playing for lists that take time to draw. */
+  replaySteadyDay = (): number => this.replay?.steady.day ?? 0;
+  replayPlaying = (): boolean => this.replay?.playing ?? false;
+
+  private tell(now: boolean): void {
+    const r = this.replay;
+    if (r) {
+      const at = performance.now();
+      const day = r.cursor.day;
+      if (!now && (day === r.told.day || at - r.told.at < TELL_MS)) return;
+      r.told = { day, at };
+      if (now || at - r.steady.at >= STEADY_MS) r.steady = { day, at };
+    }
+    for (const watcher of this.watchers) watcher();
+  }
+
+  private goToDay(day: number): void {
+    const r = this.replay;
+    if (!r) return;
+    r.clock = Math.min(r.last, Math.max(0, day));
+    r.born.clear();
+    if (r.cursor.moveTo(Math.floor(r.clock)).changed.length) this.aim();
+  }
+
+  /** Sets the size every point is growing to. */
+  private aim(changed?: readonly number[]): void {
+    const r = this.replay;
+    const s = this.scene;
+    if (!r || !s) return;
+    const unit = s.graph.unit > 0 ? s.graph.unit : 60;
+    const one = (i: number) => {
+      const n = r.cursor.counts[i];
+      r.target[i] = n > 0 ? pointPx(nodeRadius(n, r.top, unit), this.fit.k) : 0;
+    };
+    if (changed) changed.forEach(one);
+    else for (let i = 0; i < r.target.length; i++) one(i);
+    r.growing = true;
+    r.linking = true;
+  }
+
+  /** One frame of the replay: the days that went by, then everything a step closer to where it goes. */
+  private advance(now: number, dt: number): boolean {
+    const r = this.replay;
+    const g = this.cosmos;
+    if (!r || !g) return false;
+    if (r.playing) {
+      r.clock = Math.min(r.last, r.clock + (dt / 1000) * r.pace * r.speed);
+      const day = Math.floor(r.clock);
+      if (day !== r.cursor.day) {
+        const { born, changed } = r.cursor.moveTo(day);
+        if (changed.length) this.aim(changed);
+        if (!this.reduced) {
+          for (const i of changed) r.glow[i] = 1;
+          for (const i of born) r.born.set(i, now);
+        }
+        if (born.length && (this.focus() !== null || this.group())) this.applyHighlight();
+      }
+      if (r.clock >= r.last) r.playing = false;
+      this.tell(!r.playing);
+    }
+
+    let draw = r.born.size > 0;
+    for (const [i, at] of r.born) if (now - at > BORN_NAME_MS) r.born.delete(i);
+    const fade = Math.exp(-dt / GLOW_MS);
+    for (let i = 0; i < r.glow.length; i++) {
+      if (!r.glow[i]) continue;
+      r.glow[i] = r.glow[i] < 0.03 ? 0 : r.glow[i] * fade;
+      draw = true;
+    }
+    if (r.growing) {
+      r.growing = this.approach(this.px, r.target, this.reduced ? 1 : 1 - Math.exp(-dt / GROW_MS), 0.04);
+      this.widest = this.px.reduce((m, v) => Math.max(m, v), 0);
+      g.setPointSizes(this.px);
+      this.labelsDirty ||= now - r.labelledAt > REPLAY_LABELS_MS || !r.growing;
+      draw = true;
+    }
+    if (r.linking) {
+      const { counts } = r.cursor;
+      const share = this.reduced ? 1 : 1 - Math.exp(-dt / LINK_MS);
+      let moving = false;
+      for (let i = 0; i < r.presence.length; i++) {
+        const to = counts[i] > 0 ? 1 : 0;
+        if (r.presence[i] === to) continue;
+        r.presence[i] += (to - r.presence[i]) * share;
+        if (Math.abs(to - r.presence[i]) < 0.02) r.presence[i] = to;
+        moving = true;
+      }
+      if (moving) g.setLinkColors(this.presentLinks(r.presence));
+      r.linking = moving;
+      draw ||= moving;
+    }
+    if (draw) g.render(undefined, 0);
+    return draw;
+  }
+
+  /** Moves every value a share of the way to its target. Returns whether some aren't there yet. */
+  private approach(values: Float32Array, targets: Float32Array, share: number, close: number): boolean {
+    let moving = false;
+    for (let i = 0; i < values.length; i++) {
+      const gap = targets[i] - values[i];
+      if (gap === 0) continue;
+      if (Math.abs(gap) < close) values[i] = targets[i];
+      else {
+        values[i] += gap * share;
+        moving = true;
+      }
+    }
+    return moving;
+  }
+
+  /** The links' colours, each as visible as the less present of its two artists. */
+  private presentLinks(presence: Float32Array): Float32Array<ArrayBuffer> {
+    const colors = this.linkColors.slice();
+    this.scene?.graph.edges.forEach(([a, b], i) => {
+      colors[i * 4 + 3] *= Math.min(presence[a], presence[b]);
+    });
+    return colors;
+  }
+
+  /** Listens per node: of the day shown while replaying, else of the period. */
+  private counts(): readonly number[] {
+    return this.replay?.cursor.counts ?? this.scene?.counts ?? [];
   }
 
   setShown(shown: ReadonlySet<EdgeKind>): void {
@@ -357,7 +646,7 @@ export class RelationsEngine {
     this.handlers.onResize(width, height);
     const s = this.scene;
     if (s && this.cosmos) {
-      const fit = fitCamera(s.arrangement.all, width, height);
+      const fit = this.whole(s.arrangement.all);
       const kept = { ...this.cam, k: (this.cam.k * fit.k) / this.fit.k };
       this.fit = fit;
       this.anim = null;
@@ -373,7 +662,10 @@ export class RelationsEngine {
   private applySizes(): void {
     const s = this.scene;
     if (!s || !this.cosmos) return;
-    this.px = Float32Array.from(s.arrangement.radii, (r) => pointPx(r, this.fit.k));
+    if (this.replay) {
+      this.aim();
+      this.px = this.replay.target.slice();
+    } else this.px = Float32Array.from(s.arrangement.radii, (r) => pointPx(r, this.fit.k));
     this.widest = this.px.reduce((m, v) => Math.max(m, v), 0);
     this.cosmos.setPointSizes(this.px);
   }
@@ -381,16 +673,17 @@ export class RelationsEngine {
   private applyLinks(): void {
     const s = this.scene;
     if (!s || !this.cosmos) return;
-    const { links, colors, widths, styles } = linkArrays(s.graph, this.shown, s.replay ? (i) => this.present(i) : undefined);
+    const { links, colors, widths, styles } = linkArrays(s.graph, this.shown);
+    this.linkColors = new Float32Array(colors);
     this.cosmos.setLinks(links);
-    this.cosmos.setLinkColors(colors);
+    this.cosmos.setLinkColors(this.replay ? this.presentLinks(this.replay.presence) : colors);
     this.cosmos.setLinkWidths(widths);
     this.cosmos.setLinkStyles(styles);
   }
 
   /** Whether an artist is on the map: while replaying, only those heard so far are. */
   private present(i: number): boolean {
-    return !this.scene?.replay || (this.scene.counts[i] ?? 0) > 0;
+    return !this.replay || this.replay.cursor.counts[i] > 0;
   }
 
   /** The artist being looked at: under the pointer, else selected (a way between two artists shows whole). */
@@ -452,6 +745,7 @@ export class RelationsEngine {
       draw = true;
     }
     if (now < this.glideUntil) draw = true;
+    if (this.replay && this.advance(now, dt)) draw = true;
     const busy = now < this.busyUntil;
     if (busy || this.wasBusy) {
       draw = true;
@@ -506,6 +800,7 @@ export class RelationsEngine {
     const s = this.scene;
     if (!s) return;
     this.labelsDirty = false;
+    if (this.replay) this.replay.labelledAt = this.last;
     this.labelZoom = this.cam.k;
     const k = this.cam.k;
     const ratio = k / this.fit.k;
@@ -526,6 +821,10 @@ export class RelationsEngine {
     const buttons = compact
       ? { x: left + this.width - 214, y: top, w: 214, h: 60 }
       : { x: left + this.width - 60, y: top, w: 60, h: 214 };
+    const fixed = [buttons];
+    if (this.reserved) fixed.push({ ...this.reserved, x: left + this.reserved.x, y: top + this.reserved.y });
+    // While replaying, galaxies are named where they will be once full: the names stay put.
+    const final = (i: number) => (pointPx(s.arrangement.radii[i], this.fit.k) * this.sizeScale) / 2;
     const captions = placeCaptions({
       captions: s.captions.map((cap) => ({
         c: cap.c,
@@ -535,8 +834,8 @@ export class RelationsEngine {
       height: LABEL_HEIGHT,
       count,
       at,
-      radius,
-      fixed: whole ? [buttons] : [],
+      radius: this.replay ? final : radius,
+      fixed: whole ? fixed : [],
       frame: whole ? { minX: left + 6, minY: top + 6, maxX: left + this.width - 6, maxY: top + this.height - 26 } : null,
       previous: this.captionSpots,
     });
@@ -548,9 +847,9 @@ export class RelationsEngine {
     if (!busy) {
       if (focus !== null) order = this.focusSet;
       else if (path) order = [path.nodes[0], path.nodes[path.nodes.length - 1], ...path.nodes];
-      else order = labelOrder(s.counts, Math.min(LABEL_CANDIDATES, nameBudget(this.width, this.height, ratio)), members);
+      else order = labelOrder(this.counts(), Math.min(LABEL_CANDIDATES, nameBudget(this.width, this.height, ratio)), members);
       const first = [this.emphasis.selected, this.emphasis.ring].filter((i): i is number => i !== null);
-      if (s.replay && !asked) first.push(...s.replay.fresh.slice(0, FRESH_NAMES));
+      if (this.replay && !asked) first.push(...[...this.replay.born.keys()].slice(-BORN_NAMES));
       if (first.length) order = [...first, ...order].filter((i) => this.present(i));
     }
     // Dimmed points may be hidden by a name; the others only by a much bigger point's.
@@ -588,7 +887,7 @@ export class RelationsEngine {
   private ringed(i: number, focus: number | null): boolean {
     const { selected, ring, path } = this.emphasis;
     if (i === focus || i === selected || i === ring) return true;
-    return path ? i === path.nodes[path.nodes.length - 1] : (this.scene?.replay?.fresh.slice(0, FRESH_RINGS).includes(i) ?? false);
+    return !!path && i === path.nodes[path.nodes.length - 1];
   }
 
   /** The way between two artists: a stroke per link, in the colour and dashes of its kind, from edge to edge. */
@@ -617,6 +916,24 @@ export class RelationsEngine {
     });
     ctx.setLineDash([]);
     ctx.lineCap = "butt";
+  }
+
+  /** Replay: a soft halo around the artists listened to these days, a ring spreading from those heard for the first time. */
+  private paintReplay(ctx: CanvasRenderingContext2D, s: EngineScene, r: Replay): void {
+    const pos = s.arrangement.positions;
+    const circle = (i: number, room: number, lineWidth: number, alpha: number) => {
+      const [x, y] = toScreen(this.cam, this.width, this.height, pos[i * 2], pos[i * 2 + 1]);
+      ctx.beginPath();
+      ctx.arc(x, y, this.radius(i) + room, 0, Math.PI * 2);
+      ctx.lineWidth = lineWidth;
+      ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
+      ctx.stroke();
+    };
+    for (let i = 0; i < r.glow.length; i++) if (r.glow[i]) circle(i, 2, 3, 0.3 * r.glow[i]);
+    for (const [i, at] of r.born) {
+      const t = (this.last - at) / BORN_RING_MS;
+      if (t < 1) circle(i, 3 + 16 * ease(Math.max(0, t)), 1.5, 0.85 * (1 - t));
+    }
   }
 
   /** Names fade in and out. Returns whether some are still fading. */
@@ -650,6 +967,8 @@ export class RelationsEngine {
     ctx.textBaseline = "top";
     ctx.textAlign = "left";
     ctx.lineJoin = "round";
+
+    if (this.replay && !asked) this.paintReplay(ctx, s, this.replay);
 
     // Galaxy names: a dot in the galaxy's colour, the name in the text ink.
     ctx.font = this.font(600);
@@ -697,7 +1016,6 @@ export class RelationsEngine {
         ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
         ctx.stroke();
       };
-      if (!asked) for (const i of s.replay?.fresh.slice(0, FRESH_RINGS) ?? []) ring(i, 1.5, 0.85, []);
       if (this.emphasis.path) ring(this.emphasis.path.nodes[this.emphasis.path.nodes.length - 1], 2, 1, []);
       if (this.emphasis.ring !== this.emphasis.selected) ring(this.emphasis.ring, 1.5, 0.9, [4, 3]);
       ring(this.emphasis.selected, 2, 1, []);

@@ -1,15 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { History, Loader2, LocateFixed, Maximize2, Minimize2, Minus, Plus, Route, X } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { artistColor } from "@/lib/artist-color";
 import { EDGE_KINDS, type ArtistGraph, type EdgeKind } from "@/lib/artist-graph-types";
 import { artistHref } from "@/lib/entity-links";
 import { artistPath } from "@/lib/relations-path";
-import { replayMonth, replayStep, type RelationsTimeline } from "@/lib/relations-replay";
+import { replayCursor, type RelationsTimeline } from "@/lib/relations-replay";
 import {
   CANVAS_BACKGROUND,
   OTHER_GALAXY_COLOR,
@@ -26,7 +25,6 @@ import {
   onCanvas,
   periodCounts,
   pointsBox,
-  replayArrangement,
   yearOf,
   type LensColors,
   type RelationLens,
@@ -34,7 +32,8 @@ import {
 } from "@/lib/relations-view";
 import { cn } from "@/lib/utils";
 import { RelationsEngine, type Emphasis, type EngineScene } from "./engine";
-import { ArtistSearch, KindToggles, Segmented } from "./relations-controls";
+import { BridgesOverlay, HoverCard, MapButton, MapHint, useGestureHint, zoomKey } from "./map-overlay";
+import { ArtistSearch, ChoiceSelect, LinksLegend, LinksSelect } from "./relations-controls";
 import { RelationsPanel } from "./relations-panel";
 import { ReplayBar } from "./relations-replay";
 
@@ -50,24 +49,17 @@ interface Payload {
 const POLL_EMPTY_MS = 5_000;
 /** A map is shown: only follow the collection's progress. */
 const POLL_BUILDING_MS = 30_000;
-/** A gesture hint stays this long. */
-const HINT_MS = 2_200;
 /** A canvas this much taller than wide gets the map turned on its side. */
 const PORTRAIT_RATIO = 1.15;
+/** Themes offered in the menu, most common first. */
+const THEMES_SHOWN = 24;
 const FRAME = "h-[62vh] min-h-[420px] max-h-[820px] sm:h-[70vh]";
 
 const sameGraph = (a: ArtistGraph | null | undefined, b: ArtistGraph | null | undefined) =>
   !!a && !!b && a.builtAt === b.builtAt && a.nodes.length === b.nodes.length;
 
-/** Every month of the replay glides into the next for this share of its time on screen. */
-const REPLAY_GLIDE = 0.9;
-
-interface Replay {
-  timeline: RelationsTimeline;
-  /** Offset from the first month. */
-  month: number;
-  playing: boolean;
-}
+const noReplay = () => () => {};
+const firstDay = () => 0;
 
 /** What a shared link points at: an artist (`?artist=<MBID>`), or the way from them to another (`&to=<MBID>`). */
 function linkedArtists(graph: ArtistGraph): { index: number | null; to: number | null; missing: boolean } {
@@ -95,35 +87,6 @@ function writeArtists(id: string | null, to: string | null = null): void {
   window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
-function MapButton({
-  label,
-  onClick,
-  pressed,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  pressed?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          aria-label={label}
-          aria-pressed={pressed}
-          onClick={onClick}
-          className="flex size-9 items-center justify-center rounded-md bg-[#1c1c27] text-white/90 ring-1 ring-white/10 transition-colors outline-none hover:bg-[#2a2a38] focus-visible:ring-2 focus-visible:ring-white/70 pointer-coarse:size-11"
-        >
-          {children}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="left">{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 /** What the colours mean, for the lenses that run along a ramp. */
 function LensLegend({ lens, palette }: { lens: RelationLens; palette: LensColors }) {
   const t = useTranslations("Relations");
@@ -131,7 +94,7 @@ function LensLegend({ lens, palette }: { lens: RelationLens; palette: LensColors
   const last = palette.legend[palette.legend.length - 1];
   if (!first || !last || (lens !== "discovery" && lens !== "generation")) return null;
   return (
-    <div className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:ml-auto">
+    <div className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
       <span>{t(`legend.${lens}`)}</span>
       <span className="text-foreground tabular-nums">{first.value}</span>
       {/* The ramp is drawn for the dark map: keep it on a dark chip in both themes. */}
@@ -173,6 +136,7 @@ function RelationsMap({
 }) {
   const t = useTranslations("Relations");
   const locale = useLocale();
+  const format = useFormatter();
   const keysId = useId();
 
   const [start] = useState(() => linkedArtists(graph));
@@ -180,7 +144,7 @@ function RelationsMap({
   const [missing, setMissing] = useState(start.missing);
   const [target, setTarget] = useState<number | null>(start.to);
   const [picking, setPicking] = useState(false);
-  const [replay, setReplay] = useState<Replay | null>(null);
+  const [timeline, setTimeline] = useState<RelationsTimeline | null>(null);
   const [replayLoad, setReplayLoad] = useState<"loading" | "failed" | null>(null);
   const [period, setPeriod] = useState<RelationPeriod>("all");
   const [lens, setLens] = useState<RelationLens>("galaxy");
@@ -192,33 +156,33 @@ function RelationsMap({
   const [full, setFull] = useState(false);
   const [webgl, setWebgl] = useState<boolean | null>(null);
   const [engine, setEngine] = useState<RelationsEngine | null>(null);
-  const [hint, setHint] = useState<"wheel" | "touch" | null>(null);
-  const [mod] = useState(() =>
-    typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl",
-  );
+  const [hint, showHint] = useGestureHint();
+  const [mod] = useState(zoomKey);
 
   const frame = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const card = useRef<HTMLDivElement>(null);
-  const hintTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // ── What the map shows ──────────────────────────────────────────────
-  const timeline = replay?.timeline ?? null;
-  const month = replay?.month ?? 0;
-  const now = useMemo(() => (timeline ? replayMonth(timeline, month) : null), [timeline, month]);
   const periodListens = useMemo(
     () => periodCounts(graph, periods, timeline ? "all" : period),
     [graph, periods, period, timeline],
   );
-  const counts = now?.counts ?? periodListens;
-  const settled = useMemo(() => arrange(graph, periodListens, portrait), [graph, periodListens, portrait]);
-  const boxes = useMemo(() => galaxyBoxes(graph, settled), [graph, settled]);
-  // While replaying, artists grow where they will end up: the map doesn't move, it fills.
-  const arrangement = useMemo(
-    () => (now ? replayArrangement(graph, settled, now.counts, Math.max(1, ...periodListens)) : settled),
-    [graph, settled, now, periodListens],
+  // While replaying, the engine sizes the points at every frame; the lists follow at a slower pace.
+  const day = useSyncExternalStore(
+    engine?.watchReplay ?? noReplay,
+    engine?.replaySteadyDay ?? firstDay,
+    firstDay,
   );
+  const counts = useMemo(() => {
+    if (!timeline) return periodListens;
+    const cursor = replayCursor(timeline);
+    cursor.moveTo(day);
+    return cursor.counts;
+  }, [timeline, day, periodListens]);
+  const arrangement = useMemo(() => arrange(graph, periodListens, portrait), [graph, periodListens, portrait]);
+  const boxes = useMemo(() => galaxyBoxes(graph, arrangement), [graph, arrangement]);
   const palette = useMemo(
     () => lensColors(graph, lens, (n) => onCanvas(artistColor({ mbid: n.id, name: n.name }).bg)),
     [graph, lens],
@@ -237,13 +201,12 @@ function RelationsMap({
   const scene = useMemo<EngineScene>(
     () => ({
       graph,
-      counts,
+      counts: periodListens,
       arrangement,
       colors: palette.colors,
       captions,
-      replay: now && timeline ? { fresh: now.fresh, glide: replayStep(timeline.months) * REPLAY_GLIDE } : null,
     }),
-    [graph, counts, arrangement, palette, captions, now, timeline],
+    [graph, periodListens, arrangement, palette, captions],
   );
   const members = useMemo(() => {
     if (theme !== null) return graph.nodes.flatMap((n, i) => (n.themes.includes(theme) ? [i] : []));
@@ -295,7 +258,7 @@ function RelationsMap({
     setGalaxy(null);
     setTheme(null);
     writeArtists(graph.nodes[from].id, graph.nodes[to].id);
-    const box = pointsBox(settled, artistPath(graph, from, to, shown)?.nodes ?? [from, to]);
+    const box = pointsBox(arrangement, artistPath(graph, from, to, shown)?.nodes ?? [from, to]);
     if (box) engine?.showBox(box);
     reveal();
   };
@@ -322,7 +285,7 @@ function RelationsMap({
   };
 
   const startPicking = () => {
-    setReplay(null);
+    stopReplay();
     setPicking(true);
   };
 
@@ -349,8 +312,12 @@ function RelationsMap({
 
   // ── Replay ──────────────────────────────────────────────────────────
   const loading = useRef(false);
+  const stopReplay = () => {
+    engine?.stopReplay();
+    setTimeline(null);
+  };
   const startReplay = async () => {
-    if (loading.current) return;
+    if (loading.current || !engine) return;
     loading.current = true;
     setReplayLoad("loading");
     try {
@@ -363,23 +330,16 @@ function RelationsMap({
       setGalaxy(null);
       setTheme(null);
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      setReplay({ timeline: body, month: 0, playing: !calm });
+      setTimeline(body);
       setReplayLoad(null);
-      engine?.reset();
+      engine.startReplay(body, !calm);
+      engine.reset();
     } catch {
       setReplayLoad("failed");
     } finally {
       loading.current = false;
     }
   };
-
-  const toggleKind = (kind: EdgeKind) =>
-    setShown((cur) => {
-      const next = new Set(cur);
-      if (next.has(kind)) next.delete(kind);
-      else next.add(kind);
-      return next;
-    });
 
   // ── Engine ──────────────────────────────────────────────────────────
   const onPick = useEffectEvent((index: number | null) => {
@@ -391,11 +351,7 @@ function RelationsMap({
     }
     choose(index, false);
   });
-  const onHint = useEffectEvent((kind: "wheel" | "touch") => {
-    setHint(kind);
-    clearTimeout(hintTimer.current);
-    hintTimer.current = setTimeout(() => setHint(null), HINT_MS);
-  });
+  const onHint = useEffectEvent(showHint);
   const describe = useEffectEvent((index: number) => {
     const node = graph.nodes[index];
     if (!node) return { title: "", detail: "" };
@@ -425,14 +381,13 @@ function RelationsMap({
     });
     return () => {
       live = false;
-      clearTimeout(hintTimer.current);
       created.destroy();
     };
   }, []);
 
   const openLink = useEffectEvent((map: RelationsEngine) => {
     if (start.index === null) return;
-    const box = start.to !== null ? pointsBox(settled, path?.nodes ?? [start.index, start.to]) : null;
+    const box = start.to !== null ? pointsBox(arrangement, path?.nodes ?? [start.index, start.to]) : null;
     if (box) map.showBox(box, true);
     else map.focusNode(start.index, true);
   });
@@ -454,7 +409,8 @@ function RelationsMap({
     const before = root.style.overflow;
     root.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFull(false);
+      // An open menu closes first.
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("[data-slot=dropdown-menu-content]")) setFull(false);
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -473,60 +429,69 @@ function RelationsMap({
         full ? "bg-background fixed inset-0 z-50 flex flex-col gap-3 overflow-hidden p-3 sm:p-4" : "space-y-3",
       )}
     >
-      {/* Controls */}
-      <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <Segmented
-          label={t("period.label")}
-          value={replay ? null : period}
-          onChange={(p) => {
-            setReplay(null);
-            setPeriod(p);
-          }}
-          options={RELATION_PERIODS.map((p) => ({ value: p, label: t(`period.${p}`) }))}
-        />
-        {webgl && (
-          <button
-            type="button"
-            aria-pressed={!!replay}
-            disabled={replayLoad === "loading"}
-            onClick={() => (replay ? setReplay(null) : void startReplay())}
-            className={cn(
-              "focus-visible:ring-ring inline-flex items-center justify-center gap-2 self-start rounded-md border px-3 py-1.5 text-sm font-medium outline-none focus-visible:ring-2 disabled:opacity-60 pointer-coarse:py-2.5",
-              replay ? "bg-primary text-primary-foreground border-transparent" : "hover:bg-muted",
-            )}
-          >
-            {replayLoad === "loading" ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden />
-            ) : (
-              <History className="size-4" aria-hidden />
-            )}
-            {t("replay.start")}
-          </button>
-        )}
-        <Segmented
-          label={t("color.label")}
-          value={lens}
-          onChange={setLens}
-          options={lenses.map((l) => ({ value: l, label: t(`color.${l}`) }))}
-        />
-        <ArtistSearch
-          graph={graph}
-          onPick={(index) => choose(index, true)}
-          onActive={setRing}
-          className="sm:ml-auto sm:w-60"
-        />
+      {/* What the map shows: four settings built alike, then the search and the replay. */}
+      <div className="flex shrink-0 flex-col gap-2 lg:flex-row lg:items-center">
+        <div className="grid grid-cols-1 gap-2 min-[340px]:grid-cols-2 sm:flex sm:flex-wrap" role="group" aria-label={t("settings")}>
+          <ChoiceSelect
+            name={t("period.name")}
+            title={t("period.label")}
+            value={timeline ? "all" : period}
+            onChange={setPeriod}
+            options={RELATION_PERIODS.map((p) => ({ value: p, label: t(`period.${p}`) }))}
+            disabled={!!timeline}
+          />
+          <ChoiceSelect
+            name={t("color.name")}
+            title={t("color.label")}
+            value={lens}
+            onChange={setLens}
+            options={lenses.map((l) => ({ value: l, label: t(`color.${l}`), help: t(`color.help.${l}`) }))}
+          />
+          <LinksSelect shown={shown} onChange={setShown} />
+          {graph.themes.length > 0 && (
+            <ChoiceSelect
+              name={t("themes.name")}
+              title={t("themes.label")}
+              // A theme can't be named "": it stands for all of them.
+              value={theme ?? ""}
+              onChange={(name) => chooseTheme(name || null)}
+              options={[
+                { value: "", label: t("themes.all") },
+                ...graph.themes.slice(0, THEMES_SHOWN).map(([name, n]) => ({ value: name, label: name, note: format.number(n) })),
+              ]}
+              active={theme !== null}
+              disabled={!!timeline}
+            />
+          )}
+        </div>
+        <div className={cn("flex min-w-0 flex-col gap-2 sm:flex-row lg:ml-auto", full && "max-sm:hidden")}>
+          {webgl && (
+            <button
+              type="button"
+              aria-pressed={!!timeline}
+              disabled={replayLoad === "loading"}
+              onClick={() => (timeline ? stopReplay() : void startReplay())}
+              className={cn(
+                "focus-visible:ring-ring inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md border px-3 text-sm font-medium outline-none focus-visible:ring-2 disabled:opacity-60 pointer-coarse:h-11",
+                timeline ? "bg-primary text-primary-foreground border-transparent" : "hover:bg-muted",
+              )}
+            >
+              {replayLoad === "loading" ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+              ) : (
+                <History className="size-4" aria-hidden />
+              )}
+              {t("replay.start")}
+            </button>
+          )}
+          <ArtistSearch graph={graph} onPick={(index) => choose(index, true)} onActive={setRing} className="flex-1 lg:w-52" />
+        </div>
       </div>
       {replayLoad === "failed" && (
         <p role="alert" className="text-muted-foreground text-sm">
           {t("replay.error")}
         </p>
       )}
-      <div className="flex shrink-0 flex-col gap-x-4 gap-y-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <div className={cn(full && "max-sm:hidden")}>
-          <KindToggles shown={shown} onToggle={toggleKind} />
-        </div>
-        <LensLegend lens={lens} palette={palette} />
-      </div>
 
       <div
         className={cn(
@@ -553,15 +518,7 @@ function RelationsMap({
             <p id={keysId} className="sr-only">
               {t("keys")}
             </p>
-            <div
-              ref={card}
-              aria-hidden
-              className="pointer-events-none absolute top-0 left-0 z-10 max-w-60 rounded-md bg-white px-2.5 py-1.5 text-[#0c0c12] shadow-lg"
-              style={{ visibility: "hidden" }}
-            >
-              <p data-title className="truncate text-xs font-semibold" />
-              <p data-detail className="truncate text-xs opacity-70" />
-            </div>
+            <HoverCard ref={card} />
 
             {webgl === false && (
               <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-white/75">
@@ -596,18 +553,14 @@ function RelationsMap({
                   </MapButton>
                 </div>
 
+                {engine && !timeline && (
+                  <BridgesOverlay graph={graph} engine={engine} selected={selected} onSelect={(index) => choose(index, true)} />
+                )}
+
                 {/* A gesture left to the page: say how to use it on the map. Else, what the next click does. */}
                 <div className="pointer-events-none absolute inset-x-3 bottom-14 flex justify-center" role="status" aria-live="polite">
-                  {picking && !hint && (
-                    <p className="animate-in fade-in rounded-full bg-white px-3.5 py-1.5 text-center text-xs font-medium text-[#0c0c12] shadow-lg duration-150 max-lg:hidden">
-                      {t("path.pickHint")}
-                    </p>
-                  )}
-                  {hint && (
-                    <p className="animate-in fade-in rounded-full bg-white px-3.5 py-1.5 text-center text-xs font-medium text-[#0c0c12] shadow-lg duration-150">
-                      {hint === "wheel" ? t("hint.wheel", { key: mod }) : t("hint.twoFingers")}
-                    </p>
-                  )}
+                  {picking && !hint && <MapHint className="max-lg:hidden">{t("path.pickHint")}</MapHint>}
+                  {hint && <MapHint>{hint === "wheel" ? t("hint.wheel", { key: mod }) : t("hint.twoFingers")}</MapHint>}
                 </div>
 
                 <div
@@ -699,42 +652,12 @@ function RelationsMap({
             )}
           </div>
 
-          {replay && now && (
-            <ReplayBar
-              graph={graph}
-              timeline={replay.timeline}
-              month={replay.month}
-              now={now}
-              playing={replay.playing}
-              onMonth={(at) => setReplay((cur) => cur && { ...cur, month: at })}
-              onPlaying={(playing) => setReplay((cur) => cur && { ...cur, playing })}
-              onClose={() => setReplay(null)}
-            />
-          )}
+          <div className={cn("flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2", full && "max-lg:hidden")}>
+            <LinksLegend shown={shown} />
+            <LensLegend lens={lens} palette={palette} />
+          </div>
 
-          {graph.themes.length > 0 && !replay && (
-            <div
-              className={cn("flex shrink-0 flex-wrap items-center gap-1.5", full && "max-lg:hidden")}
-              role="group"
-              aria-label={t("themes.label")}
-            >
-              <span className="text-muted-foreground mr-1 text-xs">{t("themes.label")}</span>
-              {graph.themes.slice(0, 16).map(([name, n]) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={theme === name}
-                  onClick={() => chooseTheme(theme === name ? null : name)}
-                  className={cn(
-                    "rounded-full border px-2.5 py-0.5 text-xs pointer-coarse:py-2",
-                    theme === name ? "bg-primary text-primary-foreground border-transparent" : "hover:bg-muted",
-                  )}
-                >
-                  {name} <span className="tabular-nums opacity-60">{n}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          {timeline && engine && <ReplayBar graph={graph} timeline={timeline} engine={engine} onClose={stopReplay} />}
         </div>
 
         <RelationsPanel
@@ -744,6 +667,7 @@ function RelationsMap({
           colors={palette.colors}
           selected={selected}
           galaxy={galaxy}
+          withBridges={webgl === false}
           onSelect={(index) => choose(index, true)}
           onGalaxy={chooseGalaxy}
           target={target}
