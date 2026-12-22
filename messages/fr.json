@@ -258,17 +258,25 @@
       "progress": "{done, number} artistes analysés sur {total, number}"
     },
     "period": {
-      "label": "Période",
+      "label": "La taille des points suit tes écoutes de cette période",
       "all": "Tout",
       "1y": "12 mois",
-      "30d": "30 jours"
+      "30d": "30 jours",
+      "name": "Période"
     },
     "color": {
-      "label": "Couleurs",
+      "label": "Ce que la couleur des points veut dire",
       "galaxy": "Galaxies",
       "artist": "Artiste",
       "discovery": "Découverte",
-      "generation": "Décennie"
+      "generation": "Décennie",
+      "name": "Couleurs",
+      "help": {
+        "galaxy": "Une couleur par groupe d’artistes liés entre eux",
+        "artist": "La couleur propre à chaque artiste sur le site",
+        "discovery": "L’année de ta première écoute",
+        "generation": "La décennie de naissance ou de formation"
+      }
     },
     "legend": {
       "discovery": "Année de ta première écoute",
@@ -276,12 +284,25 @@
       "unknown": "Inconnue"
     },
     "links": {
-      "label": "Liens affichés",
+      "label": "Les traits dessinés entre deux artistes",
       "genre": "Genres",
       "collab": "Collaborations",
       "member": "Membres de groupe",
       "similar": "Similaires",
-      "session": "Écoutés ensemble"
+      "session": "Écoutés ensemble",
+      "name": "Liens",
+      "all": "Tous",
+      "some": "{count} sur {total}",
+      "showAll": "Tout afficher",
+      "hideAll": "Tout masquer",
+      "legend": "Légende des liens",
+      "help": {
+        "genre": "Ils partagent un genre",
+        "collab": "Ils ont joué ensemble",
+        "member": "Un groupe et l’un de ses membres",
+        "similar": "Jugés proches par ListenBrainz",
+        "session": "Tu les écoutes à la suite"
+      }
     },
     "kinds": {
       "genre": "même genre",
@@ -315,19 +336,23 @@
       "swap": "Inverser"
     },
     "replay": {
-      "start": "Relecture",
-      "label": "Relecture mois par mois",
-      "play": "Lancer la relecture",
+      "start": "Voir l’évolution",
+      "label": "Évolution jour par jour",
+      "play": "Lancer",
       "pause": "Mettre en pause",
-      "slider": "Mois affiché",
-      "close": "Quitter la relecture",
+      "slider": "Jour affiché",
+      "close": "Quitter l’évolution",
       "heard": "{count, plural, one {# artiste sur la carte} other {# artistes sur la carte}}",
       "top": "{name} en tête",
       "fresh": "{count, plural, one {# nouvel artiste} other {# nouveaux artistes}}",
-      "error": "La relecture n’a pas pu être chargée. Réessaie dans un instant."
+      "error": "L’évolution n’a pas pu être chargée. Réessaie dans un instant.",
+      "month": "En {month} : {listens}",
+      "speed": "Vitesse : ×{speed}. Changer"
     },
     "themes": {
-      "label": "Thèmes"
+      "name": "Thème",
+      "label": "Ne mettre en avant que les artistes de ce thème",
+      "all": "Tous"
     },
     "galaxies": {
       "title": "Tes galaxies",
@@ -356,6 +381,10 @@
     "sources": "Genres, collaborations et groupes viennent de MusicBrainz, les artistes similaires de ListenBrainz, et « écoutés ensemble » de tes propres sessions d’écoute.",
     "picture": {
       "title": "La carte musicale {elide, select, yes {d’{name}} other {de {name}}}"
+    },
+    "settings": "Réglages de la carte",
+    "preview": {
+      "open": "Explorer la carte"
     }
   },
   "Entity": {
@@ -878,8 +907,7 @@
     },
     "relations": {
       "title": "Tes galaxies d’artistes",
-      "subtitle": "{count, plural, one {# artiste relié} other {# artistes reliés}} par leurs genres, leurs collaborations et tes sessions d’écoute",
-      "open": "Explorer la carte"
+      "subtitle": "{count, plural, one {# artiste relié} other {# artistes reliés}} par leurs genres, leurs collaborations et tes sessions d’écoute"
     },
     "releases": {
       "title": "Nouveautés de tes artistes",

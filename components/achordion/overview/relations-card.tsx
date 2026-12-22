@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ArrowRight } from "lucide-react";
 import { OverviewCard } from "@/components/achordion/overview/overview-card";
+import { RelationsPreview } from "@/components/achordion/relations/relations-preview";
 import { relationsFigure, type FigureShape } from "@/lib/relations-picture-server";
 import type { RelationsPicture } from "@/lib/relations-picture";
 import { cn } from "@/lib/utils";
@@ -42,8 +41,9 @@ function Figure({ picture, shape, version, className }: { picture: RelationsPict
 }
 
 /**
- * The Relations map in miniature, drawn on the server: no WebGL and no
- * script on the overview. Nothing is shown until there is a map.
+ * The Relations map in miniature. A still picture drawn on the server at
+ * first; the live map takes its place once the visitor reaches for it
+ * (`RelationsPreview`). Nothing is shown until there is a map.
  */
 export async function RelationsCard() {
   const [t, wide, compact] = await Promise.all([
@@ -56,18 +56,10 @@ export async function RelationsCard() {
   return (
     <OverviewCard id="relations" title={t("title")} subtitle={t("subtitle", { count: graph.nodes.length })}>
       {/* The card's own width picks the shape: phones, and a block a third of the page wide. */}
-      <Link
-        href="/relations"
-        prefetch={false}
-        className="group focus-visible:ring-ring @container relative block overflow-hidden rounded-lg bg-[#0c0c12] outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
-      >
+      <RelationsPreview>
         <Figure picture={wide.picture} shape="wide" version={graph.builtAt} className="@max-[480px]:hidden" />
         <Figure picture={compact.picture} shape="compact" version={graph.builtAt} className="@min-[480px]:hidden" />
-        <span className="absolute right-2 bottom-2 inline-flex items-center gap-1.5 rounded-md bg-[#1c1c27] px-2.5 py-1.5 text-xs font-medium text-white ring-1 ring-white/10 transition-colors group-hover:bg-[#2a2a38] pointer-coarse:py-2.5">
-          {t("open")}
-          <ArrowRight className="size-3.5" aria-hidden />
-        </span>
-      </Link>
+      </RelationsPreview>
     </OverviewCard>
   );
 }

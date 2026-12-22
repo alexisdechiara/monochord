@@ -258,17 +258,25 @@
       "progress": "{done, number} of {total, number} artists analysed"
     },
     "period": {
-      "label": "Period",
+      "label": "Points are sized by your listens over this period",
       "all": "All time",
       "1y": "12 months",
-      "30d": "30 days"
+      "30d": "30 days",
+      "name": "Period"
     },
     "color": {
-      "label": "Colours",
+      "label": "What the colour of a point means",
       "galaxy": "Galaxies",
       "artist": "Artist",
       "discovery": "Discovery",
-      "generation": "Decade"
+      "generation": "Decade",
+      "name": "Colours",
+      "help": {
+        "galaxy": "One colour per group of linked artists",
+        "artist": "Each artist’s own colour on the site",
+        "discovery": "The year you first listened to them",
+        "generation": "The decade they were born or formed"
+      }
     },
     "legend": {
       "discovery": "Year of your first listen",
@@ -276,12 +284,25 @@
       "unknown": "Unknown"
     },
     "links": {
-      "label": "Links shown",
+      "label": "The lines drawn between two artists",
       "genre": "Genres",
       "collab": "Collaborations",
       "member": "Band members",
       "similar": "Similar",
-      "session": "Played together"
+      "session": "Played together",
+      "name": "Links",
+      "all": "All",
+      "some": "{count} of {total}",
+      "showAll": "Show all",
+      "hideAll": "Hide all",
+      "legend": "What the links mean",
+      "help": {
+        "genre": "They share a genre",
+        "collab": "They played together",
+        "member": "A band and one of its members",
+        "similar": "Seen as close by ListenBrainz",
+        "session": "You play them one after the other"
+      }
     },
     "kinds": {
       "genre": "same genre",
@@ -315,19 +336,23 @@
       "swap": "Swap"
     },
     "replay": {
-      "start": "Replay",
-      "label": "Month-by-month replay",
-      "play": "Play the replay",
+      "start": "Watch it grow",
+      "label": "Day-by-day replay",
+      "play": "Play",
       "pause": "Pause",
-      "slider": "Month shown",
+      "slider": "Day shown",
       "close": "Leave the replay",
       "heard": "{count, plural, one {# artist on the map} other {# artists on the map}}",
       "top": "{name} on top",
       "fresh": "{count, plural, one {# new artist} other {# new artists}}",
-      "error": "The replay couldn't be loaded. Try again in a moment."
+      "error": "The replay couldn’t be loaded. Try again in a moment.",
+      "month": "In {month}: {listens}",
+      "speed": "Speed: ×{speed}. Change it"
     },
     "themes": {
-      "label": "Themes"
+      "name": "Theme",
+      "label": "Highlight only the artists of this theme",
+      "all": "All"
     },
     "galaxies": {
       "title": "Your galaxies",
@@ -356,6 +381,10 @@
     "sources": "Genres, collaborations and bands come from MusicBrainz, similar artists from ListenBrainz, and “played together” from your own listening sessions.",
     "picture": {
       "title": "{name}'s music map"
+    },
+    "settings": "Map settings",
+    "preview": {
+      "open": "Explore the map"
     }
   },
   "Entity": {
@@ -878,8 +907,7 @@
     },
     "relations": {
       "title": "Your artist galaxies",
-      "subtitle": "{count, plural, one {# artist} other {# artists}} linked by genres, collaborations and your listening sessions",
-      "open": "Explore the map"
+      "subtitle": "{count, plural, one {# artist} other {# artists}} linked by genres, collaborations and your listening sessions"
     },
     "releases": {
       "title": "New from your artists",

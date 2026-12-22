@@ -302,21 +302,6 @@ export function arrange(
   return { positions, radii, map: mapBox, loose: looseOrNull, all };
 }
 
-/**
- * The same places with the sizes of a moment of the replay: artists grow
- * where they will end up, so nothing moves and nothing overlaps. Those not
- * heard yet have no size.
- */
-export function replayArrangement(
-  graph: Pick<ArtistGraph, "unit">,
-  final: Arrangement,
-  counts: readonly number[],
-  top: number,
-): Arrangement {
-  const unit = graph.unit > 0 ? graph.unit : 60;
-  return { ...final, radii: Float32Array.from(counts, (n) => (n > 0 ? nodeRadius(n, top, unit) : 0)) };
-}
-
 /** Box of each galaxy's points (null for an empty one), by community index. */
 export function galaxyBoxes(
   graph: Pick<ArtistGraph, "nodes" | "communities">,
@@ -882,8 +867,6 @@ export function bridges(
 export function linkArrays(
   graph: Pick<ArtistGraph, "edges">,
   shown: ReadonlySet<EdgeKind>,
-  /** Whether an artist is on the map; links to an absent one are hidden. */
-  present: (i: number) => boolean = () => true,
 ): { links: Float32Array; colors: Float32Array; widths: Float32Array; styles: Float32Array } {
   const links = new Float32Array(graph.edges.length * 2);
   const colors = new Float32Array(graph.edges.length * 4);
@@ -894,7 +877,7 @@ export function linkArrays(
     links[i * 2] = a;
     links[i * 2 + 1] = b;
     const [r, g, bl] = hexToRgba(EDGE_COLORS[kind]);
-    colors.set([r, g, bl, shown.has(kind) && present(a) && present(b) ? EDGE_ALPHA[kind] * (0.55 + 0.45 * w) : 0], i * 4);
+    colors.set([r, g, bl, shown.has(kind) ? EDGE_ALPHA[kind] * (0.55 + 0.45 * w) : 0], i * 4);
     widths[i] = kind === "genre" ? 0.5 + 0.5 * w : 1 + w;
     styles[i] = EDGE_STYLES[kind];
   });

@@ -7,7 +7,7 @@ import { relationsTimeline } from "@/lib/relations-replay";
 import { shortMemo } from "@/lib/short-memo";
 
 /**
- * Listens per artist of the map and month, for the Relations page's replay
+ * Listens per artist of the map and day, for the Relations page's replay
  * (`lib/relations-replay.ts`), counted from the history. Asked for only when
  * a visitor starts the replay; every visitor gets the same answer, so it is
  * memoized a minute. 404 while there is no map.
