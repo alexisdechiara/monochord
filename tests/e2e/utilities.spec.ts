@@ -41,7 +41,7 @@ test("utility: /sitemap.xml lists at least the homepage", async ({ request }) =>
   expect(xml).toMatch(/<loc>https?:\/\/[^<]+<\/loc>/);
 });
 
-for (const path of ["/og/overview.png", "/og/stats.png", "/og/card/top-artists.png?period=30d"]) {
+for (const path of ["/og/overview.png", "/og/stats.png", "/og/relations.png?format=square", "/og/card/top-artists.png?period=30d"]) {
   test(`utility: ${path} is a PNG`, async ({ request }) => {
     // Preview images are drawn from the cached history only: a real
     // image even when the history is empty, never a 404 / HTML page.

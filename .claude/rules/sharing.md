@@ -18,7 +18,7 @@ paths:
 
 ## Open Graph and Twitter cards
 
-**Profile pages and share cards** don't use file-based `opengraph-image`: a file-based image would beat the per-card image set in metadata. Their PNGs come from route handlers, `/og/<page>.png` (`overview`, `listens`, `stats`, `loves`) and `/og/card/<card>.png?period=`, both rendered by `profileOgImage()` (`lib/og-profile.tsx`, numbers from the history via `lib/share-data.ts`, never throws). Each profile page sets them through `profileMetadata(page, searchParams)` (`lib/profile-metadata.ts`): a shared link with a valid `?card=` gets that card's image. The root layout points at `/og/overview.png`.
+**Profile pages and share cards** don't use file-based `opengraph-image`: a file-based image would beat the per-card image set in metadata. Their PNGs come from route handlers, `/og/<page>.png` (`overview`, `listens`, `stats`, `loves`, `relations`: the map itself, see `.claude/rules/relations-map.md`) and `/og/card/<card>.png?period=`, both rendered by `profileOgImage()` (`lib/og-profile.tsx`, numbers from the history via `lib/share-data.ts`, never throws). Each profile page sets them through `profileMetadata(page, searchParams)` (`lib/profile-metadata.ts`): a shared link with a valid `?card=` gets that card's image. The root layout points at `/og/overview.png`.
 
 The artist, album and track routes ship a colocated `opengraph-image.tsx` next to their `page.tsx`. Next renders these into PNGs via `next/og`'s `ImageResponse` and auto-injects them into the page's `<meta property="og:image">` tag at build/render time.
 

@@ -9,7 +9,9 @@ import {
   pageFromPath,
   parseCardId,
   parsePeriod,
+  parsePictureFormat,
   parseTheme,
+  relationsView,
   shareLink,
 } from "./share.ts";
 import type { StoredListen } from "./listen-history-core.ts";
@@ -45,6 +47,18 @@ test("links carry the card and its period only when it has one", () => {
     "https://music.example.org/?card=top-artists&period=90d#top-artists",
   );
   assert.equal(shareLink(O, "overview", "months", "90d"), "https://music.example.org/?card=months#months");
+});
+
+test("the Relations map: picture shapes, and links that keep what is shown", () => {
+  assert.equal(pageFromPath("/relations"), "relations");
+  assert.equal(parsePictureFormat("story"), "story");
+  assert.equal(parsePictureFormat("constructor"), "landscape");
+  assert.equal(parsePictureFormat(null), "landscape");
+  assert.equal(ogImagePath({ page: "relations" }), "/og/relations.png");
+  assert.equal(ogImagePath({ page: "relations", format: "landscape" }), "/og/relations.png");
+  assert.equal(ogImagePath({ page: "relations", format: "square" }), "/og/relations.png?format=square");
+  assert.equal(relationsView("?artist=a1&to=b2&utm=x"), "?artist=a1&to=b2");
+  assert.equal(relationsView("?to=b2"), "");
 });
 
 test("embed source and preview image", () => {

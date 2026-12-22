@@ -3,34 +3,26 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { X } from "lucide-react";
+import { ArrowLeftRight, Route, X } from "lucide-react";
 import { LazyArtistAvatar } from "@/components/achordion/lazy-artist-avatar";
 import type { ArtistGraph, EdgeKind } from "@/lib/artist-graph-types";
 import { artistHref } from "@/lib/entity-links";
+import type { ArtistPath } from "@/lib/relations-path";
 import {
   bridges,
   galaxyColor,
   galaxyMembers,
-  galaxyName,
+  galaxyLabel,
   galaxyRows,
   neighbours,
   yearOf,
 } from "@/lib/relations-view";
 import { cn } from "@/lib/utils";
-
-type RelationsT = ReturnType<typeof useTranslations<"Relations">>;
+import { ArtistSearch, LinkSample } from "./relations-controls";
 
 /** Artists listed in a card before "and N others". */
 const RELATED_SHOWN = 40;
 const MEMBERS_SHOWN = 30;
-
-/** A galaxy's name in the visitor's language: its genres, else its most played artist. */
-export function galaxyLabel(t: RelationsT, graph: Pick<ArtistGraph, "nodes" | "communities">, c: number): string {
-  const name = galaxyName(graph, c);
-  if (name.kind === "genre") return name.label;
-  if (name.kind === "around") return t("galaxies.around", { name: name.name });
-  return name.kind === "unlinked" ? t("unlinked") : t("galaxies.unnamed");
-}
 
 const CARD = "border-border/60 min-w-0 rounded-xl border p-4";
 const ROW =
@@ -72,11 +64,37 @@ interface PanelProps {
   onSelect: (index: number | null) => void;
   /** Puts a galaxy forward (or none). */
   onGalaxy: (c: number | null) => void;
+  /** The other end of the way being shown, and that way (null when there is none). */
+  target: number | null;
+  path: ArtistPath | null;
+  /** The visitor is choosing the other end: the next artist picked, here or on the map, is it. */
+  picking: boolean;
+  onPicking: (picking: boolean) => void;
+  onTarget: (index: number) => void;
+  onSwap: () => void;
+  /** Rings an artist on the map (the search's current row). */
+  onRing: (index: number | null) => void;
+  /** Shows an artist of the way on the map without leaving it. */
+  onPoint: (index: number) => void;
+  /** Shows every kind of link again; null when they all are. */
+  onAllLinks: (() => void) | null;
   className?: string;
 }
 
 /** The chosen artist: what the map knows about them and who they are linked to. */
-function ArtistCard({ graph, counts, shown, colors, index, onSelect, onGalaxy }: PanelProps & { index: number }) {
+function ArtistCard({
+  graph,
+  counts,
+  shown,
+  colors,
+  index,
+  onSelect,
+  onGalaxy,
+  picking,
+  onPicking,
+  onTarget,
+  onRing,
+}: PanelProps & { index: number }) {
   const t = useTranslations("Relations");
   const node = graph.nodes[index];
   const related = useMemo(() => neighbours(graph, index, shown), [graph, index, shown]);
@@ -108,6 +126,25 @@ function ArtistCard({ graph, counts, shown, colors, index, onSelect, onGalaxy }:
         </div>
         <CloseButton onClick={() => onSelect(null)} label={t("close")} />
       </div>
+
+      {picking ? (
+        <div className="bg-muted/50 space-y-2 rounded-lg p-3">
+          <div className="flex items-start gap-2">
+            <p className="min-w-0 flex-1 text-xs">{t("path.pick", { name: node.name })}</p>
+            <CloseButton onClick={() => onPicking(false)} label={t("path.cancel")} />
+          </div>
+          <ArtistSearch graph={graph} onPick={onTarget} onActive={onRing} label={t("path.search")} autoFocus />
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => onPicking(true)}
+          className="hover:bg-muted focus-visible:ring-ring inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium outline-none focus-visible:ring-2 pointer-coarse:py-2.5"
+        >
+          <Route className="size-4" aria-hidden />
+          {t("path.find")}
+        </button>
+      )}
 
       {(node.genres.length > 0 || node.themes.length > 0) && (
         <div className="flex flex-wrap gap-1">
@@ -155,6 +192,94 @@ function ArtistCard({ graph, counts, shown, colors, index, onSelect, onGalaxy }:
       >
         {t("openArtist")}
       </Link>
+    </section>
+  );
+}
+
+/** The way between two artists: each one on it, and what ties them to the next. */
+function PathCard({
+  graph,
+  colors,
+  index,
+  target,
+  path,
+  onSelect,
+  onSwap,
+  onPoint,
+  onAllLinks,
+}: PanelProps & { index: number; target: number }) {
+  const t = useTranslations("Relations");
+  const format = useFormatter();
+  const between = path ? path.nodes.length - 2 : 0;
+  const artist = (i: number) => (
+    <button
+      type="button"
+      onClick={() => onPoint(i)}
+      className={cn(ROW, "font-medium")}
+      aria-label={t("path.show", { name: graph.nodes[i].name })}
+    >
+      <Dot color={colors[i] ?? galaxyColor(graph, graph.nodes[i].c)} />
+      <span className="min-w-0 flex-1 truncate">{graph.nodes[i].name}</span>
+    </button>
+  );
+  return (
+    <section aria-labelledby="relations-path" className={cn(CARD, "space-y-3")}>
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <h2 id="relations-path" className="text-base leading-tight font-semibold">
+            {t("path.title", { from: graph.nodes[index].name, to: graph.nodes[target].name })}
+          </h2>
+          {path && <p className="text-muted-foreground mt-1 text-xs">{t("path.between", { count: between })}</p>}
+        </div>
+        <CloseButton onClick={() => onSelect(null)} label={t("close")} />
+      </div>
+      {path ? (
+        <ol className="-mx-2">
+          {path.nodes.map((i, at) => (
+            <li key={i}>
+              {artist(i)}
+              {path.steps[at] && (
+                <div className="border-border/70 text-muted-foreground ml-[13px] space-y-1 border-l py-1.5 pl-4 text-xs">
+                  {path.steps[at].kinds.map((kind) => (
+                    <p key={kind} className="flex items-start gap-2">
+                      <span className="mt-px shrink-0 rounded-sm bg-[#0c0c12] px-1 py-1">
+                        <LinkSample kind={kind} />
+                      </span>
+                      <span className="min-w-0">
+                        {t(`path.kinds.${kind}`)}
+                        {kind === "genre" &&
+                          path.steps[at].genres.length > 0 &&
+                          t("path.genres", { genres: format.list(path.steps[at].genres, { type: "conjunction" }) })}
+                      </span>
+                    </p>
+                  ))}
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-muted-foreground text-sm">{t(onAllLinks ? "path.noneShown" : "path.none")}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onSwap}
+          className="hover:bg-muted focus-visible:ring-ring inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium outline-none focus-visible:ring-2 pointer-coarse:py-2.5"
+        >
+          <ArrowLeftRight className="size-3.5" aria-hidden />
+          {t("path.swap")}
+        </button>
+        {!path && onAllLinks && (
+          <button
+            type="button"
+            onClick={onAllLinks}
+            className="hover:bg-muted focus-visible:ring-ring rounded-md border px-3 py-1.5 text-xs font-medium outline-none focus-visible:ring-2 pointer-coarse:py-2.5"
+          >
+            {t("path.allLinks")}
+          </button>
+        )}
+      </div>
     </section>
   );
 }
@@ -290,10 +415,12 @@ function BridgeList({ graph, onSelect }: PanelProps) {
  */
 export function RelationsPanel(props: PanelProps) {
   const t = useTranslations("Relations");
-  const { graph, selected, galaxy, className } = props;
+  const { graph, selected, galaxy, target, className } = props;
   return (
     <aside className={cn("min-w-0 space-y-4", className)}>
-      {selected !== null && graph.nodes[selected] ? (
+      {selected !== null && target !== null && graph.nodes[selected] && graph.nodes[target] ? (
+        <PathCard {...props} index={selected} target={target} />
+      ) : selected !== null && graph.nodes[selected] ? (
         <ArtistCard {...props} index={selected} />
       ) : galaxy !== null && graph.communities[galaxy] ? (
         <GalaxyCard {...props} c={galaxy} />

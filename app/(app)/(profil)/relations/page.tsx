@@ -5,7 +5,7 @@ import { profileMetadata } from "@/lib/profile-metadata";
 
 export async function generateMetadata() {
   const t = await getTranslations("Relations");
-  return profileMetadata("overview", {}, t("title"));
+  return profileMetadata("relations", {}, t("title"));
 }
 
 /**
@@ -14,7 +14,8 @@ export async function generateMetadata() {
  * similarity and the owner's own listening sessions, grouped into
  * galaxies. The graph is built and laid out in the background
  * (lib/artist-graph.ts) and drawn by a WebGL client island.
- * `?artist=<MBID>` opens the map on that artist.
+ * `?artist=<MBID>` opens the map on that artist, `&to=<MBID>` on the way
+ * from them to another.
  */
 export default async function RelationsPage() {
   const t = await getTranslations("Relations");
