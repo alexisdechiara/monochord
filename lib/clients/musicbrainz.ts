@@ -204,6 +204,7 @@ async function fetchQueued<T>(
     const url = `${mbBase()}${path}${sep}fmt=json`;
     const doFetch = async (): Promise<Response> => {
       try {
+        // eslint-disable-next-line no-restricted-globals -- has its own timeout below
         return await fetch(url, {
           headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
           signal: AbortSignal.timeout(MB_FETCH_TIMEOUT_MS),
@@ -448,7 +449,7 @@ export function partitionArtistRelations(detail: {
 // single MB queue slot + fetch instead of taking two serial 1-req/sec
 // slots. Halves the per-cold-render MB wall-clock a bot's unique-MBID
 // enumeration would otherwise rack up (see the Fluid-Memory cost notes in
-// AGENTS.md "Bot-protection"). cache() only dedupes within one request —
+// `proxy.ts`). cache() only dedupes within one request —
 // cross-request caching is still the Next data cache in `mbFetch`.
 export const getArtist = cache(
   async (mbid: string): Promise<ArtistDetail> => {

@@ -1,6 +1,6 @@
 # Achordion Design System
 
-The visual grammar Achordion is built on. Pair this with [**AGENTS.md**](./AGENTS.md), which covers the engineering rules (RSC boundaries, MBID-from-cover-lookup pattern, image-fade rules, etc.). This doc covers the *visual* side: what color goes where, which type style to reach for, which component is canonical, and when to use which pattern.
+The visual grammar Achordion is built on. Pair this with [**AGENTS.md**](./AGENTS.md), which covers the engineering rules (with the rules by area in `.claude/rules/`). This doc covers the *visual* side: what color goes where, which type style to reach for, which component is canonical, and when to use which pattern.
 
 If you're adding something new and it doesn't already match a pattern here, **consider whether the new pattern belongs in this doc** before scattering it across files. Drift is the failure mode this document exists to prevent.
 
@@ -157,7 +157,7 @@ Every grid layout that holds entity names, playlist titles, or any user-supplied
 <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px]">
 ```
 
-Tailwind's `grid-cols-N` already wraps the columns in `minmax(0, 1fr)`, so explicit-numbered columns are always safe. The trap is bare `grid` without a column template, and custom `grid-cols-[1fr_X]` track lists. **AGENTS.md rule #12** has the full bug-class write-up.
+Tailwind's `grid-cols-N` already wraps the columns in `minmax(0, 1fr)`, so explicit-numbered columns are always safe. The trap is bare `grid` without a column template, and custom `grid-cols-[1fr_X]` track lists. **`.claude/rules/ui.md`** has the full bug-class write-up.
 
 ### Avatar / cover sizes
 
@@ -177,16 +177,13 @@ All async-loaded image surfaces share a 300 ms ease-out fade-in. Wrappers:
 
 | Component | Use for |
 |---|---|
-| `<CoverArt>` | Cover-art images. Has built-in `onError` swap to `Disc3` placeholder. **Use this even when the URL is known-good** — see AGENTS.md rule 9. |
-| `<LazyAlbumCover>` | Album covers in chart grids and lists where the URL needs resolving via `/api/track-cover`. |
-| `<LazyTrackCover>` | Track-row covers (Radio Rewind etc.) where the URL needs resolving. |
-| `<FadeInImage>` | Drop-in for raw `<Image>` when the image's host is known and `<CoverArt>`'s shape doesn't fit (Apple Music inline `artworkUrl`). |
+| `<CoverArt>` | Cover-art images. Has built-in `onError` swap to `Disc3` placeholder. **Use this even when the URL is known-good** — see `.claude/rules/ui.md`. |
 | `<AvatarImage>` (from `components/ui/avatar.tsx`) | User / artist avatars. Mounts the underlying `<img>` only after load, so the fade is implicit via `animate-in fade-in duration-300`. |
 | `<LazyArtistAvatar>` | Artist avatars where the photo URL needs Wikidata resolution (search typeahead). |
 
-**Never use raw `<img>` or `<Image>` for content imagery** without one of these wrappers. AGENTS.md rule 9 has the rationale.
+**Never use raw `<img>` or `<Image>` for content imagery** without one of these wrappers. `.claude/rules/ui.md` has the rationale.
 
-For new image surfaces, see also AGENTS.md rule 11 (placeholder-and-swap pattern) and rule 2 (piggyback the cover lookup to learn the entity MBID).
+For new image surfaces, see also `.claude/rules/rendering.md` (placeholder, then swap).
 
 ---
 
@@ -309,7 +306,7 @@ A cover (40-48 px) on the left, title + artist stacked to the right, optional tr
 </li>
 ```
 
-The cover wraps a Parachord deep-link (clicks play); the title and artist text wrap entity links (click to navigate). One row, two click targets. AGENTS.md rule 1 (every name is a click target) and rule 2 (lookup-vs-cover-piggyback) cover the link-href construction.
+The cover wraps a Parachord deep-link (clicks play); the title and artist text wrap entity links (click to navigate). One row, two click targets. `.claude/rules/ui.md` covers how those links are built.
 
 ### Album-grid card
 
@@ -368,7 +365,7 @@ See the [Imagery](#imagery) table. The short version: never raw `<img>` or `<Ima
 
 ### `force-static` vs streaming
 
-`/about`, `/faq`, `/donate`, `/login` are static markup — they should be `force-static` once we split them out of the `(app)` route group (Issue #8). Everything else streams. `<Suspense>` boundaries should wrap data-dependent slots — see AGENTS.md rule 11.
+`/about`, `/faq`, `/donate`, `/login` are static markup — they should be `force-static` once we split them out of the `(app)` route group (Issue #8). Everything else streams. `<Suspense>` boundaries should wrap data-dependent slots — see `.claude/rules/rendering.md`.
 
 ### Parachord accent vs Achordion brand
 

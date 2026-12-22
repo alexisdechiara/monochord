@@ -194,6 +194,7 @@ async function send<T>(call: Call, schema: z.ZodType<T>) {
   if (call.token) headers.Authorization = `Token ${call.token}`;
   try {
     return await upstreamCall(
+      // eslint-disable-next-line no-restricted-globals -- upstreamCall() sets the timeout
       { fetch: (url, init) => fetch(url, init), gate: runtime().gates[call.host], journal: upstreamJournal },
       {
         service: "listenbrainz",
