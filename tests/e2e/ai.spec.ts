@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { streamed } from "./_helpers";
 import { signInAsOwner } from "./_owner";
 
 /**
@@ -20,6 +21,7 @@ test.describe("as the owner", () => {
 
   test("the AI page works without a key", async ({ page }) => {
     await page.goto("/admin/ai");
+    await streamed(page);
     await expect(page.getByRole("heading", { name: "AI usage" })).toBeVisible();
     await expect(page.getByText("Estimated cost")).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: "No key" })).toBeVisible();

@@ -1041,7 +1041,9 @@ const FeedbackItemSchema = z
     recording_mbid: z.string().nullish(),
     recording_msid: z.string().nullish(),
     score: z.number(),
-    track_metadata: ListenSchema.shape.track_metadata.nullish(),
+    // Only sent with `metadata=true`. A shape we can't read costs the row
+    // its fallback text, never the whole list.
+    track_metadata: ListenSchema.shape.track_metadata.nullish().catch(null),
   })
   .passthrough();
 
@@ -1064,6 +1066,8 @@ export async function getUserFeedbackPage(
   const params = new URLSearchParams();
   params.set("score", String(opts.score ?? 1));
   params.set("count", String(opts.count ?? 50));
+  // Names for the loves ListenBrainz never linked to MusicBrainz.
+  params.set("metadata", "true");
   if (opts.offset) params.set("offset", String(opts.offset));
   const result = await lbFetch(
     `/feedback/user/${encodeURIComponent(userName)}/get-feedback?${params}`,

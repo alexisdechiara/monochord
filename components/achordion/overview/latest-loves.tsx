@@ -4,7 +4,7 @@ import { CoverArt } from "@/components/achordion/cover-art";
 import { artistHref, recordingHref } from "@/lib/entity-links";
 import type { LovedTrack } from "@/lib/loves";
 
-/** Compact list of the newest loves: small cover, title and artist. */
+/** The newest loves. Rows are as tall as <ScrobbleRow>, the card beside them. */
 export function LatestLoves({ tracks }: { tracks: LovedTrack[] }) {
   const t = useTranslations("Overview");
   if (tracks.length === 0) {
@@ -13,11 +13,12 @@ export function LatestLoves({ tracks }: { tracks: LovedTrack[] }) {
   return (
     <ul className="divide-border/60 divide-y">
       {tracks.map((tr, i) => (
-        <li key={`${tr.recordingMbid ?? tr.trackName}-${i}`} className="flex min-h-11 items-center gap-2.5 py-1">
+        <li key={`${tr.recordingMbid ?? tr.trackName}-${i}`} className="flex items-center gap-3 py-3">
           <CoverArt
             src={tr.cover}
             alt={tr.releaseName ?? tr.trackName}
-            size={32}
+            size={44}
+            rounded="md"
             fallbackArtist={tr.artistName}
             fallbackAlbum={tr.releaseName ?? undefined}
             fallbackTrack={tr.releaseName ? undefined : tr.trackName}

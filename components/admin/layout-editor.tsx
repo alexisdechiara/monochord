@@ -482,14 +482,12 @@ function Schematic({ layout, name }: { layout: PageLayout; name: Named }) {
         </p>
         <div className="bg-muted/40 flex flex-col gap-1.5 rounded-lg border p-2">
           {rows.map((row, i) => (
-            <div key={i} className="grid grid-cols-6 gap-1.5">
+            <div key={i} className="flex gap-1.5">
               {row.map((b) => (
                 <div
                   key={b.id}
-                  style={{
-                    gridColumn: `span ${WIDTH_COLUMNS[b.width]} / span ${WIDTH_COLUMNS[b.width]}`,
-                  }}
-                  className="bg-card truncate rounded border px-1.5 py-2 text-[10px] leading-3"
+                  style={{ flex: `${WIDTH_COLUMNS[b.width]} 1 0` }}
+                  className="bg-card min-w-0 truncate rounded border px-1.5 py-2 text-[10px] leading-3"
                 >
                   {name(b)}
                 </div>
