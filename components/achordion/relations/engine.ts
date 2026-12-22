@@ -3,6 +3,8 @@ import type { ArtistGraph, EdgeKind } from "@/lib/artist-graph-types";
 import {
   CANVAS_BACKGROUND,
   COMPACT_WIDTH,
+  EDGE_COLORS,
+  EDGE_STYLES,
   buildPickIndex,
   clampCamera,
   cosmosPositions,
@@ -50,6 +52,8 @@ export interface EngineScene {
   colors: readonly string[];
   /** Galaxy names to write above the galaxies, most important first. */
   captions: readonly { c: number; text: string; color: string }[];
+  /** While the history is replayed: artists not heard yet are absent, those first heard this month are ringed. */
+  replay?: { fresh: readonly number[]; glide: number } | null;
 }
 
 export interface Emphasis {
@@ -58,6 +62,8 @@ export interface Emphasis {
   members: readonly number[] | null;
   /** A search match to point at. */
   ring: number | null;
+  /** The way between two artists: `kinds[i]` is the link drawn from `nodes[i]` to `nodes[i + 1]`. */
+  path: { nodes: readonly number[]; kinds: readonly EdgeKind[] } | null;
 }
 
 export interface EngineHandlers {
@@ -82,6 +88,13 @@ const CAPTION_INDENT = 14;
 /** Room the ring of a chosen point takes around it. */
 const RING_ROOM = 5;
 const LABEL_CHARS = 24;
+/** Newcomers of a replayed month that get a ring, and that are named before the others. */
+const FRESH_RINGS = 24;
+const FRESH_NAMES = 6;
+/** The way between two artists is drawn over the map, this thick. */
+const PATH_WIDTH = 3;
+/** Same strokes as the links under it: solid, dashed, dotted. */
+const PATH_DASHES = [[], [9, 6], [2, 6]] as const;
 /** How far in and out the zoom goes, relative to the zoom showing everything. */
 const MIN_ZOOM = 0.7;
 const MAX_ZOOM = 14;
@@ -108,7 +121,7 @@ export class RelationsEngine {
   private height = 0;
   private scene: EngineScene | null = null;
   private shown: ReadonlySet<EdgeKind> = new Set();
-  private emphasis: Emphasis = { selected: null, members: null, ring: null };
+  private emphasis: Emphasis = { selected: null, members: null, ring: null, path: null };
   private cam: Camera = { x: 2048, y: 2048, k: 1 };
   private fit: Camera = { x: 2048, y: 2048, k: 1 };
   private anim: { from: Camera; to: Camera; start: number } | null = null;
@@ -232,28 +245,32 @@ export class RelationsEngine {
     const g = this.cosmos;
     if (!g) return;
     const first = !this.scene;
-    const moved = !first && this.scene!.arrangement !== scene.arrangement;
+    const moved = !first && this.scene!.arrangement.positions !== scene.arrangement.positions;
+    const relink = first || !!scene.replay || !!this.scene!.replay;
     this.scene = scene;
     const { positions } = scene.arrangement;
     this.galaxies = scene.graph.communities.map(() => []);
     scene.graph.nodes.forEach((n, i) => this.galaxies[n.c]?.push(i));
     this.pick = buildPickIndex(positions, 2 * Math.max(1, scene.graph.unit));
-    const fit = fitCamera(scene.arrangement.all, this.width, this.height);
-    const kept = { ...this.cam, k: (this.cam.k * fit.k) / this.fit.k };
-    this.fit = fit;
-    this.anim = null;
-    this.setCam(first || !this.moved ? { ...fit } : this.bounded(kept));
+    // Same places (another colouring, the next month of the replay): the camera is left alone.
+    if (first || moved) {
+      const fit = fitCamera(scene.arrangement.all, this.width, this.height);
+      const kept = { ...this.cam, k: (this.cam.k * fit.k) / this.fit.k };
+      this.fit = fit;
+      this.anim = null;
+      this.setCam(first || !this.moved ? { ...fit } : this.bounded(kept));
+    }
     g.setPointPositions(cosmosPositions(positions), true);
     this.applySizes();
     const colors = new Float32Array(scene.colors.length * 4);
-    scene.colors.forEach((hex, i) => colors.set(hexToRgba(hex, (scene.counts[i] ?? 0) > 0 ? 1 : 0.3), i * 4));
+    scene.colors.forEach((hex, i) => colors.set(hexToRgba(hex, (scene.counts[i] ?? 0) > 0 ? 1 : scene.replay ? 0 : 0.3), i * 4));
     g.setPointColors(colors);
-    if (first) this.applyLinks();
-    const glide = first || snap || this.reduced ? 0 : MOVE_MS;
+    if (relink) this.applyLinks();
+    const glide = first || snap || this.reduced ? 0 : Math.min(MOVE_MS, scene.replay?.glide ?? MOVE_MS);
     g.render(undefined, glide);
     if (glide) this.glideUntil = performance.now() + glide + 60;
     if (glide && moved) this.busyUntil = this.glideUntil;
-    if (first) this.applyHighlight();
+    if (relink) this.applyHighlight();
     this.labelsDirty = true;
     this.dirty = true;
   }
@@ -286,11 +303,12 @@ export class RelationsEngine {
     this.moveTo({ x: p[index * 2], y: p[index * 2 + 1], k: Math.max(this.cam.k, this.fit.k * 2.6) }, snap);
   }
 
-  /** Frames a set of points (a galaxy). */
-  showBox(box: Box): void {
-    const side = this.width < COMPACT_WIDTH ? 24 : 80;
+  /** Frames a set of points (a galaxy, a way between two artists). */
+  showBox(box: Box, snap = false): void {
+    // Names stick out of the box: a narrow map leaves them room too.
+    const side = this.width < COMPACT_WIDTH ? 64 : 80;
     const cam = fitCamera(box, this.width, this.height, { left: side, right: side, top: 76, bottom: 76 });
-    this.moveTo({ ...cam, k: Math.min(cam.k, this.fit.k * 6) });
+    this.moveTo({ ...cam, k: Math.min(cam.k, this.fit.k * 6) }, snap);
   }
 
   zoomBy(factor: number): void {
@@ -363,16 +381,26 @@ export class RelationsEngine {
   private applyLinks(): void {
     const s = this.scene;
     if (!s || !this.cosmos) return;
-    const { links, colors, widths, styles } = linkArrays(s.graph, this.shown);
+    const { links, colors, widths, styles } = linkArrays(s.graph, this.shown, s.replay ? (i) => this.present(i) : undefined);
     this.cosmos.setLinks(links);
     this.cosmos.setLinkColors(colors);
     this.cosmos.setLinkWidths(widths);
     this.cosmos.setLinkStyles(styles);
   }
 
-  /** The artist being looked at: under the pointer, else selected. */
+  /** Whether an artist is on the map: while replaying, only those heard so far are. */
+  private present(i: number): boolean {
+    return !this.scene?.replay || (this.scene.counts[i] ?? 0) > 0;
+  }
+
+  /** The artist being looked at: under the pointer, else selected (a way between two artists shows whole). */
   private focus(): number | null {
-    return this.settled ?? this.emphasis.selected;
+    return this.settled ?? (this.emphasis.path ? null : this.emphasis.selected);
+  }
+
+  /** The points put forward together: a way between two artists, a galaxy, a theme. */
+  private group(): readonly number[] | null {
+    return this.emphasis.path?.nodes ?? this.emphasis.members;
   }
 
   private applyHighlight(): void {
@@ -381,11 +409,15 @@ export class RelationsEngine {
     if (!s || !g) return;
     const focus = this.focus();
     if (focus !== null && focus < s.graph.nodes.length) {
-      this.focusSet = [focus, ...neighbours(s.graph, focus, this.shown).map((n) => n.index)];
+      this.focusSet = [focus, ...neighbours(s.graph, focus, this.shown).map((n) => n.index)].filter((i) => this.present(i));
       g.setConfigPartial({
         highlightedPointIndices: this.focusSet,
         highlightedLinkIndices: linksOf(s.graph, focus, this.shown),
       });
+    } else if (this.emphasis.path) {
+      // Its links are drawn over the map (`paintPath`).
+      this.focusSet = [];
+      g.setConfigPartial({ highlightedPointIndices: [...this.emphasis.path.nodes], highlightedLinkIndices: [] });
     } else if (this.emphasis.members) {
       this.focusSet = [];
       g.setConfigPartial({
@@ -433,7 +465,7 @@ export class RelationsEngine {
     if (this.fade(dt)) draw = true;
     if (!draw) return;
     // What is asked for shows its links in full; the whole map keeps them in the background.
-    const links = this.focusSet.length || this.emphasis.members ? 1 : linkFade(this.cam.k / this.fit.k);
+    const links = this.focusSet.length || this.group() ? 1 : linkFade(this.cam.k / this.fit.k);
     if (this.sizeScale !== this.appliedScale || links !== this.appliedLinks) {
       this.appliedScale = this.sizeScale;
       this.appliedLinks = links;
@@ -482,7 +514,8 @@ export class RelationsEngine {
     const at = (i: number) => [pos[i * 2] * k, pos[i * 2 + 1] * k] as const;
     const radius = (i: number) => this.radius(i);
     const focus = this.focus();
-    const members = this.emphasis.members;
+    const members = this.group();
+    const path = this.emphasis.path;
     const asked = focus !== null || members !== null;
 
     // Galaxy names. Over the whole map they stay inside the canvas, clear of the buttons.
@@ -514,9 +547,11 @@ export class RelationsEngine {
     let order: number[] = [];
     if (!busy) {
       if (focus !== null) order = this.focusSet;
+      else if (path) order = [path.nodes[0], path.nodes[path.nodes.length - 1], ...path.nodes];
       else order = labelOrder(s.counts, Math.min(LABEL_CANDIDATES, nameBudget(this.width, this.height, ratio)), members);
       const first = [this.emphasis.selected, this.emphasis.ring].filter((i): i is number => i !== null);
-      if (first.length) order = [...first, ...order];
+      if (s.replay && !asked) first.push(...s.replay.fresh.slice(0, FRESH_NAMES));
+      if (first.length) order = [...first, ...order].filter((i) => this.present(i));
     }
     // Dimmed points may be hidden by a name; the others only by a much bigger point's.
     const lit = focus !== null ? new Set(this.focusSet) : members !== null ? new Set(members) : null;
@@ -527,13 +562,15 @@ export class RelationsEngine {
       count,
       at,
       // A name keeps clear of the ring drawn around its point.
-      radius: (i) => radius(i) + (i === focus || i === this.emphasis.selected || i === this.emphasis.ring ? RING_ROOM : 0),
+      radius: (i) => radius(i) + (this.ringed(i, focus) ? RING_ROOM : 0),
       width: (i) => this.textWidth(this.nameOf(i), this.font(i === focus ? 600 : 500)),
       height: LABEL_HEIGHT,
       fixed: asked ? [] : captions,
       mayCover: (i, j) => (lit !== null && !lit.has(j)) || radius(j) < COVER_RATIO * radius(i),
       previous,
       limit: MAX_LABELS,
+      // Everyone on the way between two artists is named, whatever dimmed points that hides.
+      maxCovered: path && focus === null ? Infinity : undefined,
     });
     // Once something is asked for, artists' names win over galaxies'.
     if (asked) this.captionRects = this.captionRects.filter(({ rect }) => !placed.some((name) => rectsMeet(rect, name)));
@@ -545,6 +582,41 @@ export class RelationsEngine {
         cur.on = true;
       } else this.labels.set(rect.index, { rect, alpha: this.reduced ? 1 : 0, on: true });
     }
+  }
+
+  /** Whether a ring is drawn around a point, for its name to keep clear of it. */
+  private ringed(i: number, focus: number | null): boolean {
+    const { selected, ring, path } = this.emphasis;
+    if (i === focus || i === selected || i === ring) return true;
+    return path ? i === path.nodes[path.nodes.length - 1] : (this.scene?.replay?.fresh.slice(0, FRESH_RINGS).includes(i) ?? false);
+  }
+
+  /** The way between two artists: a stroke per link, in the colour and dashes of its kind, from edge to edge. */
+  private paintPath(ctx: CanvasRenderingContext2D, s: EngineScene, path: NonNullable<Emphasis["path"]>): void {
+    const pos = s.arrangement.positions;
+    ctx.lineCap = "round";
+    path.kinds.forEach((kind, step) => {
+      const [a, b] = [path.nodes[step], path.nodes[step + 1]];
+      const [ax, ay] = toScreen(this.cam, this.width, this.height, pos[a * 2], pos[a * 2 + 1]);
+      const [bx, by] = toScreen(this.cam, this.width, this.height, pos[b * 2], pos[b * 2 + 1]);
+      const length = Math.hypot(bx - ax, by - ay);
+      const [ra, rb] = [this.radius(a) + RING_ROOM, this.radius(b) + RING_ROOM];
+      if (length <= ra + rb) return;
+      const [ux, uy] = [(bx - ax) / length, (by - ay) / length];
+      ctx.beginPath();
+      ctx.moveTo(ax + ux * ra, ay + uy * ra);
+      ctx.lineTo(bx - ux * rb, by - uy * rb);
+      ctx.setLineDash([]);
+      ctx.lineWidth = PATH_WIDTH + 4;
+      ctx.strokeStyle = CANVAS_BACKGROUND;
+      ctx.stroke();
+      ctx.setLineDash([...PATH_DASHES[EDGE_STYLES[kind]]]);
+      ctx.lineWidth = PATH_WIDTH;
+      ctx.strokeStyle = EDGE_COLORS[kind];
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    ctx.lineCap = "butt";
   }
 
   /** Names fade in and out. Returns whether some are still fading. */
@@ -572,7 +644,9 @@ export class RelationsEngine {
     const ox = width / 2 - cam.x * cam.k;
     const oy = height / 2 - cam.y * cam.k;
     const focus = this.focus();
-    const asked = focus !== null || this.emphasis.members !== null;
+    const asked = focus !== null || this.group() !== null;
+    const path = focus === null && !busy ? this.emphasis.path : null;
+    if (path) this.paintPath(ctx, s, path);
     ctx.textBaseline = "top";
     ctx.textAlign = "left";
     ctx.lineJoin = "round";
@@ -599,7 +673,7 @@ export class RelationsEngine {
       const x = Math.round(l.rect.x + ox);
       const y = Math.round(l.rect.y + oy);
       if (x > width || y > height || x + l.rect.w < 0 || y + l.rect.h < 0) continue;
-      const strong = i === focus || i === this.emphasis.selected || this.radius(i) >= 11;
+      const strong = i === focus || i === this.emphasis.selected || path?.nodes.includes(i) || this.radius(i) >= 11;
       ctx.font = this.font(i === focus ? 600 : 500);
       ctx.globalAlpha = l.alpha * 0.9;
       ctx.lineWidth = 3;
@@ -614,7 +688,7 @@ export class RelationsEngine {
     // Rings: the search match, the selection, the point under the pointer.
     if (!busy) {
       const ring = (i: number | null, lineWidth: number, alpha: number, dash: number[]) => {
-        if (i === null || i >= s.graph.nodes.length) return;
+        if (i === null || i >= s.graph.nodes.length || !this.present(i)) return;
         const [x, y] = toScreen(cam, width, height, s.arrangement.positions[i * 2], s.arrangement.positions[i * 2 + 1]);
         ctx.beginPath();
         ctx.arc(x, y, this.radius(i) + 3.5, 0, Math.PI * 2);
@@ -623,6 +697,8 @@ export class RelationsEngine {
         ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
         ctx.stroke();
       };
+      if (!asked) for (const i of s.replay?.fresh.slice(0, FRESH_RINGS) ?? []) ring(i, 1.5, 0.85, []);
+      if (this.emphasis.path) ring(this.emphasis.path.nodes[this.emphasis.path.nodes.length - 1], 2, 1, []);
       if (this.emphasis.ring !== this.emphasis.selected) ring(this.emphasis.ring, 1.5, 0.9, [4, 3]);
       ring(this.emphasis.selected, 2, 1, []);
       if (this.hover !== this.emphasis.selected) ring(this.hover, 1.5, 0.75, []);
@@ -664,7 +740,7 @@ export class RelationsEngine {
     const [wx, wy] = toWorld(this.cam, this.width, this.height, x, y);
     const slop = (touch ? SLOP_TOUCH : SLOP_MOUSE) / k;
     const reach = (this.widest * this.sizeScale) / 2 / k + slop;
-    return pickPoint(this.pick, wx, wy, reach, (i) => this.radius(i) / k, slop);
+    return pickPoint(this.pick, wx, wy, reach, (i) => (this.present(i) ? this.radius(i) / k : -Infinity), slop);
   }
 
   private setHover(index: number | null): void {

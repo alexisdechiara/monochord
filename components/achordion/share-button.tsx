@@ -18,15 +18,18 @@ import {
   DEFAULT_PERIOD,
   EMBED_SIZES,
   EMBED_THEMES,
+  PICTURE_FORMATS,
   SHARE_CARDS,
   SHARE_PERIODS,
   embedSrc,
   iframeCode,
   ogImagePath,
   pageFromPath,
+  relationsView,
   shareLink,
   type EmbedSize,
   type EmbedTheme,
+  type PictureFormat,
   type ShareCardId,
   type SharePage,
   type SharePeriod,
@@ -146,6 +149,7 @@ function SharePanel({ page, card, name }: { page: SharePage; card: ShareCardId |
   const [period, setPeriod] = useState<SharePeriod>(DEFAULT_PERIOD);
   const [theme, setTheme] = useState<EmbedTheme>("auto");
   const [size, setSize] = useState<EmbedSize>("medium");
+  const [format, setFormat] = useState<PictureFormat>("landscape");
   const [linkCopied, flashLink] = useFlash();
   const [codeCopied, flashCode] = useFlash();
   const [copyFailed, setCopyFailed] = useState(false);
@@ -153,8 +157,11 @@ function SharePanel({ page, card, name }: { page: SharePage; card: ShareCardId |
   // Rendered only while the dialog is open (client side).
   const origin = window.location.origin;
   const hasPeriod = card ? SHARE_CARDS[card].period : false;
-  const link = shareLink(origin, page, card, hasPeriod ? period : null);
-  const image = card ? ogImagePath({ card, period }) : ogImagePath({ page });
+  // The Relations map has a picture of its own, in several shapes; its link keeps the artists shown.
+  const pictured = !card && page === "relations";
+  const link = shareLink(origin, page, card, hasPeriod ? period : null) + (pictured ? relationsView(window.location.search) : "");
+  const image = card ? ogImagePath({ card, period }) : ogImagePath({ page, format: pictured ? format : undefined });
+  const pixels = PICTURE_FORMATS[pictured ? format : "landscape"];
   const src = card ? embedSrc(origin, card, { period, theme }) : "";
   const code = card ? iframeCode(src, size, name) : "";
 
@@ -201,7 +208,7 @@ function SharePanel({ page, card, name }: { page: SharePage; card: ShareCardId |
           <MenuItem icon={<Share className="size-4" />} label={t("native")} hint={t("nativeHint")} onClick={onNative} />
           <a
             href={image}
-            download={`${card ?? page}.png`}
+            download={`${card ?? page}${pictured && format !== "landscape" ? `-${format}` : ""}.png`}
             className="hover:bg-muted focus-visible:bg-muted flex w-full min-w-0 items-center gap-3 rounded-lg px-2 py-2 outline-none pointer-coarse:py-3"
           >
             <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-md" aria-hidden>
@@ -209,9 +216,31 @@ function SharePanel({ page, card, name }: { page: SharePage; card: ShareCardId |
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-medium">{t("download")}</span>
-              <span className="text-muted-foreground block truncate text-xs">{t("downloadHint")}</span>
+              <span className="text-muted-foreground block truncate text-xs">{t("downloadHint", { width: String(pixels.width), height: String(pixels.height) })}</span>
             </span>
           </a>
+          {pictured && (
+            <div className="space-y-2 px-2 pt-1 pb-2">
+              <Choice
+                label={t("format")}
+                options={Object.keys(PICTURE_FORMATS) as PictureFormat[]}
+                value={format}
+                onChange={setFormat}
+                render={(v) => t(`formats.${v}`)}
+              />
+              <div className="flex h-56 items-center justify-center rounded-xl bg-[#0c0c12]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  key={image}
+                  src={image}
+                  alt={t("preview")}
+                  width={pixels.width}
+                  height={pixels.height}
+                  className="size-auto max-h-full max-w-full rounded-lg"
+                />
+              </div>
+            </div>
+          )}
           {card && (
             <MenuItem
               icon={<Code2 className="size-4" />}

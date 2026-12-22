@@ -56,7 +56,7 @@ export const EDGE_COLORS: Record<EdgeKind, string> = {
 };
 /** cosmos.gl link styles: 0 solid, 1 dashed, 2 dotted. */
 export const EDGE_STYLES: Record<EdgeKind, 0 | 1 | 2> = { genre: 0, collab: 0, member: 1, similar: 2, session: 0 };
-const EDGE_ALPHA: Record<EdgeKind, number> = { genre: 0.14, collab: 0.85, member: 0.85, similar: 0.42, session: 0.4 };
+export const EDGE_ALPHA: Record<EdgeKind, number> = { genre: 0.14, collab: 0.85, member: 0.85, similar: 0.42, session: 0.4 };
 
 /** One hue, dark to light, for ordered lenses (older to more recent). */
 const RAMP = ["#1757ac", "#2370cd", "#338ced", "#6aabf1", "#9dc8f7", "#cce3fd"];
@@ -169,8 +169,9 @@ export function periodCounts(
 /** Smallest point, in pixels across, when the whole map is in view. */
 export const MIN_POINT_PX = 5;
 
-/** A point's diameter in pixels when the whole map is in view (`kFit` pixels per unit). */
+/** A point's diameter in pixels when the whole map is in view (`kFit` pixels per unit); 0 for an absent one. */
 export function pointPx(radius: number, kFit: number): number {
+  if (radius <= 0) return 0;
   return Math.max(MIN_POINT_PX, 2 * radius * kFit);
 }
 
@@ -301,6 +302,21 @@ export function arrange(
   return { positions, radii, map: mapBox, loose: looseOrNull, all };
 }
 
+/**
+ * The same places with the sizes of a moment of the replay: artists grow
+ * where they will end up, so nothing moves and nothing overlaps. Those not
+ * heard yet have no size.
+ */
+export function replayArrangement(
+  graph: Pick<ArtistGraph, "unit">,
+  final: Arrangement,
+  counts: readonly number[],
+  top: number,
+): Arrangement {
+  const unit = graph.unit > 0 ? graph.unit : 60;
+  return { ...final, radii: Float32Array.from(counts, (n) => (n > 0 ? nodeRadius(n, top, unit) : 0)) };
+}
+
 /** Box of each galaxy's points (null for an empty one), by community index. */
 export function galaxyBoxes(
   graph: Pick<ArtistGraph, "nodes" | "communities">,
@@ -312,6 +328,14 @@ export function galaxyBoxes(
     if (box) grow(box, arrangement.positions[i * 2], arrangement.positions[i * 2 + 1], arrangement.radii[i]);
   });
   return boxes.map((b) => (Number.isFinite(b.minX) ? b : null));
+}
+
+/** Box of a few points (a way between two artists), or null for none. */
+export function pointsBox(arrangement: Pick<Arrangement, "positions" | "radii">, points: readonly number[]): Box | null {
+  if (points.length === 0) return null;
+  const box = emptyBox();
+  for (const i of points) grow(box, arrangement.positions[i * 2], arrangement.positions[i * 2 + 1], arrangement.radii[i]);
+  return box;
 }
 
 // ── Camera ────────────────────────────────────────────────────────────
@@ -581,6 +605,8 @@ export function placeLabels(opts: {
   /** Where each name was last time: tried first, so names don't jump about. */
   previous?: ReadonlyMap<number, number>;
   limit?: number;
+  /** Most points a name may hide where `mayCover` allows it. */
+  maxCovered?: number;
 }): PlacedLabel[] {
   const map = occupancy(opts.count, opts.at, opts.radius);
   for (const r of opts.fixed ?? []) map.add(r);
@@ -597,7 +623,7 @@ export function placeLabels(opts: {
     const first = opts.previous?.get(i);
     const anchors = first === undefined ? LABEL_ANCHORS : [first, ...LABEL_ANCHORS.filter((a) => a !== first)];
     let best: PlacedLabel | null = null;
-    let hidden = MAX_COVERED + 1;
+    let hidden = (opts.maxCovered ?? MAX_COVERED) + 1;
     for (const anchor of anchors) {
       const rect = labelRect(anchor, cx, cy, r, w, opts.height);
       if (map.taken(rect)) continue;
@@ -749,6 +775,36 @@ export function galaxyName(graph: Pick<ArtistGraph, "nodes" | "communities">, c:
   return lead ? { kind: "around", name: lead.name } : { kind: "unnamed" };
 }
 
+/** A galaxy's name in the reader's language. `t` reads the `Relations` messages. */
+export function galaxyLabel(
+  t: (key: "galaxies.around" | "galaxies.unnamed" | "unlinked", values?: Record<string, string>) => string,
+  graph: Pick<ArtistGraph, "nodes" | "communities">,
+  c: number,
+): string {
+  const name = galaxyName(graph, c);
+  if (name.kind === "genre") return name.label;
+  if (name.kind === "around") return t("galaxies.around", { name: name.name });
+  return name.kind === "unlinked" ? t("unlinked") : t("galaxies.unnamed");
+}
+
+/** Galaxies this small get no name on the map. */
+const MIN_CAPTIONED = 3;
+
+/** The galaxies named on the map, most played first, with their name as a title. */
+export function galaxyTitles(
+  graph: Pick<ArtistGraph, "nodes" | "communities">,
+  counts: readonly number[],
+  names: readonly string[],
+  locale: string,
+): { c: number; text: string }[] {
+  return galaxyRows(graph, counts)
+    .filter((row) => row.size >= MIN_CAPTIONED && row.listens > 0 && names[row.index])
+    .map((row) => {
+      const name = names[row.index];
+      return { c: row.index, text: name.charAt(0).toLocaleUpperCase(locale) + name.slice(1) };
+    });
+}
+
 export interface GalaxyRow {
   index: number;
   size: number;
@@ -826,6 +882,8 @@ export function bridges(
 export function linkArrays(
   graph: Pick<ArtistGraph, "edges">,
   shown: ReadonlySet<EdgeKind>,
+  /** Whether an artist is on the map; links to an absent one are hidden. */
+  present: (i: number) => boolean = () => true,
 ): { links: Float32Array; colors: Float32Array; widths: Float32Array; styles: Float32Array } {
   const links = new Float32Array(graph.edges.length * 2);
   const colors = new Float32Array(graph.edges.length * 4);
@@ -836,7 +894,7 @@ export function linkArrays(
     links[i * 2] = a;
     links[i * 2 + 1] = b;
     const [r, g, bl] = hexToRgba(EDGE_COLORS[kind]);
-    colors.set([r, g, bl, shown.has(kind) ? EDGE_ALPHA[kind] * (0.55 + 0.45 * w) : 0], i * 4);
+    colors.set([r, g, bl, shown.has(kind) && present(a) && present(b) ? EDGE_ALPHA[kind] * (0.55 + 0.45 * w) : 0], i * 4);
     widths[i] = kind === "genre" ? 0.5 + 0.5 * w : 1 + w;
     styles[i] = EDGE_STYLES[kind];
   });
