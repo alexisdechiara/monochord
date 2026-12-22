@@ -112,6 +112,11 @@ What was removed from Achordion and must not come back without the owner asking:
 - **Free builder**: the owner can add up to `MAX_CUSTOM_BLOCKS` notes (`text-<id>`, plain text, never HTML) and pictures (`image-<id>`) to the overview; they live in the layout with their `content` and render through `<CustomBlock>`. Pictures upload to `POST /admin/media` (owner-only route handler, 8 MB max), are converted once by sharp (`lib/image-encode.ts`) to AVIF + WebP (1600 px) in `DATA_DIR/media`, and are served by `/media/<id>` with `Accept` negotiation and a one-year immutable cache. Each save keeps the replaced arrangement in `layout.<page>.versions` (10 kept); pictures no layout or version uses are deleted (after an hour's grace).
 - Site-wide settings (`layout.global`): content width and spacing are the CSS variables `--page-max` / `--page-gap` (defaults in `globals.css`, overrides injected as `<style id="monochord-layout">`); use `max-w-(--page-max)` and `gap-(--page-gap)` instead of fixed values in page shells. Hidden tabs only leave the profile menu.
 
+### Installed app
+
+- `app/manifest.ts` makes the site installable (language of the visitor, colours of the owner's light theme, shortcuts to the tabs that aren't hidden; pure rules in `lib/web-manifest.ts`). Icons are `public/icons/*.png`, made from `app/icon.svg` by `scripts/build-app-icons.mjs`. **No service worker on purpose**: browsers don't need one to install, and cached pages would outlive a deploy.
+- `<SystemBarColor>` keeps `<meta name="theme-color">` on the page's background when the visitor switches light / dark. The header's ⋯ menu (below `md`) shows "Install the app" only when the browser fired `beforeinstallprompt` (`components/layout/install-app.ts`).
+
 ### Public URL
 
 - Anything that needs an absolute URL (canonical links, sitemap, robots, embeds, share cards) uses `siteUrl()` from `lib/site-url.ts`, which reads `SITE_URL` (then `AUTH_URL`, then localhost) at runtime so one Docker image serves any domain. Routes using it must render dynamically. Client code uses `window.location.origin`. No `NEXT_PUBLIC_*` variable is needed, and none should be added: it would be frozen into the image at build time. Never hard-code a domain.

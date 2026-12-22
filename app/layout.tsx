@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { siteUrl } from "@/lib/site-url";
 import {
   DM_Sans,
@@ -16,6 +16,7 @@ import { Providers } from "@/components/providers";
 import { Toaster } from "@/components/ui/sonner";
 import { DEFAULT_THEME_COOKIE, getActiveTheme } from "@/lib/theme-server";
 import { themeCss } from "@/lib/theme";
+import { appBackground } from "@/lib/web-manifest";
 import { artistColorScript } from "@/lib/artist-color";
 import { artistColorsForClient } from "@/lib/artist-color-server";
 import { globalLayoutCss } from "@/lib/page-layout";
@@ -93,7 +94,15 @@ export async function generateMetadata(): Promise<Metadata> {
       images: ["/og/overview.png"],
     },
     robots: { index: true, follow: true },
+    // iOS reads these when the site is added to the home screen; Android
+    // and desktop browsers read `app/manifest.ts`.
+    appleWebApp: { capable: true, title: "Monochord", statusBarStyle: "default" },
   };
+}
+
+/** Status bar colour; `<SystemBarColor>` follows the visitor's light / dark choice. */
+export function generateViewport(): Viewport {
+  return { themeColor: appBackground(getActiveTheme()) };
 }
 
 export default async function RootLayout({

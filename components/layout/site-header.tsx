@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Ellipsis, LogOut, Settings2 } from "lucide-react";
+import { ArrowUpRight, Download, Ellipsis, LogOut, Settings2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
@@ -8,6 +8,7 @@ import { MONOCHORD_SITE_URL } from "@/lib/project-links";
 import { Wordmark } from "./wordmark";
 import { ThemeToggle } from "./theme-toggle";
 import { ArtistSearch } from "./artist-search";
+import { useInstallApp } from "./install-app";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -29,6 +30,7 @@ export function SiteHeader({ owner }: { owner: string }) {
   const router = useRouter();
   const { data: session, status } = useSession();
   const username = session?.user?.mbUsername;
+  const install = useInstallApp();
   const showAuthed = status === "authenticated" && !!username;
 
   return (
@@ -93,6 +95,12 @@ export function SiteHeader({ owner }: { owner: string }) {
                 {t("showcase")}
                 <ArrowUpRight aria-hidden className="ml-auto" />
               </DropdownMenuItem>
+              {install ? (
+                <DropdownMenuItem className="pointer-coarse:min-h-11" onClick={install}>
+                  {t("install")}
+                  <Download aria-hidden className="ml-auto" />
+                </DropdownMenuItem>
+              ) : null}
               {showAuthed ? (
                 <DropdownMenuItem
                   className="pointer-coarse:min-h-11 sm:hidden"
