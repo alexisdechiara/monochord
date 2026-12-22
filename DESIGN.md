@@ -157,7 +157,7 @@ Every grid layout that holds entity names, playlist titles, or any user-supplied
 <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px]">
 ```
 
-Tailwind's `grid-cols-N` already wraps the columns in `minmax(0, 1fr)`, so explicit-numbered columns are always safe. The trap is bare `grid` without a column template, and custom `grid-cols-[1fr_X]` track lists. **AGENTS.md rule #12** has the full bug-class write-up.
+Tailwind's `grid-cols-N` already wraps the columns in `minmax(0, 1fr)`, so explicit-numbered columns are always safe. The trap is bare `grid` without a column template, and custom `grid-cols-[1fr_X]` track lists. **`.claude/rules/ui.md`** has the full bug-class write-up.
 
 ### Avatar / cover sizes
 
@@ -365,7 +365,7 @@ See the [Imagery](#imagery) table. The short version: never raw `<img>` or `<Ima
 
 ### `force-static` vs streaming
 
-`/about`, `/faq`, `/donate`, `/login` are static markup — they should be `force-static` once we split them out of the `(app)` route group (Issue #8). Everything else streams. `<Suspense>` boundaries should wrap data-dependent slots — see AGENTS.md rule 11.
+`/about`, `/faq`, `/donate`, `/login` are static markup — they should be `force-static` once we split them out of the `(app)` route group (Issue #8). Everything else streams. `<Suspense>` boundaries should wrap data-dependent slots — see `.claude/rules/rendering.md`.
 
 ### Parachord accent vs Achordion brand
 

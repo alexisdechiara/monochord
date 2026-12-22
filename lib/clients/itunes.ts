@@ -9,7 +9,7 @@ import { fetchWithTimeout } from "@/lib/fetch-timeout";
  * Why not just Cover Art Archive: Critical Darlings is entirely
  * brand-new releases, and CAA (volunteer-uploaded, served off
  * individually-flaky archive.org storage nodes — see the render-
- * resilience notes in AGENTS.md) frequently lacks art for a fresh
+ * notes in .claude/rules/pictures.md) frequently lacks art for a fresh
  * release or fails to serve it. Apple has store artwork the day an
  * album releases and serves it off a rock-solid CDN. Resolving here
  * server-side and handing it to `<LazyAlbumCover initialSrc={…}>`

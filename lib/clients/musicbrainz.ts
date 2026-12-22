@@ -449,7 +449,7 @@ export function partitionArtistRelations(detail: {
 // single MB queue slot + fetch instead of taking two serial 1-req/sec
 // slots. Halves the per-cold-render MB wall-clock a bot's unique-MBID
 // enumeration would otherwise rack up (see the Fluid-Memory cost notes in
-// AGENTS.md "Bot-protection"). cache() only dedupes within one request —
+// `proxy.ts`). cache() only dedupes within one request —
 // cross-request caching is still the Next data cache in `mbFetch`.
 export const getArtist = cache(
   async (mbid: string): Promise<ArtistDetail> => {
