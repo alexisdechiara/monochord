@@ -6,6 +6,7 @@
  * URLs:
  *   /embed/card/<id>?period=&theme=   one card alone, for an iframe
  *   /og/<page>.png                    a page's preview image
+ *   /og/relations.png?format=         the Relations map, in a shape to post
  *   /og/card/<id>.png?period=         a card's preview image
  *   /<page>?card=<id>&period=#<id>    the copied link: opens the page on
  *                                     the card and gives the card's preview
@@ -34,12 +35,31 @@ export const SHARE_PAGES = {
   listens: "/listens",
   stats: "/stats",
   loves: "/loves",
+  relations: "/relations",
 } as const;
 export type SharePage = keyof typeof SHARE_PAGES;
 
 export function pageFromPath(path: string): SharePage | null {
   const found = (Object.keys(SHARE_PAGES) as SharePage[]).find((p) => SHARE_PAGES[p] === path);
   return found ?? null;
+}
+
+/** Shapes of the Relations map's picture: a link preview, a post, a story. */
+export const PICTURE_FORMATS = {
+  landscape: { width: 1200, height: 630 },
+  square: { width: 1080, height: 1080 },
+  story: { width: 1080, height: 1920 },
+} as const;
+export type PictureFormat = keyof typeof PICTURE_FORMATS;
+
+export function parsePictureFormat(raw: string | null | undefined): PictureFormat {
+  return raw && Object.hasOwn(PICTURE_FORMATS, raw) ? (raw as PictureFormat) : "landscape";
+}
+
+/** What a Relations address points at (an artist, a way between two): kept in the link that is shared. */
+export function relationsView(search: string): string {
+  const params = new URLSearchParams(search);
+  return query([["artist", params.get("artist")], ["to", params.get("artist") ? params.get("to") : null]]);
 }
 
 /**
@@ -107,11 +127,14 @@ export function embedSrc(
 
 /** Preview image path (absolute when an origin is given). */
 export function ogImagePath(
-  target: { page: SharePage } | { card: ShareCardId; period?: SharePeriod | null },
+  target: { page: SharePage; format?: PictureFormat } | { card: ShareCardId; period?: SharePeriod | null },
   origin = "",
 ): string {
   const o = trimOrigin(origin);
-  if ("page" in target) return `${o}/og/${target.page}.png`;
+  if ("page" in target) {
+    const shape = target.format && target.format !== "landscape" ? target.format : null;
+    return `${o}/og/${target.page}.png${query([["format", shape]])}`;
+  }
   const per = SHARE_CARDS[target.card].period ? (target.period ?? DEFAULT_PERIOD) : null;
   return `${o}/og/card/${target.card}.png${query([["period", per]])}`;
 }

@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Loader2, LocateFixed, Maximize2, Minimize2, Minus, Plus, X } from "lucide-react";
+import { History, Loader2, LocateFixed, Maximize2, Minimize2, Minus, Plus, Route, X } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { artistColor } from "@/lib/artist-color";
 import { EDGE_KINDS, type ArtistGraph, type EdgeKind } from "@/lib/artist-graph-types";
 import { artistHref } from "@/lib/entity-links";
+import { artistPath } from "@/lib/relations-path";
+import { replayMonth, replayStep, type RelationsTimeline } from "@/lib/relations-replay";
 import {
   CANVAS_BACKGROUND,
   OTHER_GALAXY_COLOR,
@@ -17,11 +19,14 @@ import {
   arrange,
   galaxyBoxes,
   galaxyColor,
-  galaxyRows,
+  galaxyLabel,
+  galaxyTitles,
   lensAvailable,
   lensColors,
   onCanvas,
   periodCounts,
+  pointsBox,
+  replayArrangement,
   yearOf,
   type LensColors,
   type RelationLens,
@@ -30,7 +35,8 @@ import {
 import { cn } from "@/lib/utils";
 import { RelationsEngine, type Emphasis, type EngineScene } from "./engine";
 import { ArtistSearch, KindToggles, Segmented } from "./relations-controls";
-import { RelationsPanel, galaxyLabel } from "./relations-panel";
+import { RelationsPanel } from "./relations-panel";
+import { ReplayBar } from "./relations-replay";
 
 type Status = "empty" | "building" | "ready";
 interface Payload {
@@ -46,8 +52,6 @@ const POLL_EMPTY_MS = 5_000;
 const POLL_BUILDING_MS = 30_000;
 /** A gesture hint stays this long. */
 const HINT_MS = 2_200;
-/** Galaxies this small get no name on the map. */
-const MIN_CAPTIONED = 3;
 /** A canvas this much taller than wide gets the map turned on its side. */
 const PORTRAIT_RATIO = 1.15;
 const FRAME = "h-[62vh] min-h-[420px] max-h-[820px] sm:h-[70vh]";
@@ -55,20 +59,39 @@ const FRAME = "h-[62vh] min-h-[420px] max-h-[820px] sm:h-[70vh]";
 const sameGraph = (a: ArtistGraph | null | undefined, b: ArtistGraph | null | undefined) =>
   !!a && !!b && a.builtAt === b.builtAt && a.nodes.length === b.nodes.length;
 
-/** The artist a shared link points at (`?artist=<MBID>`), if they are on the map. */
-function linkedArtist(graph: ArtistGraph): { index: number | null; missing: boolean } {
-  if (typeof window === "undefined") return { index: null, missing: false };
-  const id = new URLSearchParams(window.location.search).get("artist")?.toLowerCase();
-  if (!id) return { index: null, missing: false };
-  const index = graph.nodes.findIndex((n) => n.id.toLowerCase() === id);
-  return index >= 0 ? { index, missing: false } : { index: null, missing: true };
+/** Every month of the replay glides into the next for this share of its time on screen. */
+const REPLAY_GLIDE = 0.9;
+
+interface Replay {
+  timeline: RelationsTimeline;
+  /** Offset from the first month. */
+  month: number;
+  playing: boolean;
 }
 
-/** Keeps the address in step with the chosen artist, so the view can be shared. */
-function writeArtist(id: string | null): void {
+/** What a shared link points at: an artist (`?artist=<MBID>`), or the way from them to another (`&to=<MBID>`). */
+function linkedArtists(graph: ArtistGraph): { index: number | null; to: number | null; missing: boolean } {
+  if (typeof window === "undefined") return { index: null, to: null, missing: false };
+  const params = new URLSearchParams(window.location.search);
+  const find = (key: string) => {
+    const id = params.get(key)?.toLowerCase();
+    return id ? graph.nodes.findIndex((n) => n.id.toLowerCase() === id) : null;
+  };
+  const [index, to] = [find("artist"), find("to")];
+  return {
+    index: index !== null && index >= 0 ? index : null,
+    to: index !== null && index >= 0 && to !== null && to >= 0 && to !== index ? to : null,
+    missing: index === -1 || to === -1,
+  };
+}
+
+/** Keeps the address in step with what is chosen, so the view can be shared. */
+function writeArtists(id: string | null, to: string | null = null): void {
   const url = new URL(window.location.href);
-  if (id) url.searchParams.set("artist", id);
-  else url.searchParams.delete("artist");
+  for (const [key, value] of [["artist", id], ["to", to]] as const) {
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+  }
   window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
@@ -152,9 +175,13 @@ function RelationsMap({
   const locale = useLocale();
   const keysId = useId();
 
-  const [start] = useState(() => linkedArtist(graph));
+  const [start] = useState(() => linkedArtists(graph));
   const [selected, setSelected] = useState<number | null>(start.index);
   const [missing, setMissing] = useState(start.missing);
+  const [target, setTarget] = useState<number | null>(start.to);
+  const [picking, setPicking] = useState(false);
+  const [replay, setReplay] = useState<Replay | null>(null);
+  const [replayLoad, setReplayLoad] = useState<"loading" | "failed" | null>(null);
   const [period, setPeriod] = useState<RelationPeriod>("all");
   const [lens, setLens] = useState<RelationLens>("galaxy");
   const [shown, setShown] = useState<ReadonlySet<EdgeKind>>(() => new Set(EDGE_KINDS));
@@ -177,9 +204,21 @@ function RelationsMap({
   const hintTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // ── What the map shows ──────────────────────────────────────────────
-  const counts = useMemo(() => periodCounts(graph, periods, period), [graph, periods, period]);
-  const arrangement = useMemo(() => arrange(graph, counts, portrait), [graph, counts, portrait]);
-  const boxes = useMemo(() => galaxyBoxes(graph, arrangement), [graph, arrangement]);
+  const timeline = replay?.timeline ?? null;
+  const month = replay?.month ?? 0;
+  const now = useMemo(() => (timeline ? replayMonth(timeline, month) : null), [timeline, month]);
+  const periodListens = useMemo(
+    () => periodCounts(graph, periods, timeline ? "all" : period),
+    [graph, periods, period, timeline],
+  );
+  const counts = now?.counts ?? periodListens;
+  const settled = useMemo(() => arrange(graph, periodListens, portrait), [graph, periodListens, portrait]);
+  const boxes = useMemo(() => galaxyBoxes(graph, settled), [graph, settled]);
+  // While replaying, artists grow where they will end up: the map doesn't move, it fills.
+  const arrangement = useMemo(
+    () => (now ? replayArrangement(graph, settled, now.counts, Math.max(1, ...periodListens)) : settled),
+    [graph, settled, now, periodListens],
+  );
   const palette = useMemo(
     () => lensColors(graph, lens, (n) => onCanvas(artistColor({ mbid: n.id, name: n.name }).bg)),
     [graph, lens],
@@ -190,24 +229,40 @@ function RelationsMap({
   const labelKey = labels.join("\n");
   const captions = useMemo(() => {
     const names = labelKey.split("\n");
-    return galaxyRows(graph, counts)
-      .filter((row) => row.size >= MIN_CAPTIONED && names[row.index])
-      .map((row) => ({
-        c: row.index,
-        text: names[row.index].charAt(0).toLocaleUpperCase(locale) + names[row.index].slice(1),
-        color: lens === "galaxy" ? galaxyColor(graph, row.index) : OTHER_GALAXY_COLOR,
-      }));
+    return galaxyTitles(graph, counts, names, locale).map((title) => ({
+      ...title,
+      color: lens === "galaxy" ? galaxyColor(graph, title.c) : OTHER_GALAXY_COLOR,
+    }));
   }, [graph, counts, lens, labelKey, locale]);
   const scene = useMemo<EngineScene>(
-    () => ({ graph, counts, arrangement, colors: palette.colors, captions }),
-    [graph, counts, arrangement, palette, captions],
+    () => ({
+      graph,
+      counts,
+      arrangement,
+      colors: palette.colors,
+      captions,
+      replay: now && timeline ? { fresh: now.fresh, glide: replayStep(timeline.months) * REPLAY_GLIDE } : null,
+    }),
+    [graph, counts, arrangement, palette, captions, now, timeline],
   );
   const members = useMemo(() => {
     if (theme !== null) return graph.nodes.flatMap((n, i) => (n.themes.includes(theme) ? [i] : []));
     if (galaxy !== null) return graph.nodes.flatMap((n, i) => (n.c === galaxy ? [i] : []));
     return null;
   }, [graph, theme, galaxy]);
-  const emphasis = useMemo<Emphasis>(() => ({ selected, members, ring }), [selected, members, ring]);
+  const path = useMemo(
+    () => (selected !== null && target !== null ? artistPath(graph, selected, target, shown) : null),
+    [graph, selected, target, shown],
+  );
+  const emphasis = useMemo<Emphasis>(
+    () => ({
+      selected,
+      members,
+      ring: ring ?? (path ? null : target),
+      path: path && { nodes: path.nodes, kinds: path.steps.map((step) => step.kinds[0]) },
+    }),
+    [selected, members, ring, path, target],
+  );
 
   // ── Choosing ────────────────────────────────────────────────────────
   /** Brings the map back in view when a list under it was used (phones). */
@@ -220,15 +275,55 @@ function RelationsMap({
     el.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
   };
 
+  /** Lets go of everything chosen. */
+  const release = () => {
+    setSelected(null);
+    setTarget(null);
+    setPicking(false);
+    setRing(null);
+    setMissing(false);
+    writeArtists(null);
+  };
+
+  /** Shows the way from one artist to another, on the map and beside it. */
+  const showPath = (from: number, to: number) => {
+    setSelected(from);
+    setTarget(to);
+    setPicking(false);
+    setRing(null);
+    setMissing(false);
+    setGalaxy(null);
+    setTheme(null);
+    writeArtists(graph.nodes[from].id, graph.nodes[to].id);
+    const box = pointsBox(settled, artistPath(graph, from, to, shown)?.nodes ?? [from, to]);
+    if (box) engine?.showBox(box);
+    reveal();
+  };
+
   const choose = (index: number | null, fromList: boolean) => {
+    if (picking && selected !== null) {
+      // The next artist picked is the other end. A click beside a point changes nothing: small targets are missed.
+      if (index !== null && index !== selected) showPath(selected, index);
+      return;
+    }
+    if (index === null) {
+      release();
+      return;
+    }
     setSelected(index);
+    setTarget(null);
     setMissing(false);
     setRing(null);
-    writeArtist(index === null ? null : graph.nodes[index].id);
-    if (index !== null && fromList) {
+    writeArtists(graph.nodes[index].id);
+    if (fromList) {
       engine?.focusNode(index);
       reveal();
     }
+  };
+
+  const startPicking = () => {
+    setReplay(null);
+    setPicking(true);
   };
 
   const chooseGalaxy = (c: number | null) => {
@@ -238,8 +333,7 @@ function RelationsMap({
       if (selected === null) engine?.reset();
       return;
     }
-    setSelected(null);
-    writeArtist(null);
+    release();
     const box = boxes[c];
     if (box) engine?.showBox(box);
     reveal();
@@ -249,9 +343,34 @@ function RelationsMap({
     setTheme(name);
     setGalaxy(null);
     if (name === null) return;
-    setSelected(null);
-    writeArtist(null);
+    release();
     engine?.reset();
+  };
+
+  // ── Replay ──────────────────────────────────────────────────────────
+  const loading = useRef(false);
+  const startReplay = async () => {
+    if (loading.current) return;
+    loading.current = true;
+    setReplayLoad("loading");
+    try {
+      const res = await fetch("/api/relations/timeline");
+      if (!res.ok) throw new Error(String(res.status));
+      const body = (await res.json()) as RelationsTimeline;
+      // Counts follow the node order of one build. Another one means a newer map is waiting.
+      if (body.builtAt !== graph.builtAt || body.counts.length !== graph.nodes.length) throw new Error("other build");
+      release();
+      setGalaxy(null);
+      setTheme(null);
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      setReplay({ timeline: body, month: 0, playing: !calm });
+      setReplayLoad(null);
+      engine?.reset();
+    } catch {
+      setReplayLoad("failed");
+    } finally {
+      loading.current = false;
+    }
   };
 
   const toggleKind = (kind: EdgeKind) =>
@@ -311,15 +430,22 @@ function RelationsMap({
     };
   }, []);
 
+  const openLink = useEffectEvent((map: RelationsEngine) => {
+    if (start.index === null) return;
+    const box = start.to !== null ? pointsBox(settled, path?.nodes ?? [start.index, start.to]) : null;
+    if (box) map.showBox(box, true);
+    else map.focusNode(start.index, true);
+  });
+
   // The kinds shown go first: the first scene draws its links from them.
   useEffect(() => engine?.setShown(shown), [engine, shown]);
   useEffect(() => engine?.setScene(scene), [engine, scene]);
   useEffect(() => engine?.setEmphasis(emphasis), [engine, emphasis]);
   useEffect(() => engine?.setFree(full), [engine, full]);
-  // A shared link opens on its artist.
+  // A shared link opens on its artist, or on the way between its two.
   useEffect(() => {
-    if (engine && start.index !== null) engine.focusNode(start.index, true);
-  }, [engine, start.index]);
+    if (engine) openLink(engine);
+  }, [engine]);
 
   // Full screen: the page behind stops scrolling, Escape leaves.
   useEffect(() => {
@@ -339,6 +465,7 @@ function RelationsMap({
 
   const lenses = RELATION_LENSES.filter((l) => lensAvailable(graph, l));
   const picked = selected !== null ? graph.nodes[selected] : null;
+  const targeted = target !== null ? graph.nodes[target] : null;
 
   return (
     <div
@@ -350,18 +477,50 @@ function RelationsMap({
       <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <Segmented
           label={t("period.label")}
-          value={period}
-          onChange={setPeriod}
+          value={replay ? null : period}
+          onChange={(p) => {
+            setReplay(null);
+            setPeriod(p);
+          }}
           options={RELATION_PERIODS.map((p) => ({ value: p, label: t(`period.${p}`) }))}
         />
+        {webgl && (
+          <button
+            type="button"
+            aria-pressed={!!replay}
+            disabled={replayLoad === "loading"}
+            onClick={() => (replay ? setReplay(null) : void startReplay())}
+            className={cn(
+              "focus-visible:ring-ring inline-flex items-center justify-center gap-2 self-start rounded-md border px-3 py-1.5 text-sm font-medium outline-none focus-visible:ring-2 disabled:opacity-60 pointer-coarse:py-2.5",
+              replay ? "bg-primary text-primary-foreground border-transparent" : "hover:bg-muted",
+            )}
+          >
+            {replayLoad === "loading" ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <History className="size-4" aria-hidden />
+            )}
+            {t("replay.start")}
+          </button>
+        )}
         <Segmented
           label={t("color.label")}
           value={lens}
           onChange={setLens}
           options={lenses.map((l) => ({ value: l, label: t(`color.${l}`) }))}
         />
-        <ArtistSearch graph={graph} onPick={(index) => choose(index, true)} onActive={setRing} />
+        <ArtistSearch
+          graph={graph}
+          onPick={(index) => choose(index, true)}
+          onActive={setRing}
+          className="sm:ml-auto sm:w-60"
+        />
       </div>
+      {replayLoad === "failed" && (
+        <p role="alert" className="text-muted-foreground text-sm">
+          {t("replay.error")}
+        </p>
+      )}
       <div className="flex shrink-0 flex-col gap-x-4 gap-y-2 sm:flex-row sm:flex-wrap sm:items-center">
         <div className={cn(full && "max-sm:hidden")}>
           <KindToggles shown={shown} onToggle={toggleKind} />
@@ -437,8 +596,13 @@ function RelationsMap({
                   </MapButton>
                 </div>
 
-                {/* A gesture left to the page: say how to use it on the map. */}
+                {/* A gesture left to the page: say how to use it on the map. Else, what the next click does. */}
                 <div className="pointer-events-none absolute inset-x-3 bottom-14 flex justify-center" role="status" aria-live="polite">
+                  {picking && !hint && (
+                    <p className="animate-in fade-in rounded-full bg-white px-3.5 py-1.5 text-center text-xs font-medium text-[#0c0c12] shadow-lg duration-150 max-lg:hidden">
+                      {t("path.pickHint")}
+                    </p>
+                  )}
                   {hint && (
                     <p className="animate-in fade-in rounded-full bg-white px-3.5 py-1.5 text-center text-xs font-medium text-[#0c0c12] shadow-lg duration-150">
                       {hint === "wheel" ? t("hint.wheel", { key: mod }) : t("hint.twoFingers")}
@@ -484,22 +648,47 @@ function RelationsMap({
                       className="size-3 shrink-0 rounded-full"
                       style={{ background: palette.colors[selected] }}
                     />
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        href={artistHref({ mbid: picked.id, name: picked.name })}
-                        prefetch={false}
-                        className="block truncate text-sm font-semibold underline-offset-4 hover:underline pointer-coarse:py-0.5"
+                    {picking || targeted ? (
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">
+                          {targeted ? t("path.title", { from: picked.name, to: targeted.name }) : t("path.pickHint")}
+                        </p>
+                        <p className="truncate text-xs text-white/65">
+                          {!targeted
+                            ? t("path.pickFrom", { name: picked.name })
+                            : path
+                              ? t("path.between", { count: path.nodes.length - 2 })
+                              : t("path.noneShort")}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={artistHref({ mbid: picked.id, name: picked.name })}
+                          prefetch={false}
+                          className="block truncate text-sm font-semibold underline-offset-4 hover:underline pointer-coarse:py-0.5"
+                        >
+                          {picked.name}
+                        </Link>
+                        <p className="truncate text-xs text-white/65">
+                          {labels[picked.c]} · {t("listens", { count: counts[selected] ?? 0 })}
+                        </p>
+                      </div>
+                    )}
+                    {!picking && !targeted && (
+                      <button
+                        type="button"
+                        onClick={startPicking}
+                        aria-label={t("path.find")}
+                        className="shrink-0 rounded-md p-2 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 pointer-coarse:p-3"
                       >
-                        {picked.name}
-                      </Link>
-                      <p className="truncate text-xs text-white/65">
-                        {labels[picked.c]} · {t("listens", { count: counts[selected] ?? 0 })}
-                      </p>
-                    </div>
+                        <Route className="size-4" aria-hidden />
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => choose(null, false)}
-                      aria-label={t("close")}
+                      onClick={() => (picking ? setPicking(false) : choose(null, false))}
+                      aria-label={t(picking ? "path.cancel" : "close")}
                       className="shrink-0 rounded-md p-2 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 pointer-coarse:p-3"
                     >
                       <X className="size-4" aria-hidden />
@@ -510,7 +699,20 @@ function RelationsMap({
             )}
           </div>
 
-          {graph.themes.length > 0 && (
+          {replay && now && (
+            <ReplayBar
+              graph={graph}
+              timeline={replay.timeline}
+              month={replay.month}
+              now={now}
+              playing={replay.playing}
+              onMonth={(at) => setReplay((cur) => cur && { ...cur, month: at })}
+              onPlaying={(playing) => setReplay((cur) => cur && { ...cur, playing })}
+              onClose={() => setReplay(null)}
+            />
+          )}
+
+          {graph.themes.length > 0 && !replay && (
             <div
               className={cn("flex shrink-0 flex-wrap items-center gap-1.5", full && "max-lg:hidden")}
               role="group"
@@ -544,6 +746,21 @@ function RelationsMap({
           galaxy={galaxy}
           onSelect={(index) => choose(index, true)}
           onGalaxy={chooseGalaxy}
+          target={target}
+          path={path}
+          picking={picking}
+          onPicking={(on) => (on ? startPicking() : setPicking(false))}
+          onTarget={(index) => choose(index, true)}
+          onSwap={() => {
+            if (selected !== null && target !== null) showPath(target, selected);
+          }}
+          onRing={setRing}
+          onPoint={(index) => {
+            setRing(index);
+            engine?.focusNode(index);
+            reveal();
+          }}
+          onAllLinks={shown.size < EDGE_KINDS.length ? () => setShown(new Set(EDGE_KINDS)) : null}
           className={cn(full && "min-h-0 overflow-y-auto overscroll-contain pr-1 max-lg:hidden")}
         />
       </div>

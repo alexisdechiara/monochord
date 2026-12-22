@@ -14,7 +14,8 @@ export function Segmented<T extends string>({
   onChange,
   label,
 }: {
-  value: T;
+  /** Null when none applies for now. */
+  value: T | null;
   options: readonly { value: T; label: string }[];
   onChange: (v: T) => void;
   label: string;
@@ -102,13 +103,21 @@ export function ArtistSearch({
   graph,
   onPick,
   onActive,
+  label,
+  autoFocus = false,
+  className,
 }: {
   graph: ArtistGraph;
   onPick: (index: number) => void;
   /** The match the arrows are on (or the first one), to point at it on the map. */
   onActive: (index: number | null) => void;
+  /** What is searched for, when it isn't just "an artist". */
+  label?: string;
+  autoFocus?: boolean;
+  className?: string;
 }) {
   const t = useTranslations("Relations");
+  const name = label ?? t("search");
   const format = useFormatter();
   const listId = useId();
   const [query, setQuery] = useState("");
@@ -135,7 +144,7 @@ export function ArtistSearch({
   };
 
   return (
-    <div className="relative min-w-0 sm:ml-auto sm:w-60">
+    <div className={cn("relative min-w-0", className)}>
       <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" aria-hidden />
       <input
         type="search"
@@ -166,15 +175,16 @@ export function ArtistSearch({
             change("");
           }
         }}
-        placeholder={t("search")}
-        aria-label={t("search")}
+        placeholder={name}
+        aria-label={name}
+        autoFocus={autoFocus}
         className="border-input bg-background focus-visible:ring-ring h-9 w-full rounded-md border pr-2 pl-8 text-sm outline-none focus-visible:ring-2 pointer-coarse:h-11"
       />
       {showList && (
         <ul
           id={listId}
           role="listbox"
-          aria-label={t("search")}
+          aria-label={name}
           className="bg-popover absolute right-0 left-0 z-50 mt-1 overflow-hidden rounded-md border shadow-md"
         >
           {results.length === 0 ? (

@@ -290,6 +290,42 @@
       "similar": "similar",
       "session": "played together"
     },
+    "path": {
+      "find": "Path to another artist",
+      "pick": "Pick the artist to reach from {name}, here or on the map.",
+      "pickHint": "Pick the other artist",
+      "pickFrom": "Starting from {name}",
+      "search": "To which artist?",
+      "cancel": "Cancel the path search",
+      "title": "From {from} to {to}",
+      "between": "{count, plural, =0 {Linked directly} one {Linked through # artist} other {Linked through # artists}}",
+      "show": "Show {name} on the map",
+      "kinds": {
+        "genre": "Same genre",
+        "collab": "Worked together",
+        "member": "A band and one of its members",
+        "similar": "Rated similar by ListenBrainz",
+        "session": "Played one after the other in your sessions"
+      },
+      "genres": ": {genres}",
+      "none": "No path links these two artists.",
+      "noneShown": "No path with the links shown.",
+      "noneShort": "No path between them",
+      "allLinks": "Show every link",
+      "swap": "Swap"
+    },
+    "replay": {
+      "start": "Replay",
+      "label": "Month-by-month replay",
+      "play": "Play the replay",
+      "pause": "Pause",
+      "slider": "Month shown",
+      "close": "Leave the replay",
+      "heard": "{count, plural, one {# artist on the map} other {# artists on the map}}",
+      "top": "{name} on top",
+      "fresh": "{count, plural, one {# new artist} other {# new artists}}",
+      "error": "The replay couldn't be loaded. Try again in a moment."
+    },
     "themes": {
       "label": "Themes"
     },
@@ -317,7 +353,10 @@
     "openArtist": "Open the artist page",
     "close": "Close",
     "summary": "{artists, plural, one {# artist} other {# artists}}, {links, plural, one {# link} other {# links}}",
-    "sources": "Genres, collaborations and bands come from MusicBrainz, similar artists from ListenBrainz, and “played together” from your own listening sessions."
+    "sources": "Genres, collaborations and bands come from MusicBrainz, similar artists from ListenBrainz, and “played together” from your own listening sessions.",
+    "picture": {
+      "title": "{name}'s music map"
+    }
   },
   "Entity": {
     "track": "Track",
@@ -837,6 +876,11 @@
       "hint": "Point at or tap a country",
       "total": "{count, plural, one {# artist} other {# artists}} from {countries, plural, one {# country} other {# countries}}"
     },
+    "relations": {
+      "title": "Your artist galaxies",
+      "subtitle": "{count, plural, one {# artist} other {# artists}} linked by genres, collaborations and your listening sessions",
+      "open": "Explore the map"
+    },
     "releases": {
       "title": "New from your artists",
       "subtitle": "Albums, EPs and singles from the last 4 months, and what’s coming",
@@ -1011,7 +1055,13 @@
     "native": "Share…",
     "nativeHint": "Opens your device’s share menu",
     "download": "Download image",
-    "downloadHint": "1200 × 630 PNG, for social networks",
+    "downloadHint": "PNG {width} × {height}, for social networks",
+    "format": "Picture shape",
+    "formats": {
+      "landscape": "Landscape",
+      "square": "Square",
+      "story": "Story"
+    },
     "embed": "Embed",
     "embedHint": "Iframe code for a blog or a website",
     "publicNote": "These stats are public: anyone can share them, visitors included.",
@@ -1360,6 +1410,7 @@
           "rediscover": "To rediscover",
           "records": "Streaks and records",
           "world-map": "World map of artists",
+          "relations": "Map of relations between artists",
           "releases": "New releases",
           "insight": "Today’s fact"
         }

@@ -26,6 +26,7 @@ import { GenreBar } from "@/components/achordion/overview/genre-bar";
 import { TopAlbumsBars } from "@/components/achordion/overview/top-albums-bars";
 import { LatestLoves } from "@/components/achordion/overview/latest-loves";
 import { RecordsGrid } from "@/components/achordion/overview/records-grid";
+import { RelationsCard } from "@/components/achordion/overview/relations-card";
 import { WorldMapCard } from "@/components/achordion/overview/world-map-card";
 import { RecentReleasesCard } from "@/components/achordion/overview/recent-releases-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -348,6 +349,11 @@ async function HistoryCards() {
         }
       >
         <WorldMapCard name={ownerUsername()} />
+      </Suspense>
+    ),
+    relations: (
+      <Suspense fallback={null}>
+        <RelationsCard />
       </Suspense>
     ),
     "top-artists": stats.topArtists.length === 0 ? null : (

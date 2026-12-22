@@ -290,6 +290,42 @@
       "similar": "similaire",
       "session": "écoutés ensemble"
     },
+    "path": {
+      "find": "Chemin vers un autre artiste",
+      "pick": "Choisis l’artiste à rejoindre depuis {name}, ici ou sur la carte.",
+      "pickHint": "Choisis l’autre artiste",
+      "pickFrom": "Au départ de {name}",
+      "search": "Vers quel artiste ?",
+      "cancel": "Annuler la recherche de chemin",
+      "title": "De {from} à {to}",
+      "between": "{count, plural, =0 {Reliés directement} one {Reliés par # artiste} other {Reliés par # artistes}}",
+      "show": "Montrer {name} sur la carte",
+      "kinds": {
+        "genre": "Même genre",
+        "collab": "Ont collaboré",
+        "member": "Un groupe et l’un de ses membres",
+        "similar": "Jugés similaires par ListenBrainz",
+        "session": "Écoutés à la suite dans tes sessions"
+      },
+      "genres": " : {genres}",
+      "none": "Aucun chemin ne relie ces deux artistes.",
+      "noneShown": "Aucun chemin avec les liens affichés.",
+      "noneShort": "Aucun chemin entre eux",
+      "allLinks": "Afficher tous les liens",
+      "swap": "Inverser"
+    },
+    "replay": {
+      "start": "Relecture",
+      "label": "Relecture mois par mois",
+      "play": "Lancer la relecture",
+      "pause": "Mettre en pause",
+      "slider": "Mois affiché",
+      "close": "Quitter la relecture",
+      "heard": "{count, plural, one {# artiste sur la carte} other {# artistes sur la carte}}",
+      "top": "{name} en tête",
+      "fresh": "{count, plural, one {# nouvel artiste} other {# nouveaux artistes}}",
+      "error": "La relecture n’a pas pu être chargée. Réessaie dans un instant."
+    },
     "themes": {
       "label": "Thèmes"
     },
@@ -317,7 +353,10 @@
     "openArtist": "Voir la page de l’artiste",
     "close": "Fermer",
     "summary": "{artists, plural, one {# artiste} other {# artistes}}, {links, plural, one {# lien} other {# liens}}",
-    "sources": "Genres, collaborations et groupes viennent de MusicBrainz, les artistes similaires de ListenBrainz, et « écoutés ensemble » de tes propres sessions d’écoute."
+    "sources": "Genres, collaborations et groupes viennent de MusicBrainz, les artistes similaires de ListenBrainz, et « écoutés ensemble » de tes propres sessions d’écoute.",
+    "picture": {
+      "title": "La carte musicale {elide, select, yes {d’{name}} other {de {name}}}"
+    }
   },
   "Entity": {
     "track": "Titre",
@@ -837,6 +876,11 @@
       "hint": "Survole ou touche un pays",
       "total": "{count, plural, one {# artiste} other {# artistes}} de {countries, plural, one {# pays} other {# pays}}"
     },
+    "relations": {
+      "title": "Tes galaxies d’artistes",
+      "subtitle": "{count, plural, one {# artiste relié} other {# artistes reliés}} par leurs genres, leurs collaborations et tes sessions d’écoute",
+      "open": "Explorer la carte"
+    },
     "releases": {
       "title": "Nouveautés de tes artistes",
       "subtitle": "Albums, EP et singles des 4 derniers mois, et ce qui arrive",
@@ -1011,7 +1055,13 @@
     "native": "Partager…",
     "nativeHint": "Ouvre le menu de partage de ton appareil",
     "download": "Télécharger l’image",
-    "downloadHint": "PNG 1200 × 630, pour les réseaux sociaux",
+    "downloadHint": "PNG {width} × {height}, pour les réseaux sociaux",
+    "format": "Format de l’image",
+    "formats": {
+      "landscape": "Paysage",
+      "square": "Carré",
+      "story": "Story"
+    },
     "embed": "Intégrer",
     "embedHint": "Code iframe pour un blog ou un site",
     "publicNote": "Ces stats sont publiques : tout le monde peut les partager, visiteurs compris.",
@@ -1360,6 +1410,7 @@
           "rediscover": "À réécouter",
           "records": "Séries et records",
           "world-map": "Carte du monde des artistes",
+          "relations": "Carte des relations entre artistes",
           "releases": "Nouveautés",
           "insight": "Le fait du jour"
         }
