@@ -35,7 +35,7 @@ What was removed from Achordion and must not come back without the owner asking:
 - `lib/owner-name.ts` (`ownerUsername()`) reads `OWNER_USERNAME`. Profile routes live in `app/(app)/(profil)/` at `/`, `/listens`, `/stats`, `/loves`.
 - `lib/owner-name.ts` also holds the pure checks (`isOwnerName`, `checkOwner`); `lib/owner.ts` (server-only) wraps them with the session: `currentViewer()`, `isOwner()`, `requireOwner()`.
 - **Every write server action calls `requireOwner()` first**, before reading the token or the input, and returns its error code on failure. See `app/(app)/track/actions.ts`.
-- The server-side ListenBrainz token (`LISTENBRAINZ_TOKEN`) is read only through `getLbTokenForRequest()` (`lib/lb-token.ts`), which returns it only when `isOwner()` (rule in `lib/lb-token-policy.ts`, unit-tested). It is never sent to the client, put in a cookie or logged. ListenBrainz reads are always anonymous.
+- The server-side ListenBrainz token (`LISTENBRAINZ_TOKEN`) is read only through `getLbTokenForRequest()` (`lib/lb-token.ts`), which returns it only when `isOwner()` (rule in `lib/lb-token-policy.ts`, unit-tested). One exception: `getLbTokenForKeptActions()`, for `lib/outbox.ts` only, sends without a session what the owner did while ListenBrainz was down (see "Kept actions"). It is never sent to the client, put in a cookie or logged. ListenBrainz reads are always anonymous.
 - Only the owner can sign in: the Auth.js `signIn` callback sends any other MusicBrainz account to `/login?error=NotOwner`. The session exposes `user.isOwner` for client islands.
 - Visitors get no write buttons: owner controls are client islands gated on `session.user.isOwner`, and the server render has no session, so the HTML never contains them.
 - `/api/user/[name]/*` only serve `OWNER_USERNAME` (404 for anyone else). Their ListenBrainz reads are memoized a few seconds in memory (`lib/short-memo.ts`): every visitor polls the same data. When ListenBrainz fails they answer with the reason (an id), never the technical message: see "When ListenBrainz fails".
@@ -80,7 +80,7 @@ What was removed from Achordion and must not come back without the owner asking:
 - **No page waits for ListenBrainz before its first paint.** The owner's loves are a promise handed unawaited to `<LovedTracksProvider>`; the profile header gives the playing track 800 ms, then the browser polls. Don't put a cache around a result computed from ListenBrainz: it also remembers "nothing" after one failed call.
 - Next bundles these modules several times, so their state (gates, cache, journal) lives on `globalThis` and **`instanceof` isn't reliable between copies**: use `failureOf()`, `refusalOf()`, or `ListenBrainzError`, which redefines it.
 - `tuneOutboundConnections()` (`lib/outbound-network.ts`, first thing in `instrumentation.ts`) gives a connection attempt 4 s instead of Node's 250 ms and tries IPv4 first. The Alpine image always gets IPv6 addresses the container can't reach, and without this most calls failed with `fetch failed`. Keep it.
-- `LISTENBRAINZ_API_URL` / `LISTENBRAINZ_LABS_API_URL` point the client at another server: that is how to try each kind of failure against a local stand-in.
+- `LISTENBRAINZ_API_URL` / `LISTENBRAINZ_LABS_API_URL` / `MUSICBRAINZ_API_URL` point the clients at another server. `node tests/stand-in/server.mjs` is one (port 4010): `/__mode?set=e500|e429|e401|html|slow|reset|ok[&only=<part of the path>]` makes it fail the way the real ones do, `/__log` lists what it received.
 
 ### When ListenBrainz fails
 
@@ -88,6 +88,14 @@ What was removed from Achordion and must not come back without the owner asking:
 - **The technical message is for the signed-in owner only** (their choice). It stays in the log and in the journal (`lib/upstream-journal.ts`, in memory, the last hour is shown); `/api/upstream-status` gives everyone the state and the reasons, and adds endpoint, code and message when `isOwner()`. Don't send `failure.detail` to the client any other way.
 - A card shows `<StatErrorNotice reason>`; inside `<StatErrorScope>` the page shows one banner instead, with the reason, "See more" and "Retry". While that banner is up the page refreshes itself after 30 s, 1 min and 2 min (visible tab only), then leaves it to "Retry". "See more" (`<UpstreamDetailsButton>`, `openUpstreamDetails()`) opens the one status dialog mounted in the app layout.
 - Notifications (`useUpstreamToasts()`, rules in `lib/upstream-notice.ts`) are for the owner only, each with "See more": always for an action that didn't go through; once per 10 minutes for a poll or a background call that fails, never while the banner says it; once when ListenBrainz answers again.
+
+### Kept actions
+
+- A love, unlove or deletion that ListenBrainz can't take right now (any reason but `rejected`) is kept in the `pending_actions` table and sent by itself: `deliver()` in `lib/outbox.ts` (rules in `lib/outbox-core.ts`, storage in `lib/db/outbox-store.ts`, both tested). The action answers `{ ok: true, kept: reason }`. Without a database it fails as before.
+- **Only keep what can be sent twice without harm**: after a timeout nobody knows if the first try went through. A correction (`editListenAction`) sends a new listen, so it is never kept.
+- One row per track or listen (`outboxKey()`); a newer click replaces the row under a new id, and sends about the same key never overlap (`inTurn()`), so the last click wins. Rounds start from a timer (`startOutbox()`, `instrumentation.ts`), 1 to 5 minutes apart while they fail, stop at the first failure, and also run as soon as another change goes through.
+- What is waiting already shows: `withPendingLoves()` in the app layout, `withoutPendingUnloves()` in `lib/loves.ts`, and a deleted listen leaves the history at once. **Listens read straight from ListenBrainz go through `withoutDeletedListens()`** before they are shown.
+- Only the owner sees the list (`pending` in `/api/upstream-status`, `<PendingActions>` in the status dialog: send now, cancel). A refused action stays there, isn't retried by itself, and a refused love no longer shows (a refused deletion stays hidden until its 48 h mark expires).
 
 ### Admin space
 
@@ -111,6 +119,11 @@ What was removed from Achordion and must not come back without the owner asking:
 - Pages render blocks through `<BlockGrid layout blocks>` (`components/achordion/block-grid.tsx`): one column on phones, a 6-column grid from `lg`, widths full / two-thirds / half / third, a block can be kept off phones.
 - **Free builder**: the owner can add up to `MAX_CUSTOM_BLOCKS` notes (`text-<id>`, plain text, never HTML) and pictures (`image-<id>`) to the overview; they live in the layout with their `content` and render through `<CustomBlock>`. Pictures upload to `POST /admin/media` (owner-only route handler, 8 MB max), are converted once by sharp (`lib/image-encode.ts`) to AVIF + WebP (1600 px) in `DATA_DIR/media`, and are served by `/media/<id>` with `Accept` negotiation and a one-year immutable cache. Each save keeps the replaced arrangement in `layout.<page>.versions` (10 kept); pictures no layout or version uses are deleted (after an hour's grace).
 - Site-wide settings (`layout.global`): content width and spacing are the CSS variables `--page-max` / `--page-gap` (defaults in `globals.css`, overrides injected as `<style id="monochord-layout">`); use `max-w-(--page-max)` and `gap-(--page-gap)` instead of fixed values in page shells. Hidden tabs only leave the profile menu.
+
+### Installed app
+
+- `app/manifest.ts` makes the site installable (language of the visitor, colours of the owner's light theme, shortcuts to the tabs that aren't hidden; pure rules in `lib/web-manifest.ts`). Icons are `public/icons/*.png`, made from `app/icon.svg` by `scripts/build-app-icons.mjs`. **No service worker on purpose**: browsers don't need one to install, and cached pages would outlive a deploy.
+- `<SystemBarColor>` keeps `<meta name="theme-color">` on the page's background when the visitor switches light / dark. The header's ⋯ menu (below `md`) shows "Install the app" only when the browser fired `beforeinstallprompt` (`components/layout/install-app.ts`).
 
 ### Public URL
 
@@ -557,7 +570,7 @@ Iframe-friendly widgets at `/embed/track/<mbid>` (180px) and `/embed/album/<mbid
 - `npm run dev` for local. **Both dev AND the production build use webpack, not Turbopack.** See the next subsection for the why.
 - **Typecheck before committing:** `npx --no-install tsc --noEmit`. The project ships TS strict.
 - **Lint:** `npx --no-install eslint <files>`.
-- **Smoke tests:** `npm run e2e` runs the Playwright suite under `tests/e2e/` against a fresh `next build && next start` boot. The same suite runs against an arbitrary deployment via `E2E_BASE_URL=https://… npm run e2e` (skips the local web server). CI runs it on every PR + push to main via `.github/workflows/e2e.yml`. Coverage is intentionally a small surface area: the profile pages, one canonical artist/release-group/recording, the French interface, and the utility routes (robots, sitemap, OG image, auth providers). Add to it when you find a regression class the existing specs would have caught.
+- **Smoke tests:** `npm run e2e` runs the Playwright suite under `tests/e2e/` against a fresh `next build && next start` boot. The same suite runs against an arbitrary deployment via `E2E_BASE_URL=https://… npm run e2e` (skips the local web server). **The suite never calls ListenBrainz or MusicBrainz**: `playwright.config.ts` starts `tests/stand-in/server.mjs`, which answers with invented listens and the `STABLE_MBIDS`; a new page or call needs its answer added there. `E2E_LIVE=1` uses the real services. CI runs it on every PR + push to main via `.github/workflows/e2e.yml`. Coverage is intentionally a small surface area: the profile pages, one canonical artist/release-group/recording, the French interface, and the utility routes (robots, sitemap, OG image, auth providers). Add to it when you find a regression class the existing specs would have caught.
 - Commits follow a focused-and-themed style — see `git log --oneline` for the cadence. Subject lines describe what the user-facing change does, not the implementation.
 - Do not amend commits unless explicitly requested.
 - Production deploy is a Docker standalone build (see `Dockerfile` and the README). Nothing is deployed without the owner's explicit go-ahead.

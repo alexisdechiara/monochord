@@ -2,7 +2,9 @@ name: e2e
 
 # Smoke-test suite. Builds the app fresh, boots `next start` against
 # port 3000, runs the Playwright suite under `tests/e2e/`, uploads
-# the report on failure. ~3 min wall-clock.
+# the report on failure. ~3 min wall-clock. ListenBrainz and
+# MusicBrainz are replaced by tests/stand-in/server.mjs, so an outage
+# over there never turns this red.
 #
 # Triggers on PRs and on direct pushes to main. The same suite can
 # be run locally via `npm run e2e`, or against a deployed URL via

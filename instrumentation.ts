@@ -29,6 +29,9 @@ export async function register() {
   startDailyBackup();
   const { startHistorySync } = await import("./lib/listen-history");
   startHistorySync();
+  // Loves and deletions made while ListenBrainz was down leave from here.
+  const { startOutbox } = await import("./lib/outbox");
+  startOutbox();
   const { startCacheWarmup } = await import("./lib/cache-warmup");
   startCacheWarmup();
   // Optional AI usages (lib/ai/): nothing runs without a key and an enabled usage.

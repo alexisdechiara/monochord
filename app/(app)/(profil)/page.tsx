@@ -3,7 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getRecentListens, type Listen } from "@/lib/clients/listenbrainz";
-import { getListenHistory } from "@/lib/listen-history";
+import { getListenHistory, withoutDeletedListens } from "@/lib/listen-history";
 import { getGenreActivityStat } from "@/lib/lb-stats";
 import { loadLoves } from "@/lib/loves";
 import { overviewStats, makeLocalizer, peakHour, type OverviewStats } from "@/lib/overview-stats";
@@ -75,7 +75,7 @@ function SeeAll({ href, children }: { href: string; children: React.ReactNode })
 async function RecentListensCard({ name }: { name: string }) {
   const t = await getTranslations("Overview");
   // Ask for more than shown: duplicate submissions are filtered out.
-  const result = await getRecentListens(name, { count: 20 }).then(
+  const result = await getRecentListens(name, { count: 20 }).then(withoutDeletedListens).then(
     (listens) => statOk(listens.slice(0, RECENT_COUNT), null, () => false),
     (err: unknown) => statFromError<Listen[]>(err),
   );

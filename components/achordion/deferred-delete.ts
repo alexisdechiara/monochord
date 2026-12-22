@@ -4,6 +4,17 @@ import { toast } from "sonner";
 import { deleteListenAction } from "@/app/(app)/track/actions";
 import type { ListenBrainzErrorKey } from "@/lib/upstream-error";
 
+/** Puts a row back, for deletions the server kept for later. */
+const keptRows = new Map<string, () => void>();
+const rowKey = (msid: string, listenedAt: number) => `${listenedAt}:${msid}`;
+
+/** A kept deletion was cancelled: show its row again if this tab hid it. */
+export function restoreKeptRow(msid: string, listenedAt: number): void {
+  const key = rowKey(msid, listenedAt);
+  keptRows.get(key)?.();
+  keptRows.delete(key);
+}
+
 /** How long the owner has to undo a deletion. */
 export const UNDO_DELETE_MS = 8_000;
 
@@ -27,6 +38,7 @@ export function deleteWithUndo({
   labels,
   onDeleted,
   onUpstreamFailure,
+  onKept,
 }: {
   recordingMsid: string;
   listenedAt: number;
@@ -36,6 +48,8 @@ export function deleteWithUndo({
   onDeleted?: () => void;
   /** ListenBrainz didn't take the delete: say why (replaces the generic error). */
   onUpstreamFailure?: (reason: ListenBrainzErrorKey) => void;
+  /** ListenBrainz isn't answering: the server keeps the delete and sends it later. */
+  onKept?: (reason: ListenBrainzErrorKey) => void;
 }) {
   let canceled = false;
   hide();
@@ -59,6 +73,10 @@ export function deleteWithUndo({
       if (result.upstream && onUpstreamFailure) onUpstreamFailure(result.upstream);
       else toast.error(labels.error(result.error));
       return;
+    }
+    if (result.kept) {
+      keptRows.set(rowKey(recordingMsid, listenedAt), restore);
+      onKept?.(result.kept);
     }
     onDeleted?.();
   }, UNDO_DELETE_MS);

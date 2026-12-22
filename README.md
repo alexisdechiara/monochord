@@ -64,7 +64,7 @@ Environment variables are optional and always win over what the wizard saved; [`
 | --- | --- |
 | `OWNER_USERNAME` | ListenBrainz / MusicBrainz username shown by this instance. Set it to reserve the instance for that account (`ADMIN_USERNAME` works too) |
 | `ADMIN_PASSWORD` | Owner's password (plain, or a `scrypt$…` hash). With `OWNER_USERNAME`, the wizard is skipped and the owner just signs in |
-| `LISTENBRAINZ_TOKEN` | Owner's ListenBrainz token, for loves and deleting listens; only used server-side for the owner. With both this and `OWNER_USERNAME` set, the wizard is skipped |
+| `LISTENBRAINZ_TOKEN` | Owner's ListenBrainz token, for loves and deleting listens; only used server-side for the owner (a love or deletion made while ListenBrainz is down is kept and sent when it answers). With both this and `OWNER_USERNAME` set, the wizard is skipped |
 | `SITE_URL` | Public URL, read at runtime; used for canonical links, sitemap, embeds and share cards (falls back to `AUTH_URL`) |
 | `AUTH_SECRET` | Session secret; generated and stored in `DATA_DIR` when unset |
 | `AUTH_MUSICBRAINZ_ID` / `AUTH_MUSICBRAINZ_SECRET` | MusicBrainz OAuth application, for the optional MetaBrainz sign-in |
@@ -101,6 +101,8 @@ npx tsc --noEmit    # type check
 npm run test:unit   # unit tests (node --test)
 npm run e2e         # Playwright smoke tests against a production build
 ```
+
+The browser tests don't need ListenBrainz or MusicBrainz: `tests/stand-in/server.mjs` answers in their place with invented data. `E2E_LIVE=1 npm run e2e` runs them against the real services, `E2E_BASE_URL=https://… npm run e2e` against a running instance.
 
 Conventions for contributors and coding agents are in [`AGENTS.md`](./AGENTS.md).
 

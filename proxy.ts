@@ -181,6 +181,6 @@ export const config = {
   // pictures (/media/<id>: static files, cached a year), and the converted
   // covers and photos (/img: disk reads; misses are rate-limited there).
   matcher: [
-    "/((?!_next/static|_next/image|_next/data|icon.svg|apple-icon.png|favicon.ico|robots.txt|sitemap.xml|api/album-cover|api/artist-image|media/|img).*)",
+    "/((?!_next/static|_next/image|_next/data|icon.svg|apple-icon.png|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|icons/|api/album-cover|api/artist-image|media/|img).*)",
   ],
 };

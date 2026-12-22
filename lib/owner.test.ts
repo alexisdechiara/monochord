@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { checkOwner, isOwnerName } from "./owner-name.ts";
-import { selectLbToken } from "./lb-token-policy.ts";
+import { selectKeptActionToken, selectLbToken } from "./lb-token-policy.ts";
 
 test("isOwnerName compares MusicBrainz usernames case-insensitively", () => {
   assert.equal(isOwnerName("Alice", "alice"), true);
@@ -29,4 +29,12 @@ test("an instance without an owner has no owner at all", () => {
   assert.equal(isOwnerName("alice", ""), false);
   assert.equal(isOwnerName("alice", null), false);
   assert.deepEqual(checkOwner("alice", ""), { ok: false, error: "notOwner" });
+});
+
+test("kept actions get the token only while whoever made them is the owner", () => {
+  const serverToken = "secret";
+  assert.equal(selectKeptActionToken({ keptFor: "Alice", owner: "alice", serverToken }), "secret");
+  assert.equal(selectKeptActionToken({ keptFor: "alice", owner: "bob", serverToken }), null);
+  assert.equal(selectKeptActionToken({ keptFor: "", owner: "", serverToken }), null);
+  assert.equal(selectKeptActionToken({ keptFor: "alice", owner: "alice", serverToken: " " }), null);
 });

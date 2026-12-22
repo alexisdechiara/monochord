@@ -3,10 +3,12 @@ import { SessionProvider } from "next-auth/react";
 import { ThemeProvider } from "./theme-provider";
 import { QueryProvider } from "./query-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { SystemBarColor } from "@/components/layout/system-bar-color";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+      <SystemBarColor />
       {/* SessionProvider lets the site header read auth state via the
           `useSession()` client hook instead of the server `auth()`
           call. That keeps the layout's SSR output identical for

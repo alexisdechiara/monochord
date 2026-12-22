@@ -8,6 +8,8 @@ import { LovedTracksProvider } from "@/components/achordion/loved-tracks-provide
 import { UpstreamStatusDialog } from "@/components/achordion/upstream-status-dialog";
 import { UpstreamWatcher } from "@/components/achordion/upstream-watcher";
 import { getUserLovedRecordings } from "@/lib/clients/listenbrainz";
+import { pendingActions } from "@/lib/outbox";
+import { withPendingLoves } from "@/lib/outbox-core";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const viewer = await currentViewer();
@@ -16,7 +18,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   // and the hearts fill in when it does (null: it couldn't say).
   const loved =
     viewer && isOwnerName(viewer)
-      ? getUserLovedRecordings(viewer).then((set) => [...set], () => null)
+      ? getUserLovedRecordings(viewer).then((set) => [...withPendingLoves(set, pendingActions(viewer))], () => null)
       : null;
 
   const t = await getTranslations("Layout");

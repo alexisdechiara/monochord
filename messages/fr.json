@@ -16,6 +16,7 @@
     "signOut": "Se déconnecter",
     "toggleTheme": "Changer de thème",
     "elsewhere": "Liens",
+    "install": "Installer l’application",
     "admin": "Personnaliser"
   },
   "Footer": {
@@ -464,7 +465,8 @@
       "failed": "ListenBrainz n'a pas accepté la modification. Réessaie.",
       "notOwner": "Seul le propriétaire de ce tableau de bord peut faire ça.",
       "editPartial": "La version corrigée a été envoyée, mais l’ancienne écoute n’a pas pu être supprimée : les deux existent. Supprime l’ancienne depuis la liste.",
-      "editNoEffect": "ListenBrainz considère cette correction comme la même écoute : rien n’a été modifié ni supprimé."
+      "editNoEffect": "ListenBrainz considère cette correction comme la même écoute : rien n’a été modifié ni supprimé.",
+      "alreadySent": "C’est déjà parti : ListenBrainz a reçu cette modification."
     },
     "loveButton": "Coup de cœur : {track}",
     "edit": "Modifier",
@@ -577,7 +579,10 @@
     "toast": {
       "stale": "Monochord affiche les dernières données reçues.",
       "actionFailed": "Ta modification n’a pas été enregistrée.",
-      "recovered": "ListenBrainz répond de nouveau"
+      "recovered": "ListenBrainz répond de nouveau",
+      "actionKept": "Modification gardée, elle partira toute seule",
+      "keptBecause": "{reason}. Monochord l’enverra dès que ListenBrainz répondra.",
+      "keptRefused": "Une modification gardée pendant la panne n’est pas passée."
     },
     "dialog": {
       "title": "État de ListenBrainz",
@@ -604,6 +609,20 @@
       "copied": "Copié",
       "loading": "Lecture de l’état…",
       "loadError": "Impossible de lire l’état pour le moment."
+    },
+    "pending": {
+      "title": "{count, plural, one {# modification en attente} other {# modifications en attente}}",
+      "body": "Faites pendant que ListenBrainz ne répondait pas. Elles partent toutes seules dès qu’il répond.",
+      "sendNow": "Envoyer maintenant",
+      "cancel": "Annuler",
+      "cancelFor": "Annuler la modification de {track}",
+      "refused": "refusée par ListenBrainz",
+      "unknownTrack": "Titre inconnu",
+      "what": {
+        "love": "Coup de cœur ajouté",
+        "unlove": "Coup de cœur retiré",
+        "delete": "Écoute du {date} supprimée"
+      }
     }
   },
   "Archetypes": {

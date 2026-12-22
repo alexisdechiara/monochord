@@ -14,6 +14,24 @@ test("utility: /robots.txt is served", async ({ request }) => {
   expect(text).toContain("Sitemap");
 });
 
+test("utility: the site can be installed as an app", async ({ page, request }) => {
+  await page.goto("/login");
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", /manifest\.webmanifest/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1);
+  const r = await request.get("/manifest.webmanifest", { headers: { "Accept-Language": "fr" } });
+  expect(r.status()).toBe(200);
+  const manifest = await r.json();
+  expect(manifest).toMatchObject({ name: "Monochord", lang: "fr", display: "standalone", start_url: "/" });
+  expect(manifest.icons.map((i: { purpose: string }) => i.purpose)).toContain("maskable");
+  for (const icon of manifest.icons as Array<{ src: string; sizes: string }>) {
+    const png = await request.get(icon.src);
+    expect(png.headers()["content-type"], icon.src).toBe("image/png");
+    // Width and height from the PNG header.
+    const bytes = await png.body();
+    expect(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`).toBe(icon.sizes);
+  }
+});
+
 test("utility: /sitemap.xml lists at least the homepage", async ({ request }) => {
   const r = await request.get("/sitemap.xml");
   expect(r.status()).toBe(200);

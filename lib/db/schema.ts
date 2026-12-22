@@ -3,7 +3,7 @@
  * The tables are created by the SQL in `lib/db/migrations.ts`; this file
  * only types them for queries. Keep both in step.
  */
-import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, primaryKey, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
 
 /** One row per listen of the owner's history (see `lib/listen-history.ts`). */
 export const listens = sqliteTable("listens", {
@@ -86,3 +86,21 @@ export const aiUsage = sqliteTable("ai_usage", {
   /** Answered from the response cache: no tokens spent. */
   cached: integer("cached", { mode: "boolean" }).notNull(),
 });
+
+/** Changes waiting for ListenBrainz to answer (`lib/outbox.ts`). */
+export const pendingActions = sqliteTable("pending_actions", {
+  /** New for each action, also when it replaces one with the same key. */
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  /** Lower case. */
+  owner: text("owner").notNull(),
+  /** `outboxKey()`: what the action is about. */
+  key: text("key").notNull(),
+  /** JSON of an `OutboxAction`. */
+  action: text("action").notNull(),
+  /** Unix ms. */
+  createdAt: integer("created_at").notNull(),
+  /** `ListenBrainzErrorKey` of the last try. */
+  reason: text("reason").notNull(),
+  /** ListenBrainz refused it: not sent again by itself. */
+  refused: integer("refused", { mode: "boolean" }).notNull(),
+}, (t) => [unique().on(t.owner, t.key)]);

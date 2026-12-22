@@ -7,12 +7,12 @@ import {
   deleteListen,
   forgetListenBrainzUser,
   getListensPage,
-  submitFeedback,
   submitImportListen,
 } from "@/lib/clients/listenbrainz";
-import { removeFromHistory, replaceInHistory, requestHistoryRefresh } from "@/lib/listen-history";
+import { findInHistory, replaceInHistory, requestHistoryRefresh } from "@/lib/listen-history";
 import { toStoredListen, type StoredListen } from "@/lib/listen-history-core";
 import { foldField, parseListenEdit, sameAfterFolding } from "@/lib/listen-edit";
+import { cancelPending, deliver, sendPending, type Delivery } from "@/lib/outbox";
 import { listenBrainzErrorKey, type ListenBrainzErrorKey } from "@/lib/upstream-error";
 import { failureOf } from "@/lib/upstream-failure";
 
@@ -23,12 +23,18 @@ export type ActionErrorCode =
   | "notOwner"
   | "noToken"
   | "failed"
+  /** Cancel: the change had already left. */
+  | "alreadySent"
   /** Edit: the corrected copy was sent but the old listen couldn't be deleted. */
   | "editPartial"
   /** Edit: ListenBrainz treats the correction as the same listen; nothing was deleted. */
   | "editNoEffect";
 export type ActionResult =
-  | { ok: true }
+  | {
+      ok: true;
+      /** ListenBrainz isn't answering (this is why): the change is kept and leaves by itself. */
+      kept?: ListenBrainzErrorKey;
+    }
   | {
       ok: false;
       error: ActionErrorCode;
@@ -64,9 +70,26 @@ function upstreamOf(err: unknown): { upstream?: ListenBrainzErrorKey } {
 /** Forget what is cached about the owner and refresh every page or API route showing it. */
 function revalidateOwner(owner: string) {
   forgetListenBrainzUser(owner);
+  revalidateOwnerPages(owner);
+  requestHistoryRefresh();
+}
+
+function revalidateOwnerPages(owner: string) {
   for (const path of ["/", "/listens", "/stats", "/loves"]) revalidatePath(path);
   revalidatePath(`/api/user/${owner}/recent-listens`);
-  requestHistoryRefresh();
+}
+
+/** The result of a change that was sent, or kept because ListenBrainz isn't answering. */
+function delivered(owner: string, result: Delivery): ActionResult {
+  if (!result.ok) return { ok: false, error: "failed", upstream: result.upstream };
+  if (result.kept) {
+    // Nothing new to read over there: the pages keep the data they have,
+    // with the change on top.
+    revalidateOwnerPages(owner);
+    return { ok: true, kept: result.kept };
+  }
+  revalidateOwner(owner);
+  return { ok: true };
 }
 
 export async function feedbackTrackAction(input: {
@@ -78,14 +101,16 @@ export async function feedbackTrackAction(input: {
   if (!MBID_RE.test(input.recordingMbid) || ![0, 1, -1].includes(input.score)) {
     return { ok: false, error: "failed" };
   }
-  try {
-    await submitFeedback(auth.token, input.recordingMbid, input.score);
-    revalidateOwner(auth.owner);
-    return { ok: true };
-  } catch (e) {
-    console.error("[feedbackTrackAction]", e instanceof Error ? e.message : e);
-    return { ok: false, error: "failed", ...upstreamOf(e) };
-  }
+  const { recordingMbid: mbid, score } = input;
+  const listen = await findInHistory((l) => l.recordingMbid === mbid);
+  const result = await deliver(auth.owner, auth.token, {
+    kind: "feedback",
+    mbid,
+    score,
+    track: listen?.track ?? null,
+    artist: listen?.artist ?? null,
+  });
+  return delivered(auth.owner, result);
 }
 
 export async function deleteListenAction(input: {
@@ -97,15 +122,30 @@ export async function deleteListenAction(input: {
   if (!MBID_RE.test(input.recordingMsid) || !Number.isInteger(input.listenedAt)) {
     return { ok: false, error: "failed" };
   }
-  try {
-    await deleteListen(auth.token, input.recordingMsid, input.listenedAt);
-    await removeFromHistory({ ts: input.listenedAt, msid: input.recordingMsid });
-    revalidateOwner(auth.owner);
-    return { ok: true };
-  } catch (e) {
-    console.error("[deleteListenAction]", e instanceof Error ? e.message : e);
-    return { ok: false, error: "failed", ...upstreamOf(e) };
+  const { recordingMsid: msid, listenedAt: ts } = input;
+  const listen = await findInHistory((l) => l.ts === ts && l.msid === msid);
+  const result = await deliver(auth.owner, auth.token, { kind: "delete", ts, msid, listen });
+  return delivered(auth.owner, result);
+}
+
+/** Give up on a change that is still waiting for ListenBrainz. */
+export async function cancelPendingAction(id: number): Promise<ActionResult> {
+  const auth = await requireOwner();
+  if (!auth.ok) return auth;
+  if (!Number.isInteger(id) || !(await cancelPending(auth.owner, id))) {
+    return { ok: false, error: "alreadySent" };
   }
+  revalidateOwnerPages(auth.owner);
+  return { ok: true };
+}
+
+/** Try the waiting changes now, refused ones included. */
+export async function sendPendingAction(): Promise<ActionResult> {
+  const auth = await requireOwner();
+  if (!auth.ok) return auth;
+  await sendPending({ asked: true });
+  revalidateOwnerPages(auth.owner);
+  return { ok: true };
 }
 
 /**

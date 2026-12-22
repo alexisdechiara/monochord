@@ -16,6 +16,7 @@ import { createUpstreamGate, type UpstreamGate } from "@/lib/upstream-gate";
 import { upstreamJournal } from "@/lib/upstream-journal";
 import { upstreamCall, type RetryPolicy } from "@/lib/upstream-request";
 import { USER_AGENT } from "@/lib/user-agent";
+import { apiBaseUrl } from "@/lib/api-base-url";
 
 /**
  * Where the ListenBrainz API lives. `LISTENBRAINZ_API_URL` (and
@@ -24,12 +25,8 @@ import { USER_AGENT } from "@/lib/user-agent";
  * site behaves when the API misbehaves. Read at call time, so one
  * Docker image serves any setup.
  */
-function baseUrl(fromEnv: string | undefined, fallback: string): string {
-  const raw = fromEnv?.trim().replace(/\/+$/, "");
-  return raw && /^https?:\/\//i.test(raw) ? raw : fallback;
-}
-const apiBase = () => `${baseUrl(process.env.LISTENBRAINZ_API_URL, "https://api.listenbrainz.org")}/1`;
-const labsBase = () => baseUrl(process.env.LISTENBRAINZ_LABS_API_URL, "https://labs.api.listenbrainz.org");
+const apiBase = () => `${apiBaseUrl(process.env.LISTENBRAINZ_API_URL, "https://api.listenbrainz.org")}/1`;
+const labsBase = () => apiBaseUrl(process.env.LISTENBRAINZ_LABS_API_URL, "https://labs.api.listenbrainz.org");
 
 // How long a caller waits, at most, for one ListenBrainz answer: the
 // wait for a free slot, the HTTP call and a possible second try all

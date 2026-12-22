@@ -137,6 +137,7 @@ export function TrackActionsMenu({
                 error: (code) => t(`errors.${code}`),
               },
               onUpstreamFailure: upstream.actionFailed,
+              onKept: upstream.actionKept,
             });
           }}
         />

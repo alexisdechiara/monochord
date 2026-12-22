@@ -2,6 +2,7 @@
  * The answer of `GET /api/upstream-status`, shared by the route and the
  * components that read it. Pure and client-safe.
  */
+import type { PendingActionView } from "./outbox-core.ts";
 import {
   failureGroupKey,
   isDetailedFailure,
@@ -14,6 +15,8 @@ export interface UpstreamStatusPayload {
   /** The server's clock (unix ms): failure times are compared with it, not with the browser's. */
   now: number;
   listenbrainz: UpstreamStatusView;
+  /** Changes waiting to be sent, oldest first. Only in the signed-in owner's answer. */
+  pending?: PendingActionView[];
 }
 
 export const UPSTREAM_STATUS_PATH = "/api/upstream-status";
@@ -26,7 +29,8 @@ export function parseUpstreamStatus(json: unknown): UpstreamStatusPayload | null
     typeof payload?.now !== "number" ||
     !view ||
     typeof view.state !== "string" ||
-    !Array.isArray(view.failures)
+    !Array.isArray(view.failures) ||
+    (payload.pending !== undefined && !Array.isArray(payload.pending))
   ) {
     return null;
   }

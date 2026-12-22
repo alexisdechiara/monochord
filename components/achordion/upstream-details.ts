@@ -122,6 +122,10 @@ export interface UpstreamToasts {
   problem(reason: UpstreamReason): void;
   /** A change the owner just made didn't go through: always said. */
   actionFailed(reason: UpstreamReason): void;
+  /** ListenBrainz isn't answering, so the change is kept and leaves later: always said. */
+  actionKept(reason: UpstreamReason): void;
+  /** ListenBrainz refused a change it was sent later. Follows the cooldown. */
+  keptRefused(): void;
   /** A call just worked: says so if a problem was announced. */
   recovered(): void;
 }
@@ -150,6 +154,23 @@ export function useUpstreamToasts(): UpstreamToasts {
       actionFailed(reason) {
         writeMemory(noteProblem(readMemory(), Date.now(), { force: true }).memory);
         show(reason, t("toast.actionFailed"));
+      },
+      actionKept(reason) {
+        writeMemory(noteProblem(readMemory(), Date.now(), { force: true }).memory);
+        toast.dismiss(RECOVERY_TOAST);
+        // Not an error: nothing is lost and there is nothing to do.
+        toast(t("toast.actionKept"), {
+          id: PROBLEM_TOAST,
+          description: t(`toast.keptBecause`, { reason: t(`reasons.${reason}.title`) }),
+          duration: PROBLEM_MS,
+          action: { label: t("seeMore"), onClick: openUpstreamDetails },
+        });
+      },
+      keptRefused() {
+        const next = noteProblem(readMemory(), Date.now());
+        if (!next.notify) return;
+        writeMemory(next.memory);
+        show("rejected", t("toast.keptRefused"));
       },
       recovered() {
         const next = noteRecovery(readMemory(), Date.now());
