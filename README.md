@@ -102,6 +102,8 @@ npm run test:unit   # unit tests (node --test)
 npm run e2e         # Playwright smoke tests against a production build
 ```
 
+The browser tests don't need ListenBrainz or MusicBrainz: `tests/stand-in/server.mjs` answers in their place with invented data. `E2E_LIVE=1 npm run e2e` runs them against the real services, `E2E_BASE_URL=https://… npm run e2e` against a running instance.
+
 Conventions for contributors and coding agents are in [`AGENTS.md`](./AGENTS.md).
 
 ## Credits

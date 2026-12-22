@@ -28,11 +28,15 @@ test.describe("layout editor", () => {
 
   test("order, visibility, width and tabs reach the site", async ({ page }) => {
     await page.goto("/admin/layout");
-    // Top albums to the top, three clicks at a time would be slow: use the arrows.
-    // Click until it's first (the up arrow turns off there), so adding a block doesn't break this.
+    // Top albums to the top with the arrow. Click until it's first (the arrow turns
+    // off there): adding a block doesn't break this, and it also proves the page
+    // answers clicks (hydrated) before the rest of the edits.
     const up = page.getByRole("button", { name: "Move Top albums up" });
-    for (let i = 0; i < 20 && (await up.isEnabled()); i++) await up.click();
-    const hours = page.locator("li", { hasText: "Time of day" });
+    await expect(async () => {
+      if (await up.isEnabled()) await up.click();
+      await expect(up).toBeDisabled({ timeout: 50 });
+    }).toPass({ intervals: [50], timeout: 15_000 });
+    const hours = page.getByRole("listitem").filter({ hasText: "Time of day" });
     await hours.getByLabel("Shown").uncheck();
     await page.getByLabel("Width of Top albums").selectOption("full");
     await page.getByRole("button", { name: "Wide" }).click();
@@ -57,7 +61,8 @@ test.describe("layout editor", () => {
     // Three page loads; the overview waits on ListenBrainz when it is slow.
     test.slow();
     await page.goto("/admin/layout");
-    await page.locator("li", { hasText: "Listening calendar" }).getByLabel("On phones").uncheck();
+    // By role: while the page streams in, a hidden copy of the list is in the HTML too.
+    await page.getByRole("listitem").filter({ hasText: "Listening calendar" }).getByLabel("On phones").uncheck();
     await page.getByRole("button", { name: "Save the layout" }).click();
     await expect(page.getByText("Layout saved")).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });

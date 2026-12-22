@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { z } from "zod";
+import { apiBaseUrl } from "@/lib/api-base-url";
 import { USER_AGENT } from "@/lib/user-agent";
 import { currentLane } from "@/lib/background-work";
 import { createRateQueue, QueueFullError, type RateQueue } from "@/lib/rate-queue";
@@ -9,7 +10,12 @@ import { createTtlCache, type TtlCache } from "@/lib/ttl-cache";
 import { createJsonKv } from "@/lib/json-kv";
 import { createPersistentTier, type PersistentTier } from "@/lib/persistent-tier";
 
-const MB_BASE = "https://musicbrainz.org/ws/2";
+/**
+ * Where the MusicBrainz API lives. `MUSICBRAINZ_API_URL` points Monochord
+ * at another server (a mirror, or the stand-in the browser tests use).
+ * Read at call time; links in the pages still go to musicbrainz.org.
+ */
+const mbBase = () => `${apiBaseUrl(process.env.MUSICBRAINZ_API_URL, "https://musicbrainz.org")}/ws/2`;
 
 // MusicBrainz allows one request a second per IP. Spacing calls exactly
 // 1000 ms apart at our end isn't enough: network jitter lands some of
@@ -195,7 +201,7 @@ async function fetchQueued<T>(
 ): Promise<T> {
   return queue(async () => {
     const sep = path.includes("?") ? "&" : "?";
-    const url = `${MB_BASE}${path}${sep}fmt=json`;
+    const url = `${mbBase()}${path}${sep}fmt=json`;
     const doFetch = async (): Promise<Response> => {
       try {
         return await fetch(url, {
