@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getRecentListens } from "@/lib/clients/listenbrainz";
-import { getListenHistory } from "@/lib/listen-history";
+import { getListenHistory, withoutDeletedListens } from "@/lib/listen-history";
 import { makeLocalizer } from "@/lib/overview-stats";
 import { nowSeconds } from "@/lib/listen-aggregate";
 import { displayTimeZone } from "@/lib/display-timezone";
@@ -47,7 +47,7 @@ export async function generateMetadata() {
 async function RecentFallback({ name, timeZone }: { name: string; timeZone: string }) {
   let listens: Awaited<ReturnType<typeof getRecentListens>> | null = null;
   try {
-    listens = await getRecentListens(name, { count: PAGE_SIZE });
+    listens = await withoutDeletedListens(await getRecentListens(name, { count: PAGE_SIZE }));
   } catch (err) {
     // Same banner (reason, "See more", retry) as the other ListenBrainz cards.
     return <StatErrorNotice reason={listenBrainzErrorKey(err)} />;

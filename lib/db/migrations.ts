@@ -78,4 +78,18 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX ai_usage_ts ON ai_usage (ts);
   `,
+  // 4. Loves and deletions kept while ListenBrainz isn't answering
+  // (lib/outbox.ts). `action` is the JSON of an OutboxAction.
+  `
+  CREATE TABLE pending_actions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner TEXT NOT NULL,
+    key TEXT NOT NULL,
+    action TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    refused INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (owner, key)
+  );
+  `,
 ];

@@ -465,7 +465,8 @@
       "failed": "ListenBrainz didn't accept the change. Try again.",
       "notOwner": "Only the owner of this dashboard can do that.",
       "editPartial": "The corrected version was sent, but the old listen couldn’t be deleted: both exist. Delete the old one from the list.",
-      "editNoEffect": "ListenBrainz treats this correction as the same listen, so nothing was changed or deleted."
+      "editNoEffect": "ListenBrainz treats this correction as the same listen, so nothing was changed or deleted.",
+      "alreadySent": "Already sent: ListenBrainz has this change."
     },
     "loveButton": "Love: {track}",
     "edit": "Edit",
@@ -578,7 +579,10 @@
     "toast": {
       "stale": "Monochord is showing the last data it received.",
       "actionFailed": "Your change wasn’t saved.",
-      "recovered": "ListenBrainz is answering again"
+      "recovered": "ListenBrainz is answering again",
+      "actionKept": "Change kept, it will be sent automatically",
+      "keptBecause": "{reason}. Monochord will send it as soon as ListenBrainz answers.",
+      "keptRefused": "A change kept during the outage didn’t go through."
     },
     "dialog": {
       "title": "ListenBrainz status",
@@ -605,6 +609,20 @@
       "copied": "Copied",
       "loading": "Reading the status…",
       "loadError": "Couldn’t read the status right now."
+    },
+    "pending": {
+      "title": "{count, plural, one {# change waiting} other {# changes waiting}}",
+      "body": "Made while ListenBrainz wasn’t answering. They are sent automatically as soon as it does.",
+      "sendNow": "Send now",
+      "cancel": "Cancel",
+      "cancelFor": "Cancel the change to {track}",
+      "refused": "refused by ListenBrainz",
+      "unknownTrack": "Unknown track",
+      "what": {
+        "love": "Love added",
+        "unlove": "Love removed",
+        "delete": "Listen of {date} deleted"
+      }
     }
   },
   "Archetypes": {

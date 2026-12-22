@@ -35,7 +35,7 @@ What was removed from Achordion and must not come back without the owner asking:
 - `lib/owner-name.ts` (`ownerUsername()`) reads `OWNER_USERNAME`. Profile routes live in `app/(app)/(profil)/` at `/`, `/listens`, `/stats`, `/loves`.
 - `lib/owner-name.ts` also holds the pure checks (`isOwnerName`, `checkOwner`); `lib/owner.ts` (server-only) wraps them with the session: `currentViewer()`, `isOwner()`, `requireOwner()`.
 - **Every write server action calls `requireOwner()` first**, before reading the token or the input, and returns its error code on failure. See `app/(app)/track/actions.ts`.
-- The server-side ListenBrainz token (`LISTENBRAINZ_TOKEN`) is read only through `getLbTokenForRequest()` (`lib/lb-token.ts`), which returns it only when `isOwner()` (rule in `lib/lb-token-policy.ts`, unit-tested). It is never sent to the client, put in a cookie or logged. ListenBrainz reads are always anonymous.
+- The server-side ListenBrainz token (`LISTENBRAINZ_TOKEN`) is read only through `getLbTokenForRequest()` (`lib/lb-token.ts`), which returns it only when `isOwner()` (rule in `lib/lb-token-policy.ts`, unit-tested). One exception: `getLbTokenForKeptActions()`, for `lib/outbox.ts` only, sends without a session what the owner did while ListenBrainz was down (see "Kept actions"). It is never sent to the client, put in a cookie or logged. ListenBrainz reads are always anonymous.
 - Only the owner can sign in: the Auth.js `signIn` callback sends any other MusicBrainz account to `/login?error=NotOwner`. The session exposes `user.isOwner` for client islands.
 - Visitors get no write buttons: owner controls are client islands gated on `session.user.isOwner`, and the server render has no session, so the HTML never contains them.
 - `/api/user/[name]/*` only serve `OWNER_USERNAME` (404 for anyone else). Their ListenBrainz reads are memoized a few seconds in memory (`lib/short-memo.ts`): every visitor polls the same data. When ListenBrainz fails they answer with the reason (an id), never the technical message: see "When ListenBrainz fails".
@@ -88,6 +88,14 @@ What was removed from Achordion and must not come back without the owner asking:
 - **The technical message is for the signed-in owner only** (their choice). It stays in the log and in the journal (`lib/upstream-journal.ts`, in memory, the last hour is shown); `/api/upstream-status` gives everyone the state and the reasons, and adds endpoint, code and message when `isOwner()`. Don't send `failure.detail` to the client any other way.
 - A card shows `<StatErrorNotice reason>`; inside `<StatErrorScope>` the page shows one banner instead, with the reason, "See more" and "Retry". While that banner is up the page refreshes itself after 30 s, 1 min and 2 min (visible tab only), then leaves it to "Retry". "See more" (`<UpstreamDetailsButton>`, `openUpstreamDetails()`) opens the one status dialog mounted in the app layout.
 - Notifications (`useUpstreamToasts()`, rules in `lib/upstream-notice.ts`) are for the owner only, each with "See more": always for an action that didn't go through; once per 10 minutes for a poll or a background call that fails, never while the banner says it; once when ListenBrainz answers again.
+
+### Kept actions
+
+- A love, unlove or deletion that ListenBrainz can't take right now (any reason but `rejected`) is kept in the `pending_actions` table and sent by itself: `deliver()` in `lib/outbox.ts` (rules in `lib/outbox-core.ts`, storage in `lib/db/outbox-store.ts`, both tested). The action answers `{ ok: true, kept: reason }`. Without a database it fails as before.
+- **Only keep what can be sent twice without harm**: after a timeout nobody knows if the first try went through. A correction (`editListenAction`) sends a new listen, so it is never kept.
+- One row per track or listen (`outboxKey()`); a newer click replaces the row under a new id, and sends about the same key never overlap (`inTurn()`), so the last click wins. Rounds start from a timer (`startOutbox()`, `instrumentation.ts`), 1 to 5 minutes apart while they fail, stop at the first failure, and also run as soon as another change goes through.
+- What is waiting already shows: `withPendingLoves()` in the app layout, `withoutPendingUnloves()` in `lib/loves.ts`, and a deleted listen leaves the history at once. **Listens read straight from ListenBrainz go through `withoutDeletedListens()`** before they are shown.
+- Only the owner sees the list (`pending` in `/api/upstream-status`, `<PendingActions>` in the status dialog: send now, cancel). A refused action stays there, isn't retried by itself, and a refused love no longer shows (a refused deletion stays hidden until its 48 h mark expires).
 
 ### Admin space
 

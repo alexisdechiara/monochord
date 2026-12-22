@@ -12,7 +12,8 @@ import { useUpstreamToasts } from "./upstream-details";
  * Love / unlove a recording: flips the shared loved-set at once, then
  * calls ListenBrainz; reverts and shows the error on failure (with
  * the reason and "See more" when ListenBrainz is what failed), and
- * offers an undo on success. Shared by the one-click heart and the
+ * offers an undo on success. When ListenBrainz isn't answering the
+ * heart stays as clicked: the server keeps the change and sends it. Shared by the one-click heart and the
  * ⋮ menu item.
  */
 export function useLoveToggle(recordingMbid: string | null | undefined) {
@@ -29,6 +30,10 @@ export function useLoveToggle(recordingMbid: string | null | undefined) {
       setLoved(target, prevScore);
       if (result.upstream) upstream.actionFailed(result.upstream);
       else toast.error(t(`errors.${result.error}`));
+      return;
+    }
+    if (result.kept) {
+      upstream.actionKept(result.kept);
       return;
     }
     toast.success(score ? t("loved") : t("unloved"), {

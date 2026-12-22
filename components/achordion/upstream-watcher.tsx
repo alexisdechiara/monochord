@@ -30,9 +30,11 @@ export function UpstreamWatcher() {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const { listenbrainz } = await fetchUpstreamStatus(controller.signal);
+        const { listenbrainz, pending } = await fetchUpstreamStatus(controller.signal);
         if (controller.signal.aborted) return;
-        if (listenbrainz.state === "down") {
+        if (pending?.some((p) => p.refused)) {
+          toasts.keptRefused();
+        } else if (listenbrainz.state === "down") {
           const reason = reasonOfStatus(listenbrainz);
           if (reason) toasts.problem(reason);
         } else if (listenbrainz.state === "ok") {

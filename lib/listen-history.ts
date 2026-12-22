@@ -350,6 +350,42 @@ export async function removeFromHistory(target: { ts: number; msid: string }): P
   }
 }
 
+/** Undo `removeFromHistory` for a deletion that was never sent. */
+export async function restoreInHistory(
+  target: { ts: number; msid: string },
+  listen: StoredListen | null,
+): Promise<void> {
+  try {
+    const file = await load();
+    const deleted = (file.deleted ?? []).filter((d) => !(d.ts === target.ts && d.msid === target.msid));
+    // `save` merges the marks of the file in memory: take this one out of both.
+    rt.file = { ...file, deleted };
+    await save({ ...rt.file, listens: listen ? mergeListens(file.listens, [listen]) : file.listens });
+  } catch (err) {
+    console.warn("[listen-history] couldn't restore a listen:", err);
+  }
+}
+
+/** The first listen the history has that matches, or null. */
+export async function findInHistory(matches: (l: StoredListen) => boolean): Promise<StoredListen | null> {
+  const file = await load().catch(() => null);
+  return file?.listens.find(matches) ?? null;
+}
+
+/**
+ * Listens straight from ListenBrainz, minus those the owner deleted: it
+ * runs deletions in batches, and one made during an outage is still
+ * waiting to be sent.
+ */
+export async function withoutDeletedListens<T extends { listened_at: number; recording_msid?: string }>(
+  listens: T[],
+): Promise<T[]> {
+  const deleted = (await load().catch(() => null))?.deleted ?? [];
+  if (deleted.length === 0) return listens;
+  const gone = new Set(deleted.map((d) => `${d.ts}|${d.msid}`));
+  return listens.filter((l) => !gone.has(`${l.listened_at}|${l.recording_msid}`));
+}
+
 /**
  * Swap a corrected listen in: the old one is dropped (with a tombstone,
  * like a delete) and the new one merged at its place. A top-up only

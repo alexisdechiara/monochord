@@ -29,6 +29,7 @@ import {
   setUpstreamDetailsOpen,
   useUpstreamDetailsOpen,
 } from "./upstream-details";
+import { PendingActions } from "./pending-actions";
 
 /**
  * "See more": what the calls to ListenBrainz ran into over the last
@@ -156,6 +157,10 @@ function StatusBody() {
           )}
         </div>
       </div>
+
+      {!!payload.pending?.length && (
+        <PendingActions pending={payload.pending} onChange={() => query.refetch()} />
+      )}
 
       <section aria-labelledby="upstream-failures" className="min-w-0 space-y-2">
         <h3 id="upstream-failures" className="text-muted-foreground text-xs font-medium tracking-wide uppercase">

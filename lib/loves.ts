@@ -5,6 +5,7 @@ import {
   type FeedbackItem,
 } from "@/lib/clients/listenbrainz";
 import { caaReleaseUrl } from "@/lib/clients/coverart";
+import { pendingActions } from "@/lib/outbox";
 
 export interface LovedTrack {
   trackName: string;
@@ -48,7 +49,9 @@ export async function loadLoves(
   name: string,
   count = 50,
 ): Promise<{ feedback: FeedbackItem[]; tracks: LovedTrack[]; total: number }> {
-  const { feedback, total } = await getUserFeedbackPage(name, { score: 1, count });
+  const page = await getUserFeedbackPage(name, { score: 1, count });
+  const feedback = withoutPendingUnloves(name, page.feedback);
+  const total = page.total - (page.feedback.length - feedback.length);
   return { feedback, tracks: await enrichLoves(feedback), total };
 }
 
@@ -67,7 +70,19 @@ export async function loadAllLoves(
     offsets.map((offset) => getUserFeedbackPage(name, { score: 1, count: PAGE, offset })),
   );
   for (const p of pages) feedback.push(...p.feedback);
-  return { tracks: await enrichLoves(feedback.slice(0, want)), total: first.total };
+  const shown = feedback.slice(0, want);
+  const left = withoutPendingUnloves(name, shown);
+  return { tracks: await enrichLoves(left), total: first.total - (shown.length - left.length) };
+}
+
+/** Minus what the owner unloved while ListenBrainz wasn't answering. */
+function withoutPendingUnloves(name: string, feedback: FeedbackItem[]): FeedbackItem[] {
+  const unloved = new Set(
+    pendingActions(name).flatMap(({ action, refused }) =>
+      action.kind === "feedback" && action.score !== 1 && !refused ? [action.mbid] : [],
+    ),
+  );
+  return unloved.size === 0 ? feedback : feedback.filter((f) => !unloved.has(f.recording_mbid ?? ""));
 }
 
 async function enrichLoves(feedback: FeedbackItem[]): Promise<LovedTrack[]> {

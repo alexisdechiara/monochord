@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isOwnerName } from "@/lib/owner-name";
 import { getRecentListens } from "@/lib/clients/listenbrainz";
+import { withoutDeletedListens } from "@/lib/listen-history";
 import { shortMemo } from "@/lib/short-memo";
 import { listenBrainzErrorKey } from "@/lib/upstream-error";
 import { failureOf } from "@/lib/upstream-failure";
@@ -30,9 +31,10 @@ export async function GET(_req: NextRequest, ctx: RouteContext) {
     return NextResponse.json({ error: "missing username" }, { status: 400 });
   }
   try {
-    const listens = await shortMemo.get(`recent-listens:${name.toLowerCase()}`, 10_000, () =>
+    const latest = await shortMemo.get(`recent-listens:${name.toLowerCase()}`, 10_000, () =>
       getRecentListens(name, { count: 25, live: true }),
     );
+    const listens = await withoutDeletedListens(latest);
     const latestTs = listens[0]?.listened_at ?? null;
     return NextResponse.json(
       { listens, latestTs },

@@ -5,6 +5,7 @@ import { MIGRATIONS } from "./migrations.ts";
 import { migrate, openDatabase } from "./open.ts";
 import { createKvStore } from "./kv-store.ts";
 import { AI_USAGE_KEEP_MS, aiLastCall, aiTotalsByUsage, aiTotalsSince, logAiUsage, pruneAiUsage, aiCachedHitsSince } from "./ai-usage-store.ts";
+import { createOutboxStore } from "./outbox-store.ts";
 import { readHistory, writeHistory } from "./history-store.ts";
 import { backupFileName, backupsToDrop, isBackupDue } from "./backup-core.ts";
 import type { HistoryFile, StoredListen } from "../listen-history-core.ts";
@@ -206,4 +207,33 @@ test("ai usage log sums tokens and cost per month and usage, cached answers apar
   assert.equal(aiLastCall(db, "zzz"), null);
   assert.equal(pruneAiUsage(db, 250 + AI_USAGE_KEEP_MS), 2);
   assert.equal(aiTotalsSince(db, 0).calls, 2);
+});
+
+test("outbox: a newer action about the same thing replaces the kept one, under a new id", () => {
+  const store = createOutboxStore(fresh());
+  const love = { kind: "feedback", mbid: "m1", score: 1, track: null, artist: null } as const;
+  store.put("Owner", love, "timeout", 10);
+  store.put("owner", { kind: "delete", ts: 5, msid: "s1", listen: listen(5, "s1") }, "unavailable", 20);
+  const [first] = store.list("OWNER");
+  store.failed(first.id, "rejected", true);
+  assert.equal(store.get("owner", first.id)?.refused, true);
+
+  store.put("owner", { ...love, score: 0 }, "unreachable", 30);
+  // A try that started with the old id can't touch the newer action.
+  store.remove(first.id);
+  assert.equal(store.get("owner", first.id), null);
+  const kept = store.list("owner");
+  assert.deepEqual(
+    kept.map((p) => [p.action.kind, p.reason, p.refused, p.createdAt]),
+    [
+      ["delete", "unavailable", false, 20],
+      ["feedback", "unreachable", false, 30],
+    ],
+  );
+  assert.equal(kept[0].action.kind === "delete" && kept[0].action.listen?.track, "Track 5");
+
+  assert.deepEqual(store.list("someone-else"), []);
+  assert.equal(store.get("someone-else", kept[0].id), null);
+  store.removeKey("owner", "feedback:m1");
+  assert.deepEqual(store.list("owner").map((p) => p.action.kind), ["delete"]);
 });
