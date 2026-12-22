@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Page, Response, ConsoleMessage } from "@playwright/test";
 import { expect } from "@playwright/test";
 
@@ -155,6 +156,9 @@ export async function visit(
 
   page.on("response", onResponse);
   page.on("console", onConsole);
+  // Each visit is its own visitor for the per-IP rate limits: the suite
+  // loads in one minute what a person browses in ten.
+  await page.setExtraHTTPHeaders({ "X-Forwarded-For": `e2e-${randomUUID()}` });
   const response = await page
     .goto(path, { waitUntil: "domcontentloaded" })
     .catch(() => null);
