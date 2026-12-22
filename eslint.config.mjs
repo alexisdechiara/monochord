@@ -13,6 +13,16 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  // A request without a timeout can hang a whole page: see .claude/rules/rendering.md.
+  {
+    files: ["lib/clients/**/*.ts"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        { name: "fetch", message: "Use fetchWithTimeout (lib/fetch-timeout.ts), mbFetch or lbFetch." },
+      ],
+    },
+  },
 ]);
 
 export default eslintConfig;

@@ -204,6 +204,7 @@ async function fetchQueued<T>(
     const url = `${mbBase()}${path}${sep}fmt=json`;
     const doFetch = async (): Promise<Response> => {
       try {
+        // eslint-disable-next-line no-restricted-globals -- has its own timeout below
         return await fetch(url, {
           headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
           signal: AbortSignal.timeout(MB_FETCH_TIMEOUT_MS),
