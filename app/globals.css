@@ -156,7 +156,21 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Height of the phone's bottom navigation (components/layout/bottom-nav.tsx). */
+:root {
+  --bottom-nav: calc(4rem + env(safe-area-inset-bottom, 0px));
+}
+@media (width >= 48rem) {
+  :root {
+    --bottom-nav: 0rem;
+  }
+}
+
 @layer base {
+  html {
+    /* A focused control never hides behind it. */
+    scroll-padding-bottom: var(--bottom-nav);
+  }
   * {
     @apply border-border outline-ring/50;
   }

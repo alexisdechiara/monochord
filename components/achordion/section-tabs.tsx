@@ -8,8 +8,6 @@ import { cn } from "@/lib/utils";
 export interface SectionTab {
   href: string;
   label: string;
-  /** Shorter label under 640 px, so the four tabs fit a phone. */
-  short?: string;
   /** Match this exactly (default true). Set false for parent-prefix matching. */
   exact?: boolean;
 }
@@ -61,14 +59,7 @@ export function SectionTabs({
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {tab.short ? (
-                  <>
-                    <span className="sm:hidden">{tab.short}</span>
-                    <span className="hidden sm:inline">{tab.label}</span>
-                  </>
-                ) : (
-                  tab.label
-                )}
+                {tab.label}
                 <span
                   aria-hidden
                   className={cn(

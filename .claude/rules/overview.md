@@ -36,7 +36,7 @@ paths:
 
 - Three parts: **now** (`now`, `week`, `before`, `portrait`), **the last 12 months** (`year` heading, calendar, top artists, genres), **since the first listen** (`all-time` heading, relations, `highlights`). The other blocks are off by default and stay in Admin › Layout.
 - `now` and `before` read one client state, `<NowProvider>` (playing track + recent listens, painted from the history): the track in the first is never repeated in the second. "Your 42nd play" comes from `playNumber()` (`lib/now-hero.ts`, pure, tested), which says nothing when it can't be sure; it needs the whole history on disk.
-- The profile header (`user-page-header.tsx`) is a name and the tabs on every page. The owner's description, the portrait sentence and the chips are the `portrait` block.
+- The profile header (`user-page-header.tsx`) is a name and the tabs on every page; below `md` the tabs are in `<BottomNav>` (see `ui.md`) and the share button takes their place. The owner's description, the portrait sentence and the chips are the `portrait` block.
 
 ## Page layout
 

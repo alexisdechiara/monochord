@@ -15,7 +15,7 @@ export async function SiteFooter() {
   const owner = ownerUsername();
   const external = { target: "_blank", rel: "noopener noreferrer" } as const;
   return (
-    <footer className="border-border/60 mt-16 border-t">
+    <footer className="border-border/60 mt-16 border-t pb-(--bottom-nav)">
       <div className="text-muted-foreground mx-auto flex max-w-(--page-max) flex-col gap-3 px-4 py-8 text-center text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:text-left">
         <p>
           <span className="block sm:inline">

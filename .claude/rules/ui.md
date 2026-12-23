@@ -66,3 +66,8 @@ Use **`<RelativeTime value={unixSeconds} />`** (or `<RelativeTime asTime />` for
 For mixed text where the relative time is one of several children of a single parent ("· pinned 2h ago · expires in 4d"), put `suppressHydrationWarning` on the parent span instead of wrapping each call individually.
 
 The pure helper `relativeTime(unixSeconds, locale)` is exported from the same module for an `aria-label` or a tooltip.
+
+## Bottom navigation (phones)
+
+- Below `md`, `<BottomNav>` (`components/layout/bottom-nav.tsx`, mounted in `app/(app)/layout.tsx`) holds the profile's pages on every page of the app. It reads `PROFILE_TABS` (`lib/profile-tabs.ts`) like the desktop tabs, and leaves out the hidden ones.
+- `--bottom-nav` (`globals.css`) is its height with the phone's safe area, `0rem` from `md`. Anything fixed or sticky at the bottom of the page must sit above it: the footer pads by it, notifications are offset by it. Dialogs and the full-screen map (`z-50`) cover it.

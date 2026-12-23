@@ -64,5 +64,5 @@ Iframe-friendly widgets at `/embed/track/<mbid>` (180px) and `/embed/album/<mbid
 
 `lib/share.ts` (pure, tested) owns every share id and URL: `SHARE_PAGES`, `SHARE_CARDS` (which cards exist and whether they take a period), `SHARE_PERIODS` (`30d`, `90d`, `1y` = current month + 11 before, `all`), embed themes (`light` / `dark` / `auto`) and sizes, and the builders `shareLink`, `embedSrc`, `ogImagePath`, `iframeCode`. Add a shareable card there first.
 
-- `<PageShareButton>` sits at the end of the profile tabs; `<CardShareButton card name>` goes in an `<OverviewCard share>` slot. Both open one dialog (`components/achordion/share-button.tsx`; bottom sheet on mobile): copy link, native share, download image, and, for cards, the embed code with a live preview.
+- `<PageShareButton>` sits at the end of the profile tabs, or beside the name below `md`; `<CardShareButton card name>` goes in an `<OverviewCard share>` slot. Both open one dialog (`components/achordion/share-button.tsx`; bottom sheet on mobile): copy link, native share, download image, and, for cards, the embed code with a live preview.
 - `/embed/card/<card>?period=&theme=` is a server-rendered, no-JS widget built from the cached history only. Links use `target="_top"` and absolute `siteUrl()` URLs. It is `noindex`.

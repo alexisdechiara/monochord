@@ -3,11 +3,13 @@ import { getTranslations } from "next-intl/server";
 import { currentViewer } from "@/lib/owner";
 import { isOwnerName, ownerUsername } from "@/lib/owner-name";
 import { SiteHeader } from "@/components/layout/site-header";
+import { BottomNav } from "@/components/layout/bottom-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { LovedTracksProvider } from "@/components/achordion/loved-tracks-provider";
 import { UpstreamStatusDialog } from "@/components/achordion/upstream-status-dialog";
 import { UpstreamWatcher } from "@/components/achordion/upstream-watcher";
 import { getUserLovedRecordings } from "@/lib/clients/listenbrainz";
+import { getGlobalLayout } from "@/lib/page-layout-server";
 import { pendingActions } from "@/lib/outbox";
 import { withPendingLoves } from "@/lib/outbox-core";
 
@@ -37,6 +39,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           down each time a section arrives (layout shift on phones). */}
       <main id="main" tabIndex={-1} className="min-h-[calc(100svh-3.5rem)] outline-none">{children}</main>
       <SiteFooter />
+      <BottomNav hidden={getGlobalLayout().hiddenTabs} />
       {/* "See more" on a ListenBrainz error (banner, notification, error
           page) opens this one dialog; the watcher tells the owner when
           calls fail behind their back. */}
