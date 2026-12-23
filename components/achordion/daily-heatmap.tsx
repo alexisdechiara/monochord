@@ -72,7 +72,7 @@ export function DailyHeatmap({ data }: { data: DailyActivity }) {
   );
 
   return (
-    <div className="border-border/60 rounded-xl border p-4">
+    <div>
       <div className="text-muted-foreground mb-3 min-h-5 text-sm" aria-live="polite">
         {focus ? (
           <span>

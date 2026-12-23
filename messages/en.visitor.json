@@ -2,9 +2,6 @@
   "Stats": {
     "heatmap": "Their week, hour by hour",
     "genres": "Their genres",
-    "when": {
-      "title": "When they listen"
-    },
     "race": {
       "subtitle": "Cumulative listens of their top 5 artists over the period"
     },
@@ -14,6 +11,9 @@
     },
     "origins": {
       "title": "Where their artists come from"
+    },
+    "kpi": {
+      "peak": "their peak hour"
     }
   },
   "Loves": {

@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { getGenreActivityStat } from "@/lib/lb-stats";
 import { StatState } from "@/components/achordion/stat-state";
@@ -15,10 +15,10 @@ import { profileMetadata } from "@/lib/profile-metadata";
 import { ownerUsername } from "@/lib/owner-name";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getListenHistory } from "@/lib/listen-history";
-import { makeLocalizer, peakHour } from "@/lib/overview-stats";
 import { nowSeconds, topsOf } from "@/lib/listen-aggregate";
 import { displayTimeZone } from "@/lib/display-timezone";
-import { fadingArtists, hourHistogram, listensBetween } from "@/lib/stats-history";
+import { fadingArtists, listensBetween } from "@/lib/stats-history";
+import { periodChange, periodLeader, periodPeak } from "@/lib/stats-headline";
 import {
   bucketize,
   granularityOf,
@@ -33,9 +33,9 @@ import {
 } from "@/lib/stats-period";
 import type { StatRange } from "@/lib/types/stat-range";
 import { CardNotice, OverviewCard } from "@/components/achordion/overview/overview-card";
-import { HourClock } from "@/components/achordion/overview/hour-clock";
 import { GenreBar } from "@/components/achordion/overview/genre-bar";
 import { HistoryStatusNote } from "@/components/achordion/history-status";
+import { StatsFigures, StatsHeadline } from "@/components/achordion/stats/stats-headline";
 import { FadingList, OriginsSection, RaceLeader, RaceSection } from "@/components/achordion/stats/stats-sections";
 
 interface PageParams {
@@ -66,23 +66,13 @@ function ListSkeleton({ rows = 8 }: { rows?: number }) {
   );
 }
 
-function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-28 space-y-4">
-      <h2 id={`${id}-heading`} className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
 /**
- * Stats of one period. Everything countable (activity, hours, week
+ * Stats of one period, conclusion first: a sentence, four figures, then
+ * the charts. Everything countable (activity, hours, week
  * grid, tops, race, fading artists) comes from the cached history over
  * the same window, so the page shows one total. Only genres and artist
- * countries come from ListenBrainz, and their cards say which period
- * ListenBrainz computed.
+ * countries come from ListenBrainz: the last line says so, and which
+ * period ListenBrainz computed.
  */
 export default async function StatsPage({ searchParams }: PageParams) {
   const name = ownerUsername();
@@ -113,7 +103,6 @@ export default async function StatsPage({ searchParams }: PageParams) {
       timeZone: tz,
     });
   const windowLabel = dateRange(Math.max(win.start, oldest ?? win.start), win.end);
-  const fromHistory = t("sourceHistory", { range: windowLabel });
 
   // Activity bars and race units share the same buckets.
   const granularity = granularityOf(win.start, win.end);
@@ -141,6 +130,8 @@ export default async function StatsPage({ searchParams }: PageParams) {
     label: short(b.start),
     longLabel: long(b.start),
   }));
+  // Last week, month and year are over; every other period runs until now.
+  const ongoing = win.end === now;
   const metrics = activityMetrics(inRange, buckets);
   // The window before, cut the same way so it lines up bucket for bucket.
   const previous =
@@ -154,113 +145,118 @@ export default async function StatsPage({ searchParams }: PageParams) {
         }
       : null;
 
-  const localize = makeLocalizer(tz);
-  const hours = hourHistogram(inRange, (ts) => localize(ts).h);
-  const peak = peakHour(hours);
-  const hourName = (h: number) =>
-    format.dateTime(new Date(Date.UTC(2024, 0, 1, h)), { hour: "numeric", timeZone: "UTC" });
+  const days = Math.max(1, (win.end - Math.max(win.start, oldest ?? win.start)) / 86_400);
   const tops = topsOf(inRange, 15);
   const race = historyRace(inRange, win.start, win.end, tz);
   // fadingArtists reads start 0 as "all time": last 12 months vs the 12 before.
   const fading = fadingArtists(history, { ...win, start: period === "all_time" ? 0 : win.start });
-  const fresh = status.complete && period !== "all_time" ? newcomers(history, win.start, win.end) : [];
+  const allFresh =
+    status.complete && period !== "all_time" ? newcomers(history, win.start, win.end, Infinity) : null;
   const lbRange = lbRangeOf(period);
-  const fromLb = t("sourceLb", { period: t(`range.${lbRange}`) });
   const historyNote = status.state !== "ready" ? <HistoryStatusNote status={status} className="mt-2" /> : null;
   const pending = <CardNotice>{t("historyPending")}</CardNotice>;
 
   return (
-    <PageShell className="space-y-10 pt-6">
-      <div className="space-y-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <PeriodPicker active={period} />
+    <PageShell className="space-y-12 pt-6">
+      <div className="space-y-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="shrink-0">
+            <PeriodPicker active={period} />
+          </div>
           {hasHistory && (
-            <p className="text-muted-foreground text-sm">
-              {t("summary", { range: windowLabel, count: inRange.length })}
-            </p>
+            <StatsHeadline
+              period={period}
+              win={win}
+              count={inRange.length}
+              days={days}
+              change={periodChange(history, period, win, inRange.length)}
+              timeZone={tz}
+            />
           )}
         </div>
+        {inRange.length > 0 && (
+          <StatsFigures
+            hours={metrics.hours.total}
+            artists={metrics.artists.total}
+            newArtists={allFresh?.length ?? null}
+            days={days}
+            peak={periodPeak(inRange, tz)}
+            leader={periodLeader(inRange)}
+            start={win.start}
+            granularity={granularity}
+            timeZone={tz}
+          />
+        )}
       </div>
 
-      <Group id="activity" title={t("sections.activity")}>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <OverviewCard as="h3" id="over-time" title={t("overTime")} footer={hasHistory ? fromHistory : undefined}>
-            {hasHistory ? <ListeningActivityChart bars={bars} metrics={metrics} previous={previous} /> : pending}
-            {historyNote}
-          </OverviewCard>
-          <OverviewCard as="h3" id="when" title={t("when.title")} footer={hasHistory ? fromHistory : undefined}>
-            {hasHistory && inRange.length > 0 ? (
-              <HourClock
-                hours={hours}
-                summary={
-                  peak !== null
-                    ? t("when.summary", { hour: hourName(peak), count: hours[peak], total: inRange.length })
-                    : undefined
-                }
-              />
-            ) : hasHistory ? (
-              <CardNotice>{t("when.empty")}</CardNotice>
-            ) : (
-              pending
-            )}
-          </OverviewCard>
-        </div>
-        <OverviewCard as="h3" id="week-hours" title={t("heatmap")} footer={hasHistory ? fromHistory : undefined}>
+      <OverviewCard
+        plain
+        id="over-time"
+        title={t(`overTime.${granularity}`)}
+        subtitle={hasHistory && ongoing ? t("overTime.ongoing", { unit: granularity }) : undefined}
+      >
+        {hasHistory ? (
+          <ListeningActivityChart bars={bars} metrics={metrics} previous={previous} ongoing={ongoing} />
+        ) : (
+          pending
+        )}
+        {historyNote}
+      </OverviewCard>
+
+      <div className="grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,2.3fr)_minmax(0,1fr)]">
+        <OverviewCard plain id="week-hours" title={t("heatmap")}>
           {hasHistory ? <DailyHeatmap data={weekHourGrid(inRange, tz)} /> : pending}
         </OverviewCard>
-      </Group>
-
-      <Group id="tops" title={t("sections.tops")}>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <OverviewCard as="h3" id="top-artists" title={t("topArtists")} footer={hasHistory ? fromHistory : undefined}>
-            {hasHistory ? <TopArtistsList artists={tops.artists} /> : pending}
-          </OverviewCard>
-          <OverviewCard as="h3" id="top-tracks" title={t("topTracks")} footer={hasHistory ? fromHistory : undefined}>
-            {hasHistory ? <TopTracksList tracks={tops.tracks} /> : pending}
-          </OverviewCard>
-        </div>
-        <OverviewCard as="h3" id="top-albums" title={t("topAlbums")} footer={hasHistory ? fromHistory : undefined}>
-          {hasHistory ? <TopAlbumsGrid albums={tops.albums.slice(0, 12)} /> : pending}
+        <OverviewCard plain id="genres" title={t("genres")}>
+          <Suspense key={`genres-${lbRange}`} fallback={<Skeleton className="h-24 w-full rounded-xl" />}>
+            <GenresSection name={name} range={lbRange} />
+          </Suspense>
         </OverviewCard>
-      </Group>
+      </div>
 
-      <Group id="evolution" title={t("sections.evolution")}>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <OverviewCard
-            as="h3"
-            id="race"
-            title={t("race.title")}
-            subtitle={t("race.subtitle")}
-            action={hasHistory ? <RaceLeader race={race} /> : undefined}
-            footer={hasHistory ? fromHistory : undefined}
-          >
-            {hasHistory ? <RaceSection race={race} units={buckets.map((b) => short(b.start))} /> : pending}
-          </OverviewCard>
-          <OverviewCard as="h3" id="fading" title={t("fading.title")} subtitle={t("fading.subtitle")}>
-            {hasHistory ? (
-              <FadingList artists={fading} fresh={fresh} hasPrevious={win.hasPrevious} />
-            ) : (
-              pending
-            )}
-            {historyNote}
-          </OverviewCard>
-        </div>
-      </Group>
+      <OverviewCard plain id="top-albums" title={t("topAlbums")}>
+        {hasHistory ? <TopAlbumsGrid albums={tops.albums.slice(0, 6)} /> : pending}
+      </OverviewCard>
 
-      <Group id="tastes" title={t("sections.tastes")}>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <OverviewCard as="h3" id="genres" title={t("genres")} footer={fromLb}>
-            <Suspense key={`genres-${lbRange}`} fallback={<Skeleton className="h-24 w-full rounded-xl" />}>
-              <GenresSection name={name} range={lbRange} />
-            </Suspense>
-          </OverviewCard>
-          <OverviewCard as="h3" id="origins" title={t("origins.title")} footer={fromLb}>
-            <Suspense key={`origins-${lbRange}`} fallback={<ListSkeleton rows={6} />}>
-              <OriginsSection name={name} range={lbRange} />
-            </Suspense>
-          </OverviewCard>
-        </div>
-      </Group>
+      <div className="grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-2">
+        <OverviewCard plain id="top-artists" title={t("topArtists")}>
+          {hasHistory ? <TopArtistsList artists={tops.artists} /> : pending}
+        </OverviewCard>
+        <OverviewCard plain id="top-tracks" title={t("topTracks")}>
+          {hasHistory ? <TopTracksList tracks={tops.tracks} /> : pending}
+        </OverviewCard>
+      </div>
+
+      <OverviewCard
+        plain
+        id="race"
+        title={t("race.title")}
+        subtitle={t("race.subtitle")}
+        action={hasHistory ? <RaceLeader race={race} /> : undefined}
+      >
+        {hasHistory ? <RaceSection race={race} units={buckets.map((b) => short(b.start))} /> : pending}
+      </OverviewCard>
+
+      <div className="grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-2">
+        <OverviewCard plain id="fading" title={t("fading.title")} subtitle={t("fading.subtitle")}>
+          {hasHistory ? (
+            <FadingList artists={fading} fresh={allFresh?.slice(0, 5) ?? []} hasPrevious={win.hasPrevious} />
+          ) : (
+            pending
+          )}
+        </OverviewCard>
+        <OverviewCard plain id="origins" title={t("origins.title")}>
+          <Suspense key={`origins-${lbRange}`} fallback={<ListSkeleton rows={6} />}>
+            <OriginsSection name={name} range={lbRange} />
+          </Suspense>
+        </OverviewCard>
+      </div>
+
+      {hasHistory && (
+        <p className="border-border/60 text-muted-foreground border-t pt-6 text-xs">
+          {t("source", { range: windowLabel, period: t(`range.${lbRange}`) })}
+        </p>
+      )}
     </PageShell>
   );
 }

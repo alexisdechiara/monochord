@@ -2,9 +2,6 @@
   "Stats": {
     "heatmap": "Sa semaine heure par heure",
     "genres": "Ses genres",
-    "when": {
-      "title": "À quels moments"
-    },
     "race": {
       "subtitle": "Écoutes cumulées de ses 5 artistes principaux sur la période"
     },
@@ -14,6 +11,9 @@
     },
     "origins": {
       "title": "D’où viennent ses artistes"
+    },
+    "kpi": {
+      "peak": "son heure de pointe"
     }
   },
   "Loves": {
