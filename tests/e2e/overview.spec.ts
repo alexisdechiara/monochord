@@ -63,7 +63,7 @@ test("overview: as many latest loves as recent listens", async ({ page }) => {
 
 test("loves: the most loved artists stay in view while scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
-  await assertCleanRoute(page, "/loves");
+  await assertCleanRoute(page, "/loves?view=list");
   await streamed(page);
   const card = page.locator("#loved-artists");
   test.skip((await card.count()) === 0, "no loves");

@@ -3,6 +3,8 @@
  * "by artist" grouping. Kept apart from `lib/loves.ts` (server-only)
  * so they can be unit-tested.
  */
+import { nameFolder } from "./listen-identity.ts";
+
 export interface LoveRow {
   artistName: string;
   artistMbid: string | null;
@@ -78,4 +80,69 @@ export function parseShow(raw: string | undefined, step = 24, max = 480): number
   const n = Math.floor(Number(raw));
   if (!Number.isFinite(n) || n <= step) return step;
   return Math.min(max, Math.ceil(n / step) * step);
+}
+
+/** Rows by calendar year in the display time zone, keeping their order (newest first). */
+export function groupLovesByYear<T extends { lovedAt: number }>(
+  rows: T[],
+  timeZone: string,
+): Array<{ year: number; rows: T[] }> {
+  const yearOf = new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone });
+  const groups = new Map<number, T[]>();
+  for (const r of rows) {
+    const year = Number(yearOf.format(r.lovedAt * 1000));
+    const group = groups.get(year);
+    if (group) group.push(r);
+    else groups.set(year, [r]);
+  }
+  return [...groups].map(([year, of]) => ({ year, rows: of })).sort((a, b) => b.year - a.year);
+}
+
+const MONTH = 30.44 * 86_400;
+/** Not heard for this long: the love is forgotten. */
+export const FORGOTTEN_MONTHS = 6;
+
+export interface ForgottenLove<T> {
+  love: T;
+  /** Whole months since the last listen. */
+  months: number;
+}
+
+/**
+ * Loved tracks the owner stopped playing: heard before, but not for six
+ * months. The most played ones are kept, longest silence first. A love
+ * the history doesn't have is left out: nothing says when it was heard.
+ */
+export function forgottenLoves<T extends LoveRow & { trackName: string; recordingMbid: string | null }>(
+  loves: T[],
+  listens: ReadonlyArray<{ ts: number; track: string; artist: string; recordingMbid: string | null }>,
+  now: number,
+  limit = 3,
+): ForgottenLove<T>[] {
+  const foldOnce = nameFolder();
+  const nameKey = (artist: string, track: string) => `${foldOnce(artist)}\u0000${foldOnce(track)}`;
+  const heard = new Map<string, { last: number; count: number }>();
+  const keysOf = (l: T) => [l.recordingMbid, nameKey(l.artistName, l.trackName)].filter((k) => k !== null);
+  for (const love of loves) for (const k of keysOf(love)) heard.set(k, { last: 0, count: 0 });
+  for (const l of listens) {
+    // By name too: the same song may be played from another release.
+    for (const k of [l.recordingMbid, nameKey(l.artist, l.track)]) {
+      const h = k ? heard.get(k) : undefined;
+      if (!h) continue;
+      h.count++;
+      if (l.ts > h.last) h.last = l.ts;
+    }
+  }
+  return loves
+    .flatMap((love) => {
+      const found = keysOf(love).map((k) => heard.get(k)!);
+      const last = Math.max(...found.map((h) => h.last));
+      const months = Math.floor((now - last) / MONTH);
+      if (last === 0 || months < FORGOTTEN_MONTHS) return [];
+      return [{ love, months, count: Math.max(...found.map((h) => h.count)) }];
+    })
+    .sort((a, b) => b.count - a.count || b.months - a.months)
+    .slice(0, limit)
+    .sort((a, b) => b.months - a.months)
+    .map(({ love, months }) => ({ love, months }));
 }

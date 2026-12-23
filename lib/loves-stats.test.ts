@@ -1,7 +1,15 @@
 // Run with: npm run test:unit   (node --test, native TypeScript)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { groupLovesByArtist, listensOfLoves, mostLovedArtists, parseShow, withKnownArtists } from "./loves-stats.ts";
+import {
+  forgottenLoves,
+  groupLovesByArtist,
+  groupLovesByYear,
+  listensOfLoves,
+  mostLovedArtists,
+  parseShow,
+  withKnownArtists,
+} from "./loves-stats.ts";
 
 const rows = [
   { artistName: "Pomme", artistMbid: "p", t: 1 },
@@ -51,4 +59,44 @@ test("a row without an artist MBID takes the one known for that name", () => {
   ]);
   assert.deepEqual(filled.map((r) => r.artistMbid), ["p", "p", null]);
   assert.equal(mostLovedArtists(filled).length, 2);
+});
+
+test("loves are grouped by year in the display time zone", () => {
+  // 23:30 UTC on 31 December is already the next year in Paris.
+  const at = (iso: string) => ({ lovedAt: Date.parse(iso) / 1000 });
+  const groups = groupLovesByYear([at("2026-03-01T10:00:00Z"), at("2025-12-31T23:30:00Z"), at("2025-06-01T10:00:00Z")], "Europe/Paris");
+  assert.deepEqual(groups.map((g) => [g.year, g.rows.length]), [[2026, 2], [2025, 1]]);
+});
+
+test("forgottenLoves keeps the most played loves not heard for six months, longest silence first", () => {
+  const now = 2_000_000_000;
+  const ago = (months: number) => now - Math.round(months * 30.44 * 86_400) - 60;
+  const love = (trackName: string, recordingMbid: string | null = null) => ({
+    trackName,
+    recordingMbid,
+    artistName: "Pomme",
+    artistMbid: null,
+  });
+  const listen = (track: string, months: number, recordingMbid: string | null = null) => ({
+    ts: ago(months),
+    track,
+    artist: "pomme",
+    recordingMbid,
+  });
+  const loves = [love("Seven"), love("Eleven", "m11"), love("Recent"), love("Once"), love("Never"), love("Other release", "m1")];
+  const listens = [
+    listen("Recent", 1),
+    listen("Other release", 2, "m2"),
+    listen("Seven", 7),
+    listen("Seven", 8),
+    listen("Once", 9),
+    listen("Eleven (live)", 11, "m11"),
+    listen("Eleven (live)", 12, "m11"),
+    listen("Other release", 20, "m1"),
+  ];
+  assert.deepEqual(
+    forgottenLoves(loves, listens, now, 2).map((f) => [f.love.trackName, f.months]),
+    [["Eleven", 11], ["Seven", 7]],
+  );
+  assert.equal(forgottenLoves(loves, listens, now, 9).length, 3);
 });

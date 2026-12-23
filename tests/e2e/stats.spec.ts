@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 /** /stats says its conclusion first, then four figures, then the charts. */
 test("the stats page opens on a sentence and four figures", async ({ page }) => {
   await page.goto("/stats?period=this_year");
-  await expect(page.getByText(/listens? in \d{4},/)).toBeVisible();
+  await expect(page.locator("#main").getByText(/listens? in \d{4},/)).toBeVisible();
   const figures = page.getByRole("region", { name: "In short" });
   await expect(figures.getByText("of music")).toBeVisible();
   // A visitor reads about someone else.

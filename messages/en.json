@@ -265,13 +265,10 @@
   },
   "Loves": {
     "title": "Loved tracks",
-    "subtitle": "Tracks {name} loved on ListenBrainz.",
     "count": "{count, plural, one {# loved track} other {# loved tracks}} · most recent first",
     "emptyTitle": "No loved tracks yet",
     "emptyDescription": "Tracks loved on ListenBrainz show up here.",
-    "subtitleOrder": "Tracks loved on ListenBrainz, newest first.",
     "viewLabel": "View",
-    "viewRecent": "Recent",
     "viewArtist": "By artist",
     "shownOf": "{shown} of {total}",
     "loadMore": "Load more",
@@ -279,7 +276,18 @@
     "topArtists": "Most loved artists",
     "topArtistsOf": "Out of {count, plural, one {# loved track} other {# loved tracks}}",
     "artistShare": "{count, plural, one {# track} other {# tracks}} · {pct}",
-    "topArtistsOfLatest": "From your {count, plural, one {latest love} other {# latest loves}}"
+    "topArtistsOfLatest": "From your {count, plural, one {latest love} other {# latest loves}}",
+    "total": "{count, plural, one {# loved track} other {# loved tracks}}",
+    "mostly": "Mostly {artists}",
+    "viewCovers": "Covers",
+    "viewList": "List",
+    "yearCount": "{count, plural, one {# track} other {# tracks}}",
+    "seeOthers": "{count, plural, one {See the other track} other {See the other #}}",
+    "seeFewer": "Show fewer",
+    "forgotten": "Loved, then forgotten",
+    "forgottenHint": "Not played for more than six months",
+    "months": "{count, plural, one {# month} other {# months}}",
+    "years": "{count, plural, one {# year} other {# years}}"
   },
   "Relations": {
     "title": "Relations",
