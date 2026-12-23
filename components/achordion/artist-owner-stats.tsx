@@ -17,6 +17,7 @@ import { discoveryWhy } from "@/lib/ai/usages/discovery-why";
 import { discoveryReason, type RelatedArtist } from "@/lib/discovery-reason";
 import { Sparkles, Waypoints } from "lucide-react";
 import { HistoryStatusNote } from "./history-status";
+import { ListenBars, OwnerKpi } from "./owner-stats-parts";
 import { RelativeTime } from "./relative-time";
 import { nameParams } from "@/lib/i18n/elision";
 import { relativeDelta } from "@/lib/data-viz";
@@ -58,7 +59,7 @@ export async function ArtistOwnerStats({
     return (
       <section aria-labelledby="mine-title">
         <h2 id="mine-title" className="mb-2 text-sm font-semibold tracking-wide uppercase">
-          {t("title", { artist: name })}
+          {t("title", { artist: name, owner })}
         </h2>
         <p className="text-muted-foreground text-sm">{t("never", { owner, artist: name })}</p>
       </section>
@@ -94,7 +95,6 @@ export async function ArtistOwnerStats({
   // three before (the current month isn't over, so it's left out).
   const sum = (from: number, to: number) => stats.months.slice(from, to).reduce((a, m) => a + m.count, 0);
   const trend = relativeDelta(sum(8, 11), sum(5, 8));
-  const max = Math.max(1, ...stats.months.map((m) => m.count));
   // Adaptive mode: the artist's own colour when known, else the primary.
   const color = artistChartColor(getAppearance().adaptive, ownArtistColor(mbid)?.bg);
   const monthsSummary = t("monthsSummary", {
@@ -109,7 +109,7 @@ export async function ArtistOwnerStats({
       <div className="flex flex-col items-start gap-x-4 gap-y-1 sm:flex-row sm:justify-between">
         <div className="min-w-0">
           <h2 id="mine-title" className="text-sm font-semibold tracking-wide uppercase">
-            {t("title", { artist: name })}
+            {t("title", { artist: name, owner })}
           </h2>
           <p className="text-muted-foreground mt-0.5 text-xs">{t("subtitle", nameParams("owner", owner))}</p>
         </div>
@@ -164,7 +164,7 @@ export async function ArtistOwnerStats({
       <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
       <div className="min-w-0">
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4">
-        <Kpi
+        <OwnerKpi
           label={t("listens")}
           value={<MetricValue value={stats.count} />}
           hint={
@@ -176,9 +176,9 @@ export async function ArtistOwnerStats({
             )
           }
         />
-        <Kpi label={t("rank")} value={t("rankValue", { rank: stats.rank })} />
-        <Kpi label={t("share")} value={pct(stats.share)} />
-        <Kpi
+        <OwnerKpi label={t("rank")} value={t("rankValue", { rank: stats.rank })} />
+        <OwnerKpi label={t("share")} value={pct(stats.share)} />
+        <OwnerKpi
           label={t("since")}
           value={format.dateTime(first, { month: "short", year: "numeric", timeZone: displayTimeZone() })}
           hint={
@@ -191,28 +191,17 @@ export async function ArtistOwnerStats({
 
       <div className="mt-5">
         <p className="text-muted-foreground mb-2 text-xs">{t("monthsTitle")}</p>
-        <div role="img" aria-label={monthsSummary} className="flex h-16 items-end gap-1">
-          {stats.months.map((m, i) => {
-            // The current month isn't over: drawn lighter with a dashed edge.
-            const ongoing = i === stats.months.length - 1;
-            return (
-            <div key={`${m.year}-${m.month}`} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`${monthLabel(m.year, m.month, "short")} · ${format.number(m.count)}${ongoing ? ` · ${t("ongoing")}` : ""}`}>
-              <div
-                className={ongoing && m.count ? "w-full rounded-sm border border-dashed" : "w-full rounded-sm"}
-                style={{
-                  height: m.count ? `${Math.max(6, (m.count / max) * 100)}%` : "2px",
-                  backgroundColor: m.count ? (ongoing ? `color-mix(in oklab, ${color} 35%, transparent)` : color) : "var(--border)",
-                  borderColor: ongoing && m.count ? color : undefined,
-                }}
-              />
-            </div>
-            );
-          })}
-        </div>
-        <div className="text-muted-foreground mt-1 flex justify-between text-xs">
-          <span>{monthLabel(stats.months[0].year, stats.months[0].month, "short")}</span>
-          <span>{monthLabel(stats.months[11].year, stats.months[11].month, "short")}</span>
-        </div>
+        <ListenBars
+          bars={stats.months.map((m, i) => ({
+            key: `${m.year}-${m.month}`,
+            count: m.count,
+            title: `${monthLabel(m.year, m.month, "short")} · ${format.number(m.count)}${i === stats.months.length - 1 ? ` · ${t("ongoing")}` : ""}`,
+          }))}
+          color={color}
+          summary={monthsSummary}
+          from={monthLabel(stats.months[0].year, stats.months[0].month, "short")}
+          to={monthLabel(stats.months[11].year, stats.months[11].month, "short")}
+        />
       </div>
 
       </div>
@@ -244,13 +233,13 @@ export async function ArtistOwnerStats({
         <div className="border-border/60 mt-5 border-t pt-4">
           <p className="text-muted-foreground mb-1.5 text-xs">{t("worldTitle")}</p>
           <ul className="space-y-1 text-sm">
-            {listenerRank !== null && <li>{t("worldRank", { rank: listenerRank })}</li>}
-            {worldShare !== null && <li>{t("worldShare", { share: pct(worldShare) })}</li>}
+            {listenerRank !== null && <li>{t("worldRank", { rank: listenerRank, owner })}</li>}
+            {worldShare !== null && <li>{t("worldShare", { share: pct(worldShare), owner })}</li>}
             {favourite && favouriteWorldRank !== null && (
               <li>
                 {favouriteWorldRank > 0
-                  ? t("favouriteRank", { track: favourite.name, rank: favouriteWorldRank })
-                  : t("favouriteOutside", { track: favourite.name, size: worldTop.length })}
+                  ? t("favouriteRank", { track: favourite.name, rank: favouriteWorldRank, ...nameParams("owner", owner) })
+                  : t("favouriteOutside", { track: favourite.name, size: worldTop.length, ...nameParams("owner", owner) })}
               </li>
             )}
           </ul>
@@ -262,15 +251,5 @@ export async function ArtistOwnerStats({
 
       {status.state !== "ready" && <HistoryStatusNote status={status} className="mt-4" />}
     </section>
-  );
-}
-
-function Kpi({ label, value, hint }: { label: string; value: React.ReactNode; hint?: React.ReactNode }) {
-  return (
-    <div className="bg-muted/40 min-w-0 rounded-lg p-3">
-      <dt className="text-muted-foreground text-xs leading-snug text-pretty">{label}</dt>
-      <dd className="mt-0.5 text-lg leading-tight font-semibold whitespace-nowrap tabular-nums">{value}</dd>
-      {hint && <dd className="text-muted-foreground text-xs leading-snug text-pretty">{hint}</dd>}
-    </div>
   );
 }

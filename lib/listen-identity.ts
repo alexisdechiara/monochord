@@ -27,6 +27,16 @@ export function foldName(s: string): string {
     .toLowerCase();
 }
 
+/** `foldName` that remembers: a history repeats few names many times. */
+export function nameFolder(): (name: string) => string {
+  const seen = new Map<string, string>();
+  return (name) => {
+    let folded = seen.get(name);
+    if (folded === undefined) seen.set(name, (folded = foldName(name)));
+    return folded;
+  };
+}
+
 /**
  * Grouping key of a listen's artist: its first MBID, else its folded
  * name. Run over unified listens (`unifyIdentities`), so an artist

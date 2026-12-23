@@ -1,0 +1,119 @@
+{
+  "Stats": {
+    "heatmap": "Their week, hour by hour",
+    "genres": "Their genres",
+    "when": {
+      "title": "When they listen"
+    },
+    "race": {
+      "subtitle": "Cumulative listens of their top 5 artists over the period"
+    },
+    "fading": {
+      "subtitle": "Artists played much less than in the period before",
+      "none": "No artist drifting away over this period."
+    },
+    "origins": {
+      "title": "Where their artists come from"
+    }
+  },
+  "Loves": {
+    "topArtistsOf": "Out of {count, plural, one {# loved track} other {# loved tracks}}",
+    "topArtistsOfLatest": "From their {count, plural, one {latest love} other {# latest loves}}"
+  },
+  "Relations": {
+    "intro": "The artists they listen to, linked by what they share. The bigger a point, the more it is played; the most linked to each other form galaxies.",
+    "empty": {
+      "body": "The map is built in the background from their listening history. It will show up here in a few minutes."
+    },
+    "period": {
+      "label": "Points are sized by their listens over this period"
+    },
+    "color": {
+      "help": {
+        "discovery": "The year of the first listen"
+      }
+    },
+    "legend": {
+      "discovery": "Year of the first listen"
+    },
+    "links": {
+      "help": {
+        "session": "Played one after the other"
+      }
+    },
+    "path": {
+      "kinds": {
+        "session": "Played one after the other in their sessions"
+      }
+    },
+    "galaxies": {
+      "title": "Their galaxies",
+      "share": "{share} of their listens"
+    },
+    "sources": "Genres, collaborations and bands come from MusicBrainz, similar artists from ListenBrainz, and “played together” from their own listening sessions."
+  },
+  "Overview": {
+    "calendarTitle": "Their year, day by day",
+    "monthsTitle": "Their listens, month by month",
+    "hoursTitle": "When they listen",
+    "hoursPeak": "Their peak: {hour}",
+    "genresTitle": "Their genres",
+    "kpiTop10Info": "Share of the last 12 months’ listens that went to their 10 most played artists. The higher, the more concentrated.",
+    "rediscover": {
+      "subtitle": "Artists played a lot, not heard for 6 months",
+      "empty": "No artist left aside: everything played a lot came back in the last 6 months."
+    },
+    "map": {
+      "title": "Where their artists come from"
+    },
+    "relations": {
+      "title": "Their artist galaxies",
+      "subtitle": "{count, plural, one {# artist} other {# artists}} linked by genres, collaborations and their listening sessions"
+    },
+    "releases": {
+      "title": "New from their artists",
+      "pending": "Looking for their artists’ latest releases: this card fills in within the hour.",
+      "none": "None of their most played artists has released anything in the last 4 months.",
+      "footer": "Checked on MusicBrainz for {count} of their artists"
+    },
+    "insight": {
+      "streakRecord": "{left, plural, one {# more day} other {# more days}} of listening to match their longest streak ({longest} days).",
+      "streakIsRecord": "{days} days in a row with music: their longest streak yet.",
+      "onThisDay": "{years, plural, one {A year ago} other {# years ago}} today, they were listening to <artist>{name}</artist>.",
+      "anniversary": "Their first listen to <artist>{name}</artist> turns {years, plural, one {one} other {#}} today.",
+      "topShare": "<artist>{name}</artist> makes up {percent}% of their listens over 12 months.",
+      "peakHour": "They listen to the most music around {hour, number, ::00}:00."
+    },
+    "monthDiscoveryLegend": "A dot above a bar: that month was the first listen to an artist who became a favourite. Pick the month to see who."
+  },
+  "ArtistMine": {
+    "title": "{owner} and {artist}",
+    "rank": "Rank among their artists",
+    "share": "Share of their listens",
+    "tracksTitle": "Their favourite tracks",
+    "worldRank": "{owner} is its #{rank, number} listener on ListenBrainz.",
+    "worldShare": "{owner} makes up {share} of its listens on ListenBrainz.",
+    "favouriteRank": "{owner}’s favourite track, “{track}”, is its #{rank, number} most played track worldwide.",
+    "favouriteOutside": "{owner}’s favourite track, “{track}”, isn’t among its {size, number} most played tracks worldwide."
+  },
+  "AlbumMine": {
+    "title": "{owner} and {album}",
+    "rank": "#{rank, number} of their albums",
+    "share": "Share of their listens to {artist}",
+    "trackCounts": "Their listens of each track on this album."
+  },
+  "TrackMine": {
+    "title": "{owner} and this track",
+    "rank": "#{rank, number} of their tracks",
+    "nextTitle": "What comes next",
+    "nextHint": "The track that follows {track} in their sessions",
+    "latestTitle": "Their latest listens"
+  },
+  "Search": {
+    "mine": "Their artists",
+    "albums": "Their albums",
+    "tracks": "Their tracks",
+    "catalogError": "MusicBrainz isn’t answering: only their own library is listed.",
+    "catalogBusy": "The MusicBrainz catalog is busy: only their own library is listed. Try again in a few seconds."
+  }
+}

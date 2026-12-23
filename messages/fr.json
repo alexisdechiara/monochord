@@ -610,7 +610,11 @@
     "retry": "Réessayer",
     "retrying": "Nouvel essai…",
     "backHome": "Retour à l'accueil",
-    "reference": "Référence de l'erreur :"
+    "reference": "Référence de l'erreur :",
+    "notFoundTitle": "La corde a cassé.",
+    "notFoundBody": "Cette page n’existe pas ou a changé d’adresse. Cherche un artiste, un album ou un titre, ou repars de la vue d’ensemble.",
+    "notFoundOverview": "Vue d’ensemble",
+    "notFoundSearch": "Chercher"
   },
   "Upstream": {
     "seeMore": "Voir plus",
@@ -1052,6 +1056,46 @@
     "onMap": "Voir sur la carte des relations",
     "trendHint": "sur 3 mois",
     "ongoing": "mois en cours"
+  },
+  "AlbumMine": {
+    "title": "Toi et {album}",
+    "never": "{owner} n’a encore jamais écouté {album}.",
+    "listens": "Écoutes",
+    "rank": "n° {rank, number} de tes albums",
+    "full": "En entier",
+    "fullValue": "{count, plural, =0 {Jamais} other {# fois}}",
+    "fullLast": "dernière fois <time></time>",
+    "since": "Première écoute",
+    "sinceTrack": "avec <track>{name}</track>",
+    "share": "Part de tes écoutes {elide, select, yes {d’{artist}} other {de {artist}}}",
+    "last": "dernière <time></time>",
+    "yearsTitle": "Écoutes par année",
+    "yearsSummary": "Écoutes par année : {values}.",
+    "ongoingYear": "année en cours",
+    "trackCounts": "Tes écoutes de chaque titre sur cet album.",
+    "otherAlbums": "Aussi {elide, select, yes {d’{artist}} other {de {artist}}}"
+  },
+  "TrackMine": {
+    "title": "Toi et ce titre",
+    "never": "{owner} n’a encore jamais écouté {track}.",
+    "listens": "Écoutes",
+    "rank": "n° {rank, number} de tes titres",
+    "sameDay": "Dans la même journée",
+    "sameDayValue": "{count} fois",
+    "sameDayOn": "le {date}",
+    "since": "Première écoute",
+    "last": "dernière <time></time>",
+    "nextTitle": "Ce que tu mets après",
+    "nextHint": "Le titre qui suit {track} dans tes sessions",
+    "times": "{count} fois",
+    "latestTitle": "Tes dernières écoutes",
+    "part": {
+      "night": "session de nuit",
+      "morning": "session du matin",
+      "midday": "session de midi",
+      "afternoon": "session de l’après-midi",
+      "evening": "session du soir"
+    }
   },
   "Search": {
     "label": "Rechercher",

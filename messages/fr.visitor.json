@@ -1,0 +1,119 @@
+{
+  "Stats": {
+    "heatmap": "Sa semaine heure par heure",
+    "genres": "Ses genres",
+    "when": {
+      "title": "À quels moments"
+    },
+    "race": {
+      "subtitle": "Écoutes cumulées de ses 5 artistes principaux sur la période"
+    },
+    "fading": {
+      "subtitle": "Artistes beaucoup moins écoutés que sur la période d’avant",
+      "none": "Aucun artiste délaissé sur cette période."
+    },
+    "origins": {
+      "title": "D’où viennent ses artistes"
+    }
+  },
+  "Loves": {
+    "topArtistsOf": "Sur ses {count, plural, one {# coup de cœur} other {# coups de cœur}}",
+    "topArtistsOfLatest": "Sur {count, plural, one {son dernier coup de cœur} other {ses # derniers coups de cœur}}"
+  },
+  "Relations": {
+    "intro": "Ses artistes, reliés par ce qu’ils partagent. Plus un point est gros, plus l’artiste est écouté ; les plus liés entre eux forment des galaxies.",
+    "empty": {
+      "body": "La carte se construit en arrière-plan à partir de son historique d’écoutes. Elle apparaîtra ici dans quelques minutes."
+    },
+    "period": {
+      "label": "La taille des points suit ses écoutes de cette période"
+    },
+    "color": {
+      "help": {
+        "discovery": "L’année de sa première écoute"
+      }
+    },
+    "legend": {
+      "discovery": "Année de sa première écoute"
+    },
+    "links": {
+      "help": {
+        "session": "Écoutés l’un après l’autre"
+      }
+    },
+    "path": {
+      "kinds": {
+        "session": "Écoutés à la suite dans ses sessions"
+      }
+    },
+    "galaxies": {
+      "title": "Ses galaxies",
+      "share": "{share} de ses écoutes"
+    },
+    "sources": "Genres, collaborations et groupes viennent de MusicBrainz, les artistes similaires de ListenBrainz, et « écoutés ensemble » de ses propres sessions d’écoute."
+  },
+  "Overview": {
+    "calendarTitle": "Son année jour par jour",
+    "monthsTitle": "Ses écoutes, mois par mois",
+    "hoursTitle": "À quelles heures",
+    "hoursPeak": "Son pic : {hour}",
+    "genresTitle": "Ses genres",
+    "kpiTop10Info": "Part des écoutes des 12 derniers mois qui vont à ses 10 artistes les plus écoutés. Plus c’est haut, plus l’écoute est concentrée.",
+    "rediscover": {
+      "subtitle": "Des artistes beaucoup écoutés, pas entendus depuis 6 mois",
+      "empty": "Aucun artiste délaissé : tous les artistes beaucoup écoutés sont revenus ces 6 derniers mois."
+    },
+    "map": {
+      "title": "D’où viennent ses artistes"
+    },
+    "relations": {
+      "title": "Ses galaxies d’artistes",
+      "subtitle": "{count, plural, one {# artiste relié} other {# artistes reliés}} par leurs genres, leurs collaborations et ses sessions d’écoute"
+    },
+    "releases": {
+      "title": "Nouveautés de ses artistes",
+      "pending": "Recherche des dernières sorties de ses artistes : cette carte se remplira dans l’heure.",
+      "none": "Aucun de ses artistes les plus écoutés n’a rien sorti ces 4 derniers mois.",
+      "footer": "Vérifié sur MusicBrainz pour {count} de ses artistes"
+    },
+    "insight": {
+      "streakRecord": "Encore {left, plural, one {# jour} other {# jours}} d’écoute pour égaler sa plus longue série ({longest} jours).",
+      "streakIsRecord": "{days} jours d’affilée avec de la musique : c’est sa plus longue série.",
+      "onThisDay": "{years, plural, one {Il y a un an} other {Il y a # ans}} jour pour jour, c’était <artist>{name}</artist> dans ses écouteurs.",
+      "anniversary": "Sa première écoute de <artist>{name}</artist> fête {years, plural, one {son premier anniversaire} other {ses # ans}} aujourd’hui.",
+      "topShare": "<artist>{name}</artist> représente {percent} % de ses écoutes sur 12 mois.",
+      "peakHour": "C’est vers {hour} h que la musique tourne le plus."
+    },
+    "monthDiscoveryLegend": "Un point au-dessus d’une barre : ce mois-là, première écoute d’un artiste devenu favori. Choisis le mois pour voir lequel."
+  },
+  "ArtistMine": {
+    "title": "{owner} et {artist}",
+    "rank": "Place parmi ses artistes",
+    "share": "Part de ses écoutes",
+    "tracksTitle": "Ses titres préférés",
+    "worldRank": "{owner} est n° {rank, number} de ses auditeurs sur ListenBrainz.",
+    "worldShare": "{owner} représente {share} de ses écoutes sur ListenBrainz.",
+    "favouriteRank": "Le titre préféré {elide, select, yes {d’{owner}} other {de {owner}}}, « {track} », est n° {rank, number} de ses titres les plus écoutés au monde.",
+    "favouriteOutside": "Le titre préféré {elide, select, yes {d’{owner}} other {de {owner}}}, « {track} », n’est pas dans ses {size, number} titres les plus écoutés au monde."
+  },
+  "AlbumMine": {
+    "title": "{owner} et {album}",
+    "rank": "n° {rank, number} de ses albums",
+    "share": "Part de ses écoutes {elide, select, yes {d’{artist}} other {de {artist}}}",
+    "trackCounts": "Ses écoutes de chaque titre sur cet album."
+  },
+  "TrackMine": {
+    "title": "{owner} et ce titre",
+    "rank": "n° {rank, number} de ses titres",
+    "nextTitle": "Ce qui vient après",
+    "nextHint": "Le titre qui suit {track} dans ses sessions",
+    "latestTitle": "Ses dernières écoutes"
+  },
+  "Search": {
+    "mine": "Ses artistes",
+    "albums": "Ses albums",
+    "tracks": "Ses titres",
+    "catalogError": "MusicBrainz ne répond pas : seule sa bibliothèque est listée.",
+    "catalogBusy": "Le catalogue MusicBrainz est occupé : seule sa bibliothèque est listée. Réessaie dans quelques secondes."
+  }
+}
