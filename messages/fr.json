@@ -265,13 +265,10 @@
   },
   "Loves": {
     "title": "Coups de cœur",
-    "subtitle": "Les titres aimés par {name} sur ListenBrainz.",
     "count": "{count, plural, one {# coup de cœur} other {# coups de cœur}} · du plus récent au plus ancien",
     "emptyTitle": "Aucun coup de cœur pour l’instant",
     "emptyDescription": "Les titres aimés sur ListenBrainz apparaissent ici.",
-    "subtitleOrder": "Les titres aimés sur ListenBrainz, du plus récent au plus ancien.",
     "viewLabel": "Affichage",
-    "viewRecent": "Récents",
     "viewArtist": "Par artiste",
     "shownOf": "{shown} sur {total}",
     "loadMore": "Charger plus",
@@ -279,7 +276,18 @@
     "topArtists": "Artistes les plus aimés",
     "topArtistsOf": "Sur tes {count, plural, one {# coup de cœur} other {# coups de cœur}}",
     "artistShare": "{count, plural, one {# titre} other {# titres}} · {pct}",
-    "topArtistsOfLatest": "Sur tes {count, plural, one {dernier coup de cœur} other {# derniers coups de cœur}}"
+    "topArtistsOfLatest": "Sur tes {count, plural, one {dernier coup de cœur} other {# derniers coups de cœur}}",
+    "total": "{count, plural, one {# titre aimé} other {# titres aimés}}",
+    "mostly": "Surtout {artists}",
+    "viewCovers": "Pochettes",
+    "viewList": "Liste",
+    "yearCount": "{count, plural, one {# titre} other {# titres}}",
+    "seeOthers": "{count, plural, one {Voir l’autre titre} other {Voir les # autres}}",
+    "seeFewer": "Réduire",
+    "forgotten": "Aimés, puis oubliés",
+    "forgottenHint": "Pas écoutés depuis plus de six mois",
+    "months": "{count, plural, one {# mois} other {# mois}}",
+    "years": "{count, plural, one {# an} other {# ans}}"
   },
   "Relations": {
     "title": "Relations",
