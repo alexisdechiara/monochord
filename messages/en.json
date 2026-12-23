@@ -53,7 +53,7 @@
     "older": "Older",
     "empty": "No listens yet",
     "noListensYet": "No listens yet.",
-    "historyTitle": "Listening history",
+    "historyTitle": "Listening journal",
     "historySubtitle": "{count, plural, one {# listen} other {# listens}}, newest first.",
     "historyFound": "{count, plural, =0 {No listens found} one {# listen found} other {# listens found}}",
     "historyLive": "Latest listens, read live from ListenBrainz.",
@@ -66,7 +66,6 @@
     "newer": "Newer",
     "pageOf": "Page {page} of {total}",
     "filters": {
-      "periodLabel": "Period",
       "period": {
         "today": "Today",
         "7d": "7 days",
@@ -76,20 +75,42 @@
       "searchPlaceholder": "Search by title, artist or album",
       "clearSearch": "Clear search",
       "artistLabel": "Artist",
-      "allArtists": "All"
+      "allArtists": "All artists",
+      "viewLabel": "View",
+      "view": {
+        "sessions": "Sessions",
+        "list": "List"
+      }
     },
     "session": {
-      "titleToday": "Today's session",
-      "titleLast": "Latest session",
-      "subtitle": "{day} {start} → {end} · {tracks, plural, one {# track} other {# tracks}}, {artists, plural, one {# artist} other {# artists}} · grouped when less than 30 min separate two listens",
-      "summary": "{tracks, plural, one {# listen} other {# listens}} between {start} and {end}: {artists}.",
-      "blockLabel": "{artist} ({count, plural, one {# track} other {# tracks}})",
+      "name": {
+        "today": {
+          "night": "Overnight",
+          "morning": "This morning",
+          "midday": "Midday",
+          "afternoon": "This afternoon",
+          "evening": "This evening"
+        },
+        "yesterday": {
+          "night": "Overnight",
+          "morning": "Yesterday morning",
+          "midday": "Yesterday midday",
+          "afternoon": "Yesterday afternoon",
+          "evening": "Yesterday evening"
+        },
+        "other": {
+          "night": "Overnight",
+          "morning": "Morning",
+          "midday": "Midday",
+          "afternoon": "Afternoon",
+          "evening": "Evening"
+        }
+      },
+      "summary": "{start} to {end} · {duration}, {tracks, plural, one {# track} other {# tracks}}",
       "tracks": "{count, plural, one {# track} other {# tracks}}",
-      "minutes": "{count} min",
-      "durationLabel": "of listening",
-      "topLabel": "Main artist",
-      "topShare": "{count, plural, one {# track} other {# tracks}} of {total}",
-      "weekLabel": "sessions in the last 7 days"
+      "inARow": "{duration} in a row",
+      "more": "See {count, plural, one {the other track} other {the # other tracks}}",
+      "less": "Show less"
     },
     "ask": {
       "label": "Ask your history",
@@ -116,7 +137,19 @@
       }
     },
     "monthFilter": "Listens in {month}",
-    "monthClear": "Show all listens"
+    "monthClear": "Show all listens",
+    "dayTotal": "{count, plural, one {# listen} other {# listens}}, {duration}",
+    "periodFilter": "Listens over: {period}",
+    "months": {
+      "title": "Go to a month",
+      "all": "All months",
+      "link": "{month}: {count, plural, one {# listen} other {# listens}}"
+    },
+    "span": {
+      "minutes": "{min} min",
+      "hours": "{h} h",
+      "both": "{h} h {min}"
+    }
   },
   "Stats": {
     "topArtists": "Top artists",

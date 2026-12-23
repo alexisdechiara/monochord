@@ -11,6 +11,9 @@ paths:
   - "lib/world-map*"
   - "lib/recent-releases*"
   - "lib/concerts*"
+  - "lib/listen-journal*"
+  - "lib/listens-query*"
+  - "components/achordion/listens/**"
   - "lib/page-layout*"
   - "app/api/concerts/**"
 ---
@@ -33,3 +36,9 @@ paths:
 - Pages render blocks through `<BlockGrid layout blocks>` (`components/achordion/block-grid.tsx`): one column on phones, rows of sixths from `lg` (flex, not grid: blocks grow to fill a row left short by a card without data), widths full / two-thirds / half / third, a block can be kept off phones.
 - **Free builder**: the owner can add up to `MAX_CUSTOM_BLOCKS` notes (`text-<id>`, plain text, never HTML) and pictures (`image-<id>`) to the overview; they live in the layout with their `content` and render through `<CustomBlock>`. Pictures upload to `POST /admin/media` (owner-only route handler, 8 MB max), are converted once by sharp (`lib/image-encode.ts`) to AVIF + WebP (1600 px) in `DATA_DIR/media`, and are served by `/media/<id>` with `Accept` negotiation and a one-year immutable cache. Each save keeps the replaced arrangement in `layout.<page>.versions` (10 kept); pictures no layout or version uses are deleted (after an hour's grace).
 - Site-wide settings (`layout.global`): content width and spacing are the CSS variables `--page-max` / `--page-gap` (defaults in `globals.css`, overrides injected as `<style id="monochord-layout">`); use `max-w-(--page-max)` and `gap-(--page-gap)` instead of fixed values in page shells. Hidden tabs only leave the profile menu.
+
+## Listens page
+
+- `/listens` shows the history by session (`lib/listen-journal.ts`, pure, tested): a pause over 30 minutes cuts, a session past midnight belongs to the day it began, a page ends with a whole day, sessions under 3 tracks have no card title, and 4 different tracks in a row of one album fold into one line. That line never says "the whole album": knowing it would take a MusicBrainz call per row.
+- `?view=list` is the plain list. A text or artist search is always a plain list: sessions cut out of scattered results would be false.
+- `?month=YYYY-MM` comes from the month column (a menu below `lg`) and from the overview's monthly chart; `?period=` has no control any more but stays for the AI search and old links.

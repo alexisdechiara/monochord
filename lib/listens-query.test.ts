@@ -9,7 +9,6 @@ import {
   monthParam,
   parseMonth,
   parsePeriod,
-  splitSessions,
   storedToListen,
 } from "./listens-query.ts";
 import { makeLocalizer } from "./overview-stats.ts";
@@ -95,28 +94,6 @@ test("groupByDay splits on local days", () => {
     groups.map((g) => [g.key, g.listens.length]),
     [["2026-12-14", 4], ["2026-12-13", 1], ["2026-12-1", 1]],
   );
-});
-
-test("splitSessions cuts on 30-minute gaps and builds artist blocks", () => {
-  const sessions = splitSessions(history);
-  assert.equal(sessions.length, 3);
-  const latest = sessions[0];
-  assert.equal(latest.trackCount, 4);
-  assert.equal(latest.artistCount, 3);
-  assert.equal(latest.start, at("2026-12-14T15:10:00Z"));
-  // Last track at 15:40 with unknown duration: +180 s.
-  assert.equal(latest.end, at("2026-12-14T15:43:00Z"));
-  assert.deepEqual(
-    latest.blocks.map((b) => [b.artist, b.tracks.length]),
-    [["Coralie Fischer", 1], ["Clou", 1], ["Ysé", 2]],
-  );
-  assert.equal(latest.topArtist.name, "Ysé");
-  assert.equal(latest.topArtist.count, 2);
-});
-
-test("splitSessions stops at sinceTs", () => {
-  assert.equal(splitSessions(history, at("2026-12-10T00:00:00Z")).length, 2);
-  assert.deepEqual(splitSessions([]), []);
 });
 
 test("storedToListen keeps what the row and the delete action need", () => {
