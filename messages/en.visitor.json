@@ -84,7 +84,12 @@
       "topShare": "<artist>{name}</artist> makes up {percent}% of their listens over 12 months.",
       "peakHour": "They listen to the most music around {hour, number, ::00}:00."
     },
-    "monthDiscoveryLegend": "A dot above a bar: that month was the first listen to an artist who became a favourite. Pick the month to see who."
+    "monthDiscoveryLegend": "A dot above a bar: that month was the first listen to an artist who became a favourite. Pick the month to see who.",
+    "now": {
+      "plays": "This is {name}’s {nth, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} play of this track.",
+      "topArtist": "{artist} is their number one artist over 12 months."
+    },
+    "yearTitle": "Their year"
   },
   "ArtistMine": {
     "title": "{owner} and {artist}",

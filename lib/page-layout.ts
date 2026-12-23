@@ -11,6 +11,13 @@ export type LayoutPage = (typeof LAYOUT_PAGES)[number];
 
 export const PAGE_BLOCKS = {
   overview: [
+    "now",
+    "week",
+    "before",
+    "portrait",
+    "year",
+    "all-time",
+    "highlights",
     "kpis",
     "insight",
     "recent",
@@ -95,37 +102,59 @@ export const pageLayoutSchema = z.object({
 });
 export type PageLayout = z.output<typeof pageLayoutSchema>;
 
-/** Monochord's own arrangement (the overview as designed). */
+/**
+ * Monochord's own arrangement: now, the year, since the beginning. The other
+ * blocks are off, for the owner to bring back.
+ */
 export const DEFAULT_LAYOUTS: Record<LayoutPage, PageLayout> = {
   overview: {
     version: 1,
     blocks: [
-      { id: "kpis", visible: true, width: "full", mobile: true },
-      { id: "insight", visible: true, width: "full", mobile: true },
-      { id: "recent", visible: true, width: "two-thirds", mobile: true },
-      { id: "loves", visible: true, width: "third", mobile: true },
-      { id: "calendar", visible: true, width: "full", mobile: true },
-      { id: "records", visible: true, width: "full", mobile: true },
-      { id: "months", visible: true, width: "third", mobile: true },
-      { id: "hours", visible: true, width: "third", mobile: true },
-      { id: "genres", visible: true, width: "third", mobile: true },
-      { id: "top-artists", visible: true, width: "half", mobile: true },
-      { id: "top-albums", visible: true, width: "half", mobile: true },
-      { id: "world-map", visible: true, width: "full", mobile: true },
-      { id: "relations", visible: true, width: "full", mobile: true },
-      { id: "releases", visible: true, width: "full", mobile: true },
-      { id: "memories", visible: true, width: "half", mobile: true },
-      { id: "rediscover", visible: true, width: "half", mobile: true },
+      // Now.
+      { id: "now", visible: true, width: "two-thirds", mobile: true },
+      { id: "week", visible: true, width: "third", mobile: true },
+      { id: "before", visible: true, width: "full", mobile: true },
+      { id: "portrait", visible: true, width: "full", mobile: true },
       { id: "concerts", visible: true, width: "full", mobile: true },
+      // The last 12 months.
+      { id: "year", visible: true, width: "full", mobile: true },
+      { id: "calendar", visible: true, width: "full", mobile: true },
+      { id: "top-artists", visible: true, width: "half", mobile: true },
+      { id: "genres", visible: true, width: "half", mobile: true },
+      // Since the first listen.
+      { id: "all-time", visible: true, width: "full", mobile: true },
+      { id: "relations", visible: true, width: "two-thirds", mobile: true },
+      { id: "highlights", visible: true, width: "third", mobile: true },
+      // Off by default, one click away in Admin › Layout.
+      { id: "kpis", visible: false, width: "full", mobile: true },
+      { id: "insight", visible: false, width: "full", mobile: true },
+      { id: "recent", visible: false, width: "two-thirds", mobile: true },
+      { id: "loves", visible: false, width: "third", mobile: true },
+      { id: "records", visible: false, width: "full", mobile: true },
+      { id: "months", visible: false, width: "half", mobile: true },
+      { id: "hours", visible: false, width: "half", mobile: true },
+      { id: "top-albums", visible: false, width: "half", mobile: true },
+      { id: "world-map", visible: false, width: "full", mobile: true },
+      { id: "releases", visible: false, width: "full", mobile: true },
+      { id: "memories", visible: false, width: "half", mobile: true },
+      { id: "rediscover", visible: false, width: "half", mobile: true },
     ],
   },
 };
 
 /**
+ * Blocks of the three-part overview that show again what a layout saved
+ * before them already has: they join it hidden.
+ */
+const THREE_PART_BLOCKS = new Set<string>(["now", "week", "before", "year", "all-time", "highlights"]);
+
+/**
  * The saved layout made safe for the current code: unknown blocks are
  * dropped, duplicates removed, and blocks added in a later version are
- * appended with their default settings, so an old layout never hides
- * a new feature by accident.
+ * appended shown, so an old layout never hides a new feature by accident.
+ * Two exceptions for a layout saved before the three-part overview: its
+ * blocks are appended hidden (they would double the saved ones), and the
+ * portrait, which was in the page header, goes first.
  */
 export function resolveLayout(page: LayoutPage, saved: unknown): PageLayout {
   const fallback = DEFAULT_LAYOUTS[page];
@@ -148,7 +177,11 @@ export function resolveLayout(page: LayoutPage, saved: unknown): PageLayout {
     custom++;
     blocks.push(b);
   }
-  for (const b of fallback.blocks) if (!seen.has(b.id)) blocks.push(b);
+  for (const b of fallback.blocks) {
+    if (seen.has(b.id)) continue;
+    if (b.id === "portrait") blocks.unshift(b);
+    else blocks.push({ ...b, visible: !THREE_PART_BLOCKS.has(b.id) });
+  }
   return { version: 1, blocks };
 }
 

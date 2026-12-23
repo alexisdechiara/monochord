@@ -45,8 +45,7 @@
     "relations": "Relations"
   },
   "Profile": {
-    "currentlySpinning": "Currently spinning <artists></artists>.",
-    "eyebrowSince": "Listening since {date}"
+    "currentlySpinning": "Currently spinning <artists></artists>."
   },
   "Listens": {
     "title": "Listens",
@@ -1009,7 +1008,19 @@
       "peakHour": "You listen to the most music around {hour, number, ::00}:00."
     },
     "monthDiscovery": "Found this month: <artist>{name}</artist>, first heard that month, {count, plural, one {# listen} other {# listens}} since.",
-    "monthDiscoveryLegend": "A dot above a bar: that month you found an artist who became a favourite. Pick the month to see who."
+    "monthDiscoveryLegend": "A dot above a bar: that month you found an artist who became a favourite. Pick the month to see who.",
+    "now": {
+      "plays": "This is your {nth, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} play of this track.",
+      "topArtist": "{artist} is your number one artist over 12 months.",
+      "before": "Just before"
+    },
+    "weekChange": "{change, select, more {{count, number} more than} fewer {{count, number} fewer than} other {As many as}} the 7 days before",
+    "weekDay": "{day}: {count, plural, =0 {no listens} one {# listen} other {# listens}}",
+    "yearTitle": "Your year",
+    "yearFigures": "{listens, plural, one {# listen} other {# listens}}, {hours, plural, one {# hour} other {# hours}}, {artists, plural, one {# artist} other {# artists}} in 12 months",
+    "allTimeTitle": "All time",
+    "allTimeFigures": "{count, plural, one {# listen} other {# listens}} since {date}",
+    "memoryLabel": "{years, plural, one {A year ago} other {# years ago}} today"
   },
   "Setup": {
     "metaTitle": "Setup",
@@ -1537,6 +1548,13 @@
           "third": "One third"
         },
         "names": {
+          "now": "Last listen, up front",
+          "week": "Last 7 days",
+          "before": "Just before",
+          "portrait": "Portrait and description",
+          "year": "“Your year” heading",
+          "all-time": "“All time” heading",
+          "highlights": "Longest streak, artist on repeat, memory",
           "kpis": "Key numbers",
           "recent": "Recent listens",
           "loves": "Latest loves",

@@ -29,6 +29,8 @@ test.describe("layout editor", () => {
 
   test("order, visibility, width and tabs reach the site", async ({ page }) => {
     await page.goto("/admin/layout");
+    // Off by default: back on, then first.
+    await page.getByRole("listitem").filter({ hasText: "Top albums" }).getByLabel("Shown").check();
     // Top albums to the top with the arrow. Click until it's first (the arrow turns
     // off there): adding a block doesn't break this, and it also proves the page
     // answers clicks (hydrated) before the rest of the edits.
@@ -37,8 +39,8 @@ test.describe("layout editor", () => {
       if (await up.isEnabled()) await up.click();
       await expect(up).toBeDisabled({ timeout: 50 });
     }).toPass({ intervals: [50], timeout: 15_000 });
-    const hours = page.getByRole("listitem").filter({ hasText: "Time of day" });
-    await hours.getByLabel("Shown").uncheck();
+    const genres = page.getByRole("listitem").filter({ hasText: "Genres" });
+    await genres.getByLabel("Shown").uncheck();
     await page.getByLabel("Width of Top albums").selectOption("full");
     await page.getByRole("button", { name: "Wide" }).click();
     await page.getByLabel("Stats").uncheck();
@@ -51,12 +53,27 @@ test.describe("layout editor", () => {
       els.map((e) => e.getAttribute("data-block")),
     );
     expect(order[0]).toBe("top-albums");
-    expect(order).not.toContain("hours");
+    expect(order).not.toContain("genres");
     const max = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue("--page-max").trim(),
     );
     expect(max).toBe("96rem");
     await expect(page.getByRole("link", { name: "Stats", exact: true })).toHaveCount(0);
+  });
+
+  test("the blocks the default leaves off come back", async ({ page }) => {
+    test.skip(process.env.E2E_BASE_URL !== undefined || process.env.E2E_LIVE === "1", "needs the stand-in's loves");
+    await page.goto("/admin/layout");
+    for (const name of ["Recent listens", "Latest loves"]) {
+      await page.getByRole("listitem").filter({ hasText: name }).getByLabel("Shown").check();
+    }
+    await page.getByRole("button", { name: "Save the layout" }).click();
+    await expect(page.getByText("Layout saved")).toBeVisible();
+    await page.goto("/");
+    await streamed(page);
+    // As many latest loves as recent listens, so both cards end together.
+    await expect(page.locator("#recent li")).toHaveCount(8);
+    await expect(page.locator("#loves li")).toHaveCount(8);
   });
 
   test("a block can stay off phones", async ({ page }) => {
@@ -86,7 +103,7 @@ test.describe("layout editor", () => {
     const order = await page.locator("[data-block]").evaluateAll((els) =>
       els.map((e) => e.getAttribute("data-block")),
     );
-    expect(order[0]).toBe(order.includes("kpis") ? "kpis" : "recent");
+    expect(order[0]).toBe(order.includes("now") ? "now" : "portrait");
     await expect(page.locator("style#monochord-layout")).toHaveCount(0);
   });
 

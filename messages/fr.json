@@ -45,8 +45,7 @@
     "relations": "Relations"
   },
   "Profile": {
-    "currentlySpinning": "Tourne en boucle en ce moment : <artists></artists>.",
-    "eyebrowSince": "Écoute depuis {date}"
+    "currentlySpinning": "Tourne en boucle en ce moment : <artists></artists>."
   },
   "Listens": {
     "title": "Écoutes",
@@ -1009,7 +1008,19 @@
       "peakHour": "C’est vers {hour} h que tu écoutes le plus de musique."
     },
     "monthDiscovery": "Découverte du mois : <artist>{name}</artist>, première écoute ce mois-là, {count, plural, one {# écoute} other {# écoutes}} depuis.",
-    "monthDiscoveryLegend": "Un point au-dessus d’une barre : ce mois-là, tu as découvert un artiste devenu favori. Choisis le mois pour voir lequel."
+    "monthDiscoveryLegend": "Un point au-dessus d’une barre : ce mois-là, tu as découvert un artiste devenu favori. Choisis le mois pour voir lequel.",
+    "now": {
+      "plays": "C’est la {nth, selectordinal, one {#re} other {#e}} fois que tu écoutes ce titre.",
+      "topArtist": "{artist} est ton artiste numéro un sur 12 mois.",
+      "before": "Juste avant"
+    },
+    "weekChange": "{change, select, more {{count, number} de plus que} fewer {{count, number} de moins que} other {Autant que}} les 7 jours d’avant",
+    "weekDay": "{day} : {count, plural, =0 {aucune écoute} one {# écoute} other {# écoutes}}",
+    "yearTitle": "Ton année",
+    "yearFigures": "{listens, plural, one {# écoute} other {# écoutes}}, {hours, plural, one {# heure} other {# heures}}, {artists, plural, one {# artiste} other {# artistes}} en 12 mois",
+    "allTimeTitle": "Depuis toujours",
+    "allTimeFigures": "{count, plural, one {# écoute} other {# écoutes}} depuis {date}",
+    "memoryLabel": "{years, plural, one {Il y a un an} other {Il y a # ans}}, jour pour jour"
   },
   "Setup": {
     "metaTitle": "Installation",
@@ -1537,6 +1548,13 @@
           "third": "Un tiers"
         },
         "names": {
+          "now": "Dernière écoute en vedette",
+          "week": "7 derniers jours",
+          "before": "Juste avant",
+          "portrait": "Portrait et description",
+          "year": "Titre « Ton année »",
+          "all-time": "Titre « Depuis toujours »",
+          "highlights": "Plus longue série, artiste en boucle, souvenir",
           "kpis": "Chiffres clés",
           "recent": "Écoutes récentes",
           "loves": "Derniers coups de cœur",

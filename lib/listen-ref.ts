@@ -29,3 +29,29 @@ export function listenTrackRef(listen: Listen, ownerUsername: string) {
     ownerUsername,
   };
 }
+
+/**
+ * The listen as just corrected by the owner. The old MBID mapping and MSID
+ * no longer apply: it can't be edited or deleted again until the page
+ * reloads with the new listen's MSID.
+ */
+export function editedListen(
+  listen: Listen,
+  edit: { track: string; artist: string; release: string | null },
+): Listen {
+  return {
+    ...listen,
+    track_metadata: {
+      ...listen.track_metadata,
+      track_name: edit.track,
+      artist_name: edit.artist,
+      release_name: edit.release,
+      mbid_mapping: undefined,
+      additional_info: {
+        ...listen.track_metadata.additional_info,
+        recording_msid: undefined,
+        recording_mbid: undefined,
+      },
+    },
+  };
+}

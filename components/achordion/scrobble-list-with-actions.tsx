@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import type { Listen } from "@/lib/clients/listenbrainz";
-import { listenRowKey, listenTrackRef } from "@/lib/listen-ref";
+import { editedListen, listenRowKey, listenTrackRef } from "@/lib/listen-ref";
 import { ScrobbleList } from "./scrobble-list";
 import { TrackActionsMenu } from "./track-actions-menu";
 import { LoveButton } from "./love-button";
@@ -82,26 +82,7 @@ export function ScrobbleListWithActions({
               // reconciles with the cached history.
               setListens((prev) =>
                 prev.map((l) =>
-                  l === listen
-                    ? {
-                        ...l,
-                        track_metadata: {
-                          ...l.track_metadata,
-                          track_name: edit.track,
-                          artist_name: edit.artist,
-                          release_name: edit.release,
-                          // The old MBID mapping and MSID no longer apply:
-                          // the row can't be edited or deleted again until
-                          // the page reloads with the new listen's MSID.
-                          mbid_mapping: undefined,
-                          additional_info: {
-                            ...l.track_metadata.additional_info,
-                            recording_msid: undefined,
-                            recording_mbid: undefined,
-                          },
-                        },
-                      }
-                    : l,
+                  l === listen ? editedListen(l, edit) : l,
                 ),
               );
               setEditing(null);
