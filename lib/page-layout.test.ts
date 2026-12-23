@@ -11,6 +11,7 @@ import {
   isCustomBlock,
   isEmptyCustomBlock,
   moveBlock,
+  moveVisibleBlock,
   pageLayoutSchema,
   paragraphs,
   pushVersion,
@@ -65,6 +66,14 @@ test("blocks move and clamp", () => {
   assert.equal(moveBlock(l, 0, 2).blocks[2].id, "now");
   assert.equal(moveBlock(l, 0, 99).blocks.at(-1)!.id, "now");
   assert.equal(moveBlock(l, 3, 3), l);
+});
+
+test("a shown block moves past the hidden ones", () => {
+  const block = (id: string, visible: boolean) => ({ id, visible, width: "full" as const, mobile: true });
+  const l = { version: 1 as const, blocks: [block("now", true), block("kpis", false), block("week", true)] };
+  assert.deepEqual(moveVisibleBlock(l, "week", -1).blocks.map((b) => b.id), ["week", "kpis", "now"]);
+  assert.equal(moveVisibleBlock(l, "week", 1), l);
+  assert.equal(moveVisibleBlock(l, "kpis", 1), l);
 });
 
 test("rows pack like the browser's grid", () => {

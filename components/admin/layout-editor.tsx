@@ -1,25 +1,18 @@
 "use client";
 
-import { useState, useTransition, type DragEvent } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import {
-  ArrowDown,
-  ArrowUp,
-  GripVertical,
-  ImagePlus,
-  Pencil,
-  StickyNote,
-  Trash2,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, EyeOff, History, ImagePlus, Pencil, Plus, StickyNote, Trash2 } from "lucide-react";
 
 import {
   saveGlobalLayoutAction,
   savePageLayoutAction,
   type AdminErrorCode,
 } from "@/app/(app)/admin/actions";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   BLOCK_WIDTHS,
   CONTENT_WIDTHS,
@@ -27,17 +20,13 @@ import {
   DEFAULT_LAYOUTS,
   DENSITIES,
   MAX_CUSTOM_BLOCKS,
-  MAX_UPLOAD_BYTES,
   MAX_VERSIONS,
   OPTIONAL_TABS,
-  WIDTH_COLUMNS,
   addCustomBlock,
   isCustomBlock,
-  moveBlock,
-  packRows,
+  moveVisibleBlock,
   visibleBlocks,
   type Block,
-  type BlockContent,
   type BlockWidth,
   type GlobalLayout,
   type LayoutVersion,
@@ -45,22 +34,33 @@ import {
 } from "@/lib/page-layout";
 import { cn } from "@/lib/utils";
 
-import { INPUT, SELECT } from "./form-classes";
+import { BlockContentEditor } from "./layout-block-content";
+import { LayoutCanvas, type CanvasView } from "./layout-canvas";
 
-const same = (a: unknown, b: unknown) =>
-  JSON.stringify(a) === JSON.stringify(b);
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-type Named = (b: Block) => string;
+const CARD = "bg-card rounded-xl border p-4 sm:p-5";
+const WIDTH_LABEL: Record<BlockWidth, string> = { third: "1/3", half: "1/2", "two-thirds": "2/3", full: "1" };
+/** Narrowest first, as they are read. */
+const WIDTHS = [...BLOCK_WIDTHS].reverse();
 
+/**
+ * Admin › Layout: the preview is the editor. Click a block to set it in the
+ * panel beside it (stuck to the bottom of the screen below `lg`), or drag it.
+ * Nothing reaches the site before "Save".
+ */
 export function LayoutEditor({
   initialPage,
   initialGlobal,
   versions,
+  stickyBar = false,
 }: {
   initialPage: PageLayout;
   initialGlobal: GlobalLayout;
   /** Earlier arrangements, newest first. */
   versions: LayoutVersion[];
+  /** Keeps "Save" in view under the site header. */
+  stickyBar?: boolean;
 }) {
   const t = useTranslations("Admin.layout");
   const tErr = useTranslations("Admin.errors");
@@ -69,35 +69,43 @@ export function LayoutEditor({
   const [savedLayout, setSavedLayout] = useState(initialPage);
   const [global, setGlobal] = useState(initialGlobal);
   const [savedGlobal, setSavedGlobal] = useState(initialGlobal);
-  const [dragFrom, setDragFrom] = useState<number | null>(null);
-  const [editing, setEditing] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [view, setView] = useState<CanvasView>("large");
+  const [dialog, setDialog] = useState<"content" | "versions" | null>(null);
   const [error, setError] = useState<AdminErrorCode | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const dirty = !same(layout, savedLayout) || !same(global, savedGlobal);
-  const isDefault =
-    same(layout, DEFAULT_LAYOUTS.overview) &&
-    same(global, DEFAULT_GLOBAL_LAYOUT);
+  const shown = visibleBlocks(layout);
+  const hidden = layout.blocks.filter((b) => !b.visible);
+  const position = Math.max(0, shown.findIndex((b) => b.id === selected));
+  const current: Block | undefined = shown[position];
 
-  function patchBlock(i: number, patch: Partial<Block>) {
-    setLayout({
-      ...layout,
-      blocks: layout.blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)),
-    });
+  const dirty = !same(layout, savedLayout) || !same(global, savedGlobal);
+  const isDefault = same(layout, DEFAULT_LAYOUTS.overview) && same(global, DEFAULT_GLOBAL_LAYOUT);
+  const customCount = layout.blocks.filter(isCustomBlock).length;
+
+  function patchBlock(id: string, patch: Partial<Block>) {
+    setLayout({ ...layout, blocks: layout.blocks.map((b) => (b.id === id ? { ...b, ...patch } : b)) });
   }
 
-  const name: Named = (b) => {
+  const name = (b: Block): string => {
     if (!isCustomBlock(b)) return t(`blocks.names.${b.id}`);
     const c = b.content;
     if (c?.kind === "text") return c.title || t("custom.textName");
     return c?.caption || c?.alt || t("custom.imageName");
   };
-  const customCount = layout.blocks.filter(isCustomBlock).length;
 
   function add(kind: "text" | "image") {
     const next = addCustomBlock(layout, kind);
     setLayout(next);
-    setEditing(next.blocks[next.blocks.length - 1].id);
+    setSelected(next.blocks[next.blocks.length - 1].id);
+    setDialog("content");
+  }
+
+  /** Takes the current block off the page and selects the one that takes its place. */
+  function takeOff(blocks: Block[]) {
+    setLayout({ ...layout, blocks });
+    setSelected((shown[position + 1] ?? shown[position - 1])?.id ?? null);
   }
 
   function save(page: PageLayout | null, glob: GlobalLayout | null) {
@@ -123,284 +131,40 @@ export function LayoutEditor({
     });
   }
 
-  function onDrop(e: DragEvent, to: number) {
-    e.preventDefault();
-    if (dragFrom !== null) setLayout(moveBlock(layout, dragFrom, to));
-    setDragFrom(null);
-  }
-
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
-      <div className="flex min-w-0 flex-col gap-6">
-        <fieldset className="bg-card flex flex-col gap-5 rounded-xl border p-4 sm:p-6">
-          <legend className="sr-only">{t("global.title")}</legend>
-          <h3 className="text-sm font-semibold">{t("global.title")}</h3>
-          <Choice
-            label={t("global.width")}
-            options={CONTENT_WIDTHS.map((w) => ({
-              value: w,
-              label: t(`global.widths.${w}`),
-            }))}
-            value={global.width}
-            onChange={(width) => setGlobal({ ...global, width })}
-          />
-          <Choice
-            label={t("global.density")}
-            options={DENSITIES.map((d) => ({
-              value: d,
-              label: t(`global.densities.${d}`),
-            }))}
-            value={global.density}
-            onChange={(density) => setGlobal({ ...global, density })}
-          />
-          <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium">{t("global.tabs")}</p>
-            <div className="flex flex-wrap gap-x-5 gap-y-2">
-              {OPTIONAL_TABS.map((tab) => (
-                <label
-                  key={tab}
-                  className="flex items-center gap-2 text-sm pointer-coarse:min-h-11"
-                >
-                  <input
-                    type="checkbox"
-                    className="accent-primary size-4 pointer-coarse:size-5"
-                    checked={!global.hiddenTabs.includes(tab)}
-                    onChange={(e) =>
-                      setGlobal({
-                        ...global,
-                        hiddenTabs: e.target.checked
-                          ? global.hiddenTabs.filter((x) => x !== tab)
-                          : [...global.hiddenTabs, tab],
-                      })
-                    }
-                  />
-                  {t(`global.tabNames.${tab}`)}
-                </label>
-              ))}
-            </div>
-            <p className="text-muted-foreground text-xs leading-5">
-              {t("global.tabsHelp")}
-            </p>
-          </div>
-        </fieldset>
-
-        <div className="bg-card flex flex-col gap-4 rounded-xl border p-4 sm:p-6">
-          <div>
-            <h3 className="text-sm font-semibold">{t("blocks.title")}</h3>
-            <p className="text-muted-foreground mt-1 text-sm leading-6">
-              {t("blocks.intro")}
-            </p>
-          </div>
-          <ol className="flex flex-col gap-2">
-            {layout.blocks.map((b, i) => (
-              <li
-                key={b.id}
-                draggable={editing !== b.id}
-                onDragStart={() => setDragFrom(i)}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => onDrop(e, i)}
-                onDragEnd={() => setDragFrom(null)}
-                data-layout-block={b.id}
-                className={cn(
-                  "flex flex-col gap-3 rounded-lg border p-3",
-                  !b.visible && "bg-muted/50",
-                  dragFrom === i && "opacity-50",
-                )}
-              >
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-2">
-                    <GripVertical
-                      aria-hidden
-                      className="text-muted-foreground hidden size-4 shrink-0 cursor-grab pointer-fine:block"
-                    />
-                    <div className="flex shrink-0 gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t("blocks.up", { name: name(b) })}
-                        disabled={i === 0}
-                        onClick={() => setLayout(moveBlock(layout, i, i - 1))}
-                        className="pointer-coarse:size-11"
-                      >
-                        <ArrowUp aria-hidden />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t("blocks.down", { name: name(b) })}
-                        disabled={i === layout.blocks.length - 1}
-                        onClick={() => setLayout(moveBlock(layout, i, i + 1))}
-                        className="pointer-coarse:size-11"
-                      >
-                        <ArrowDown aria-hidden />
-                      </Button>
-                    </div>
-                    {isCustomBlock(b) &&
-                      (b.content?.kind === "image" ? (
-                        <ImagePlus
-                          aria-hidden
-                          className="text-muted-foreground size-4 shrink-0"
-                        />
-                      ) : (
-                        <StickyNote
-                          aria-hidden
-                          className="text-muted-foreground size-4 shrink-0"
-                        />
-                      ))}
-                    <span
-                      className={cn(
-                        "truncate text-sm font-medium",
-                        !b.visible && "text-muted-foreground",
-                      )}
-                    >
-                      {name(b)}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
-                      <input
-                        type="checkbox"
-                        className="accent-primary size-4 pointer-coarse:size-5"
-                        checked={b.visible}
-                        onChange={(e) =>
-                          patchBlock(i, { visible: e.target.checked })
-                        }
-                      />
-                      {t("blocks.visible")}
-                    </label>
-                    <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
-                      <input
-                        type="checkbox"
-                        className="accent-primary size-4 pointer-coarse:size-5"
-                        checked={b.mobile}
-                        disabled={!b.visible}
-                        onChange={(e) =>
-                          patchBlock(i, { mobile: e.target.checked })
-                        }
-                      />
-                      {t("blocks.mobile")}
-                    </label>
-                    <select
-                      aria-label={t("blocks.widthOf", { name: name(b) })}
-                      className={cn(SELECT, "w-auto")}
-                      value={b.width}
-                      disabled={!b.visible}
-                      onChange={(e) =>
-                        patchBlock(i, { width: e.target.value as BlockWidth })
-                      }
-                    >
-                      {BLOCK_WIDTHS.map((w) => (
-                        <option key={w} value={w}>
-                          {t(`blocks.widths.${w}`)}
-                        </option>
-                      ))}
-                    </select>
-                    {isCustomBlock(b) && (
-                      <div className="flex gap-1">
-                        <Button
-                          type="button"
-                          variant={editing === b.id ? "secondary" : "ghost"}
-                          size="icon-sm"
-                          aria-label={t("custom.edit", { name: name(b) })}
-                          aria-expanded={editing === b.id}
-                          onClick={() =>
-                            setEditing(editing === b.id ? null : b.id)
-                          }
-                          className="pointer-coarse:size-11"
-                        >
-                          <Pencil aria-hidden />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={t("custom.remove", { name: name(b) })}
-                          onClick={() => {
-                            setLayout({
-                              ...layout,
-                              blocks: layout.blocks.filter(
-                                (x) => x.id !== b.id,
-                              ),
-                            });
-                            if (editing === b.id) setEditing(null);
-                          }}
-                          className="text-destructive pointer-coarse:size-11"
-                        >
-                          <Trash2 aria-hidden />
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                {editing === b.id && b.content && (
-                  <ContentEditor
-                    id={b.id}
-                    content={b.content}
-                    onChange={(content) => patchBlock(i, { content })}
-                    onClose={() => setEditing(null)}
-                  />
-                )}
-              </li>
-            ))}
-          </ol>
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={customCount >= MAX_CUSTOM_BLOCKS}
-              onClick={() => add("text")}
-              className="pointer-coarse:h-11"
-            >
-              <StickyNote aria-hidden />
-              {t("custom.addText")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={customCount >= MAX_CUSTOM_BLOCKS}
-              onClick={() => add("image")}
-              className="pointer-coarse:h-11"
-            >
-              <ImagePlus aria-hidden />
-              {t("custom.addImage")}
-            </Button>
-            <p className="text-muted-foreground text-xs">
-              {t("custom.limit", { max: MAX_CUSTOM_BLOCKS })}
-            </p>
-          </div>
-        </div>
-
-        <Versions
-          versions={versions}
-          onLoad={(v) => {
-            setLayout(v.layout);
-            setEditing(null);
-            toast(t("versions.loaded"));
-          }}
-        />
-      </div>
-
-      <aside
-        className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:self-start"
-        aria-label={t("preview.title")}
-      >
-        <h3 className="text-sm font-semibold">{t("preview.title")}</h3>
-        <Schematic layout={layout} name={name} />
-        {error && (
-          <p role="alert" className="text-destructive text-sm">
-            {tErr(error)}
-          </p>
+    <div className="flex flex-col gap-4">
+      {/* On a phone only the buttons stick: the preview needs the room. */}
+      <div
+        className={cn(
+          "contents sm:-my-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2 sm:py-2",
+          stickyBar && "sm:bg-background sm:sticky sm:top-14 sm:z-20",
         )}
-        <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
-          <Button
-            type="button"
-            disabled={pending || !dirty}
-            onClick={() => save(layout, global)}
-            className="pointer-coarse:h-11"
-          >
-            {pending ? t("saving") : t("save")}
+      >
+        <div role="group" aria-label={t("preview.view")} className="bg-muted flex rounded-lg p-1 max-sm:self-start">
+          {(["large", "phone"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+              className={cn(
+                "focus-visible:ring-ring/50 h-8 rounded-md px-3 text-sm outline-none focus-visible:ring-3 pointer-coarse:h-11",
+                view === v ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t(`preview.${v}`)}
+            </button>
+          ))}
+        </div>
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-2",
+            stickyBar && "max-sm:bg-background max-sm:sticky max-sm:top-14 max-sm:z-20 max-sm:-my-2 max-sm:py-2",
+          )}
+        >
+          <Button type="button" variant="outline" onClick={() => setDialog("versions")} className="pointer-coarse:h-11">
+            <History aria-hidden />
+            {t("versions.open")}
           </Button>
           {dirty && (
             <Button
@@ -416,19 +180,261 @@ export function LayoutEditor({
               {t("discard")}
             </Button>
           )}
-          {!isDefault && (
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={pending}
-              onClick={() => save(null, null)}
-              className="pointer-coarse:h-11"
-            >
-              {t("reset")}
-            </Button>
-          )}
+          <Button
+            type="button"
+            disabled={pending || !dirty}
+            onClick={() => save(layout, global)}
+            className="pointer-coarse:h-11"
+          >
+            {pending ? t("saving") : t("save")}
+          </Button>
         </div>
-      </aside>
+        {error && (
+          <p role="alert" className="text-destructive w-full text-sm">
+            {tErr(error)}
+          </p>
+        )}
+      </div>
+
+      {/* A column of flex items below `lg`: the panel sticks to the bottom of the
+          screen for as long as the preview is behind it. */}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] lg:items-start lg:gap-5">
+        <LayoutCanvas
+          layout={layout}
+          view={view}
+          selected={current?.id ?? null}
+          name={name}
+          onSelect={setSelected}
+          onChange={setLayout}
+        />
+
+        <div
+          className={cn(
+            "contents lg:sticky lg:flex lg:flex-col lg:gap-4 lg:overflow-y-auto",
+            stickyBar ? "lg:top-30 lg:max-h-[calc(100dvh-8.5rem)]" : "lg:top-4 lg:max-h-[calc(100dvh-2rem)]",
+          )}
+        >
+          {current && (
+            <section
+              aria-labelledby="layout-block"
+              className={cn(
+                CARD,
+                "flex flex-col gap-3 max-lg:sticky max-lg:bottom-[calc(var(--bottom-nav)+0.5rem)] max-lg:z-10 max-lg:shadow-lg lg:gap-4",
+              )}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <h3 id="layout-block" className="min-w-0 text-base font-semibold">
+                  {name(current)}
+                </h3>
+                <p aria-live="polite" className="text-muted-foreground shrink-0 text-xs leading-6 tabular-nums">
+                  {t("blocks.position", { position: position + 1, count: shown.length })}
+                </p>
+              </div>
+              <div role="group" aria-label={t("blocks.width")} className="grid grid-cols-4 gap-1.5">
+                {WIDTHS.map((w) => (
+                  <button
+                    key={w}
+                    type="button"
+                    aria-label={t(`blocks.widths.${w}`)}
+                    aria-pressed={current.width === w}
+                    onClick={() => patchBlock(current.id, { width: w })}
+                    className={cn(
+                      "focus-visible:ring-ring/50 h-9 rounded-lg border text-sm font-medium tabular-nums outline-none focus-visible:ring-3 pointer-coarse:h-11",
+                      current.width === w ? "border-primary bg-primary/10" : "hover:bg-muted",
+                    )}
+                  >
+                    {WIDTH_LABEL[w]}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 lg:grid-cols-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={position === 0}
+                  onClick={() => setLayout(moveVisibleBlock(layout, current.id, -1))}
+                  className="pointer-coarse:h-11"
+                >
+                  <ArrowUp aria-hidden />
+                  {t("blocks.up")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={position === shown.length - 1}
+                  onClick={() => setLayout(moveVisibleBlock(layout, current.id, 1))}
+                  className="pointer-coarse:h-11"
+                >
+                  <ArrowDown aria-hidden />
+                  {t("blocks.down")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() =>
+                    takeOff(layout.blocks.map((b) => (b.id === current.id ? { ...b, visible: false } : b)))
+                  }
+                  className="lg:col-span-2 pointer-coarse:h-11"
+                >
+                  <EyeOff aria-hidden />
+                  {t("blocks.hide")}
+                </Button>
+              </div>
+              <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
+                <input
+                  type="checkbox"
+                  className="accent-primary size-4 pointer-coarse:size-5"
+                  checked={current.mobile}
+                  onChange={(e) => patchBlock(current.id, { mobile: e.target.checked })}
+                />
+                {t("blocks.mobile")}
+              </label>
+              {isCustomBlock(current) && (
+                <div className="grid grid-cols-2 gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setDialog("content")}
+                    className="pointer-coarse:h-11"
+                  >
+                    <Pencil aria-hidden />
+                    {t("custom.edit")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => takeOff(layout.blocks.filter((b) => b.id !== current.id))}
+                    className="text-destructive pointer-coarse:h-11"
+                  >
+                    <Trash2 aria-hidden />
+                    {t("custom.remove")}
+                  </Button>
+                </div>
+              )}
+            </section>
+          )}
+
+          <section aria-labelledby="layout-hidden" className={cn(CARD, "flex flex-col gap-3")}>
+            <h3 id="layout-hidden" className="text-sm font-semibold">
+              {t("blocks.add")}
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {hidden.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => {
+                    patchBlock(b.id, { visible: true });
+                    setSelected(b.id);
+                  }}
+                  className="hover:bg-muted focus-visible:ring-ring/50 border-muted-foreground/60 inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-dashed px-2.5 py-1 text-left text-sm outline-none focus-visible:ring-3 pointer-coarse:min-h-11"
+                >
+                  <Plus aria-hidden className="size-3.5 shrink-0" />
+                  {name(b)}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 border-t pt-3">
+              {(["text", "image"] as const).map((kind) => (
+                <Button
+                  key={kind}
+                  type="button"
+                  variant="outline"
+                  disabled={customCount >= MAX_CUSTOM_BLOCKS}
+                  onClick={() => add(kind)}
+                  className="pointer-coarse:h-11"
+                >
+                  {kind === "text" ? <StickyNote aria-hidden /> : <ImagePlus aria-hidden />}
+                  {t(kind === "text" ? "custom.addText" : "custom.addImage")}
+                </Button>
+              ))}
+            </div>
+            <p className="text-muted-foreground text-xs">{t("custom.limit", { max: MAX_CUSTOM_BLOCKS })}</p>
+          </section>
+        </div>
+      </div>
+
+      <fieldset className={cn(CARD, "grid gap-5 md:grid-cols-3")}>
+        <legend className="sr-only">{t("global.title")}</legend>
+        <h3 className="text-sm font-semibold md:col-span-3">{t("global.title")}</h3>
+        <Choice
+          label={t("global.width")}
+          options={CONTENT_WIDTHS.map((w) => ({ value: w, label: t(`global.widths.${w}`) }))}
+          value={global.width}
+          onChange={(width) => setGlobal({ ...global, width })}
+        />
+        <Choice
+          label={t("global.density")}
+          options={DENSITIES.map((d) => ({ value: d, label: t(`global.densities.${d}`) }))}
+          value={global.density}
+          onChange={(density) => setGlobal({ ...global, density })}
+        />
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium">{t("global.tabs")}</p>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            {OPTIONAL_TABS.map((tab) => (
+              <label key={tab} className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
+                <input
+                  type="checkbox"
+                  className="accent-primary size-4 pointer-coarse:size-5"
+                  checked={!global.hiddenTabs.includes(tab)}
+                  onChange={(e) =>
+                    setGlobal({
+                      ...global,
+                      hiddenTabs: e.target.checked
+                        ? global.hiddenTabs.filter((x) => x !== tab)
+                        : [...global.hiddenTabs, tab],
+                    })
+                  }
+                />
+                {t(`global.tabNames.${tab}`)}
+              </label>
+            ))}
+          </div>
+          <p className="text-muted-foreground text-xs leading-5">{t("global.tabsHelp")}</p>
+        </div>
+      </fieldset>
+
+      {!isDefault && (
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={pending}
+          onClick={() => save(null, null)}
+          className="self-start pointer-coarse:h-11"
+        >
+          {t("reset")}
+        </Button>
+      )}
+
+      <Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
+          {dialog === "versions" && (
+            <Versions
+              versions={versions}
+              onLoad={(v) => {
+                setLayout(v.layout);
+                setDialog(null);
+                toast(t("versions.loaded"));
+              }}
+            />
+          )}
+          {dialog === "content" && current?.content && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{t(current.content.kind === "text" ? "custom.textName" : "custom.imageName")}</DialogTitle>
+              </DialogHeader>
+              <BlockContentEditor
+                content={current.content}
+                onChange={(content) => patchBlock(current.id, { content })}
+              />
+              <Button type="button" onClick={() => setDialog(null)} className="w-fit pointer-coarse:h-11">
+                {t("custom.close")}
+              </Button>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -469,236 +475,6 @@ function Choice<T extends string>({
   );
 }
 
-/** Boxes standing for the blocks, on a large screen and on a phone. */
-function Schematic({ layout, name }: { layout: PageLayout; name: Named }) {
-  const t = useTranslations("Admin.layout");
-  const shown = visibleBlocks(layout);
-  const rows = packRows(shown);
-  return (
-    <div className="flex flex-col gap-4" aria-hidden>
-      <div>
-        <p className="text-muted-foreground mb-2 text-xs">
-          {t("preview.large")}
-        </p>
-        <div className="bg-muted/40 flex flex-col gap-1.5 rounded-lg border p-2">
-          {rows.map((row, i) => (
-            <div key={i} className="flex gap-1.5">
-              {row.map((b) => (
-                <div
-                  key={b.id}
-                  style={{ flex: `${WIDTH_COLUMNS[b.width]} 1 0` }}
-                  className="bg-card min-w-0 truncate rounded border px-1.5 py-2 text-[10px] leading-3"
-                >
-                  {name(b)}
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-      <div>
-        <p className="text-muted-foreground mb-2 text-xs">
-          {t("preview.phone")}
-        </p>
-        <div className="bg-muted/40 mx-auto flex w-28 flex-col gap-1 rounded-lg border p-1.5">
-          {shown
-            .filter((b) => b.mobile)
-            .map((b) => (
-              <div
-                key={b.id}
-                className="bg-card truncate rounded border px-1 py-1.5 text-[9px] leading-3"
-              >
-                {name(b)}
-              </div>
-            ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const UPLOAD_ERRORS = ["tooBig", "notImage", "notOwner"] as const;
-type UploadErrorCode = (typeof UPLOAD_ERRORS)[number] | "failed";
-
-/** Fields of a note or a picture block. */
-function ContentEditor({
-  id,
-  content,
-  onChange,
-  onClose,
-}: {
-  id: string;
-  content: BlockContent;
-  onChange: (c: BlockContent) => void;
-  onClose: () => void;
-}) {
-  const t = useTranslations("Admin.layout.custom");
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<UploadErrorCode | null>(null);
-
-  async function upload(file: File | undefined) {
-    if (!file || content.kind !== "image") return;
-    setUploadError(null);
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setUploadError("tooBig");
-      return;
-    }
-    setUploading(true);
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      const res = await fetch("/admin/media", { method: "POST", body: form });
-      const json = (await res.json().catch(() => ({}))) as {
-        id?: string;
-        error?: string;
-      };
-      if (res.ok && json.id) onChange({ ...content, media: json.id });
-      else
-        setUploadError(
-          (UPLOAD_ERRORS as readonly string[]).includes(json.error ?? "")
-            ? (json.error as UploadErrorCode)
-            : "failed",
-        );
-    } catch {
-      setUploadError("failed");
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  return (
-    <div className="bg-muted/30 flex flex-col gap-4 rounded-md border p-3 sm:p-4">
-      {content.kind === "text" ? (
-        <>
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
-            {t("title")}
-            <input
-              className={INPUT}
-              value={content.title}
-              maxLength={80}
-              onChange={(e) => onChange({ ...content, title: e.target.value })}
-            />
-          </label>
-          <div className="flex flex-col gap-1.5">
-            <label className="flex flex-col gap-1.5 text-sm font-medium">
-              {t("body")}
-              <textarea
-                className={cn(
-                  INPUT,
-                  "h-auto min-h-32 py-2 leading-6 pointer-coarse:h-auto",
-                )}
-                value={content.body}
-                maxLength={4000}
-                rows={6}
-                aria-describedby={`${id}-body-help`}
-                onChange={(e) => onChange({ ...content, body: e.target.value })}
-              />
-            </label>
-            <span
-              id={`${id}-body-help`}
-              className="text-muted-foreground text-xs"
-            >
-              {t("bodyHelp")}
-            </span>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-            <div className="bg-muted flex aspect-video w-full shrink-0 items-center justify-center overflow-hidden rounded-md border sm:w-48">
-              {content.media ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={`/media/${content.media}`}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span className="text-muted-foreground px-2 text-center text-xs">
-                  {t("noPicture")}
-                </span>
-              )}
-            </div>
-            <div className="flex min-w-0 flex-col gap-2">
-              <label
-                className={cn(
-                  buttonVariants({ variant: "outline" }),
-                  "relative w-fit cursor-pointer pointer-coarse:h-11 focus-within:ring-ring/50 focus-within:ring-3",
-                  uploading && "pointer-events-none opacity-60",
-                )}
-              >
-                <ImagePlus aria-hidden />
-                {uploading
-                  ? t("uploading")
-                  : content.media
-                    ? t("replace")
-                    : t("choose")}
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
-                  className="sr-only"
-                  disabled={uploading}
-                  onChange={(e) => {
-                    void upload(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              {uploading && (
-                <p role="status" className="sr-only">
-                  {t("uploading")}
-                </p>
-              )}
-              {uploadError && (
-                <p role="alert" className="text-destructive text-sm">
-                  {t(`uploadErrors.${uploadError}`)}
-                </p>
-              )}
-            </div>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="flex flex-col gap-1.5 text-sm font-medium">
-              {t("alt")}
-              <input
-                className={INPUT}
-                value={content.alt}
-                maxLength={200}
-                aria-describedby={`${id}-alt-help`}
-                onChange={(e) => onChange({ ...content, alt: e.target.value })}
-              />
-            </label>
-            <span
-              id={`${id}-alt-help`}
-              className="text-muted-foreground text-xs"
-            >
-              {t("altHelp")}
-            </span>
-          </div>
-          <label className="flex flex-col gap-1.5 text-sm font-medium">
-            {t("caption")}
-            <input
-              className={INPUT}
-              value={content.caption}
-              maxLength={200}
-              onChange={(e) =>
-                onChange({ ...content, caption: e.target.value })
-              }
-            />
-          </label>
-        </>
-      )}
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={onClose}
-        className="w-fit pointer-coarse:h-11"
-      >
-        {t("close")}
-      </Button>
-    </div>
-  );
-}
-
 /** Earlier arrangements; loading one only changes the editor. */
 function Versions({
   versions,
@@ -710,18 +486,11 @@ function Versions({
   const t = useTranslations("Admin.layout.versions");
   const format = useFormatter();
   return (
-    <section
-      aria-labelledby="layout-versions"
-      className="bg-card flex flex-col gap-3 rounded-xl border p-4 sm:p-6"
-    >
-      <div>
-        <h3 id="layout-versions" className="text-sm font-semibold">
-          {t("title")}
-        </h3>
-        <p className="text-muted-foreground mt-1 text-sm leading-6">
-          {t("intro", { max: MAX_VERSIONS })}
-        </p>
-      </div>
+    <>
+      <DialogHeader>
+        <DialogTitle>{t("title")}</DialogTitle>
+        <DialogDescription>{t("intro", { max: MAX_VERSIONS })}</DialogDescription>
+      </DialogHeader>
       {versions.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("empty")}</p>
       ) : (
@@ -756,6 +525,6 @@ function Versions({
           ))}
         </ul>
       )}
-    </section>
+    </>
   );
 }

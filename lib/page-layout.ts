@@ -54,7 +54,7 @@ export const WIDTH_CLASS: Record<BlockWidth, string> = {
   half: "lg:grow-3 lg:basis-[calc((100%+var(--page-gap))*3/6-var(--page-gap)-1px)]",
   third: "lg:grow-2 lg:basis-[calc((100%+var(--page-gap))*2/6-var(--page-gap)-1px)]",
 };
-/** Columns out of 6, for the admin's schematic preview. */
+/** Columns out of 6, for the admin's preview. */
 export const WIDTH_COLUMNS: Record<BlockWidth, number> = {
   full: 6,
   "two-thirds": 4,
@@ -197,6 +197,19 @@ export function moveBlock(layout: PageLayout, from: number, to: number): PageLay
   if (from < 0 || from >= blocks.length || from === target) return layout;
   const [b] = blocks.splice(from, 1);
   blocks.splice(target, 0, b);
+  return { ...layout, blocks };
+}
+
+/** Swap a shown block with the one shown before (-1) or after (1) it, whatever hidden blocks lie between. */
+export function moveVisibleBlock(layout: PageLayout, id: string, step: -1 | 1): PageLayout {
+  const shown = visibleBlocks(layout).map((b) => b.id);
+  const i = shown.indexOf(id);
+  const other = shown[i + step];
+  if (i < 0 || !other) return layout;
+  const blocks = [...layout.blocks];
+  const a = blocks.findIndex((b) => b.id === id);
+  const b = blocks.findIndex((x) => x.id === other);
+  [blocks[a], blocks[b]] = [blocks[b], blocks[a]];
   return { ...layout, blocks };
 }
 

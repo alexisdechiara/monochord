@@ -1510,7 +1510,7 @@
     },
     "layout": {
       "title": "Disposition",
-      "intro": "La mise en page du site : largeur, espacement, onglets affichés, et l’ordre et la taille des blocs de la vue d’ensemble. Sur téléphone, les blocs s’empilent toujours un par ligne.",
+      "intro": "Clique un bloc pour le régler, ou fais-le glisser. Rien ne change sur le site avant l’enregistrement.",
       "global": {
         "title": "Tout le site",
         "width": "Largeur des pages",
@@ -1534,19 +1534,19 @@
         "tabsHelp": "Un onglet masqué quitte seulement le menu : sa page reste accessible par son adresse."
       },
       "blocks": {
-        "title": "Blocs de la vue d’ensemble",
-        "intro": "Fais glisser un bloc, ou utilise les flèches, pour changer l’ordre. Sur grand écran, une ligne contient au plus une pleine largeur.",
-        "visible": "Affiché",
-        "mobile": "Sur téléphone",
-        "widthOf": "Largeur de {name}",
-        "up": "Monter {name}",
-        "down": "Descendre {name}",
+        "width": "Largeur",
         "widths": {
           "full": "Pleine largeur",
           "two-thirds": "Deux tiers",
           "half": "Moitié",
           "third": "Un tiers"
         },
+        "position": "{position} sur {count}",
+        "up": "Avant",
+        "down": "Après",
+        "hide": "Masquer",
+        "mobile": "Afficher sur téléphone",
+        "add": "Ajouter un bloc",
         "names": {
           "now": "Dernière écoute en vedette",
           "week": "7 derniers jours",
@@ -1576,25 +1576,28 @@
       },
       "preview": {
         "title": "Aperçu",
+        "view": "Affichage",
         "large": "Grand écran",
-        "phone": "Téléphone"
+        "phone": "Téléphone",
+        "offPhone": "Masqué sur téléphone",
+        "empty": "Aucun bloc affiché. Ajoute-en un."
       },
-      "save": "Enregistrer la disposition",
+      "save": "Enregistrer",
       "saving": "Enregistrement…",
       "saved": "Disposition enregistrée",
-      "discard": "Annuler mes changements",
+      "discard": "Annuler",
       "reset": "Revenir à la disposition par défaut",
       "resetDone": "Disposition par défaut rétablie",
       "custom": {
-        "addText": "Ajouter une note",
-        "addImage": "Ajouter une image",
+        "addText": "Note",
+        "addImage": "Image",
         "limit": "Jusqu’à {max} notes et images.",
         "textName": "Note",
         "imageName": "Image",
         "untitled": "Sans titre",
-        "edit": "Modifier {name}",
+        "edit": "Modifier",
         "close": "Terminé",
-        "remove": "Supprimer {name}",
+        "remove": "Supprimer",
         "title": "Titre",
         "body": "Texte",
         "bodyHelp": "Texte simple. Laisse une ligne vide entre deux paragraphes.",
@@ -1619,7 +1622,8 @@
         "empty": "Pas encore de version précédente.",
         "load": "Charger",
         "loaded": "Version chargée dans l’éditeur. Enregistre pour l’appliquer.",
-        "blocks": "{count, plural, one {# bloc} other {# blocs}}"
+        "blocks": "{count, plural, one {# bloc} other {# blocs}}",
+        "open": "Versions"
       }
     },
     "concerts": {
