@@ -17,6 +17,7 @@ import {
 } from "@/lib/artist-graph-core";
 import { layoutArtistGraphAsync, layoutPositions } from "@/lib/artist-graph-layout";
 import type { StoredListen } from "@/lib/listen-history-core";
+import { genreIndex, type GenreIndex } from "@/lib/listens-query";
 
 /**
  * The Relations page's graph. A background job (run after the cache
@@ -139,6 +140,18 @@ export async function isOnArtistMap(mbid: string): Promise<boolean> {
   const id = mbid.toLowerCase();
   return !!graph?.nodes.some((n) => n.id.toLowerCase() === id);
 }
+
+/** Genres by artist, for a filter (`lib/listens-query.ts`). Reads what is stored, starts nothing. */
+export async function artistGenres(): Promise<GenreIndex> {
+  const graph = await loadGraph().catch(() => null);
+  if (genresOf.graph !== graph) {
+    genresOf.graph = graph;
+    genresOf.index = genreIndex(graph?.nodes ?? []);
+  }
+  return genresOf.index;
+}
+/** The index of the last graph read: a new graph is a new object. */
+const genresOf: { graph: ArtistGraph | null; index: GenreIndex } = { graph: null, index: new Map() };
 
 /** The artists of the history, what is stored about them, and how to build the graph from it. */
 async function collect(): Promise<{

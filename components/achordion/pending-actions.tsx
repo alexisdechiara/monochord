@@ -48,7 +48,7 @@ export function PendingActions({
       const result = await cancelPendingAction(item.id);
       if (!result.ok) toast.error(tActions(`errors.${result.error}`));
       else if (item.what === "delete") restoreKeptRow(item.msid!, item.listenedAt!);
-      else setLoved(item.mbid!, item.what === "love" ? 0 : 1);
+      else setLoved((item.mbid ?? item.msid)!, item.what === "love" ? 0 : 1);
       await onChange();
     });
   }

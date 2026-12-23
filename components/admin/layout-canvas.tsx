@@ -16,7 +16,6 @@ const ART = {
 } as const;
 
 const KIND: Record<string, keyof typeof ART> = {
-  now: "tiles",
   week: "bars",
   kpis: "tiles",
   calendar: "bars",

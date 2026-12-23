@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 interface FilterPillsProps<T extends string> {
   /** URL search-param key controlled by these pills. */
   param: string;
-  active: T;
+  /** Null when none applies (another filter took over). */
+  active: T | null;
   options: ReadonlyArray<{ value: T; label: string }>;
   /** Pass the value that should be omitted from the URL (the default). */
   defaultValue?: T;

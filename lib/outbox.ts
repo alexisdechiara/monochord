@@ -66,7 +66,7 @@ function inTurn<T>(key: string, fn: () => Promise<T>): Promise<T> {
 
 async function send(token: string, action: OutboxAction): Promise<void> {
   if (action.kind === "feedback") {
-    await submitFeedback(token, action.mbid, action.score);
+    await submitFeedback(token, action.mbid, action.score, action.byMsid);
   } else {
     await deleteListen(token, action.msid, action.ts);
     // Again for a deletion that waited: its mark in the history lasts 48 h

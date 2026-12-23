@@ -113,6 +113,7 @@ function LoveItem({ t }: { t: LovedTrack }) {
       <TrackActionsMenuSlot
         track={{
           recordingMbid: t.recordingMbid,
+          recordingMsid: t.recordingMsid,
           trackName: t.trackName,
           artistName: t.artistName,
           releaseMbid: t.releaseMbid,

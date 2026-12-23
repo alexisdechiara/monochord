@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 
+import { DeltaBadge } from "@/components/ui/delta-badge";
+import { relativeDelta } from "@/lib/data-viz";
 import { ACTIVITY_METRICS, type ActivityMetric, type ActivityMetrics } from "@/lib/stats-metrics";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +18,8 @@ export interface ActivityBar {
 
 /**
  * Activity over the chosen period, from the cached history, with one tab
- * per measure (listens, distinct artists, listening time). The chart
+ * per measure (listens, distinct artists, listening time). Each tab shows
+ * the period's total and its change against the period before; the chart
  * draws the period in violet bars and the period before as a dashed grey
  * line, bucket for bucket.
  */
@@ -69,31 +72,39 @@ export function ListeningActivityChart({
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-muted-foreground text-xs">
-          {t("peak")} <span className="text-foreground tabular-nums">{fmt(metric, values[peakIndex])}</span>{" "}
-          {unit(metric, values[peakIndex])} ({bars[peakIndex]?.longLabel})
-        </p>
-        <div role="tablist" aria-label={t("metric.label")} className="bg-muted inline-flex rounded-lg p-0.5">
-          {ACTIVITY_METRICS.map((m) => (
+      <div role="tablist" aria-label={t("metric.label")} className="mb-4 grid grid-cols-3 gap-2">
+        {ACTIVITY_METRICS.map((m) => {
+          const total = metrics[m].total;
+          const delta = previous ? relativeDelta(total, previous.metrics[m].total) : null;
+          const selected = m === metric;
+          return (
             <button
               key={m}
               type="button"
               role="tab"
-              aria-selected={m === metric}
+              aria-selected={selected}
               onClick={() => setMetric(m)}
               className={cn(
-                "h-7 cursor-pointer rounded-md px-2.5 text-xs font-medium transition-colors pointer-coarse:h-11 pointer-coarse:px-3",
-                m === metric ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                "min-w-0 rounded-lg border px-3 py-2 text-left transition-colors",
+                selected ? "border-primary/40 bg-primary/5" : "border-border/60 hover:bg-muted/50",
               )}
             >
-              {t(`metric.${m}`)}
+              <span className="text-muted-foreground block truncate text-xs">{t(`metric.${m}`)}</span>
+              <span className="mt-0.5 block truncate text-lg font-semibold tabular-nums sm:text-xl">
+                {fmt(m, total)}
+                <span className="text-muted-foreground ml-1 text-xs font-medium">{unit(m, total)}</span>
+              </span>
+              {delta !== null && <DeltaBadge delta={delta} tone="primary" className="mt-1" />}
             </button>
-          ))}
-        </div>
+          );
+        })}
       </div>
 
-      <div role="tabpanel">
+      <div role="tabpanel" className="border-border/60 rounded-xl border p-4">
+        <div className="text-muted-foreground mb-3 text-xs">
+          {t("peak")} <span className="text-foreground tabular-nums">{fmt(metric, values[peakIndex])}</span>{" "}
+          {unit(metric, values[peakIndex])} ({bars[peakIndex]?.longLabel})
+        </div>
         <div className="relative h-48 sm:h-52">
           <div
             className={cn("flex h-full items-end", gapClass)}

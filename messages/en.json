@@ -45,7 +45,8 @@
     "relations": "Relations"
   },
   "Profile": {
-    "currentlySpinning": "Currently spinning <artists></artists>."
+    "currentlySpinning": "Currently spinning <artists></artists>.",
+    "eyebrowSince": "Listening since {date}"
   },
   "Listens": {
     "title": "Listens",
@@ -65,16 +66,20 @@
     "newer": "Newer",
     "pageOf": "Page {page} of {total}",
     "filters": {
+      "periodLabel": "Period",
       "period": {
         "today": "Today",
-        "7d": "7 days",
-        "30d": "30 days",
-        "all": "All"
+        "7d": "Week",
+        "30d": "Month",
+        "365d": "Year",
+        "all": "All time"
       },
       "searchPlaceholder": "Search by title, artist or album",
       "clearSearch": "Clear search",
       "artistLabel": "Artist",
       "allArtists": "All artists",
+      "genreLabel": "Genre",
+      "allGenres": "All genres",
       "viewLabel": "View",
       "view": {
         "sessions": "Sessions",
@@ -247,20 +252,19 @@
       "average": "<b></b> a day on average.",
       "averageAmount": "{n} {count, plural, one {listen} other {listens}}"
     },
-    "kpi": {
-      "label": "In short",
-      "hours": "{n} h",
-      "music": "of music",
-      "perDay": "{n} min a day",
-      "artists": "{count, plural, one {artist} other {artists}}",
-      "new": "{count, plural, one {# new} other {# new}}",
-      "peak": "your peak hour",
-      "peakDay": "mostly on {day}",
-      "lead": "in the lead since {since}",
-      "leadAll": "in the lead from the start",
-      "leadDay": "in the lead since {since}"
+    "sections": {
+      "activity": "Activity",
+      "tops": "Tops",
+      "evolution": "Evolution",
+      "tastes": "Genres and countries"
     },
-    "source": "{range}, from the listening history. Genres and countries computed by ListenBrainz ({period})."
+    "when": {
+      "title": "When you listen",
+      "empty": "No listens in this period.",
+      "summary": "{total, plural, one {# listen} other {# listens}} in the period, by hour of the day. Peak at {hour} ({count, number})."
+    },
+    "sourceHistory": "{range} · from the listening history",
+    "sourceLb": "Computed by ListenBrainz · {period}"
   },
   "Loves": {
     "title": "Loved tracks",
@@ -594,7 +598,7 @@
     "error": "Something went wrong. Try again.",
     "menuFor": "Actions for {track}",
     "deleteItem": "Delete listen…",
-    "noMbid": "No MusicBrainz identifier for this track.",
+    "noMbid": "ListenBrainz has no identifier for this track.",
     "errors": {
       "signedOut": "Sign in to do that.",
       "noToken": "The ListenBrainz token isn't configured on the server.",
@@ -1009,11 +1013,6 @@
     },
     "monthDiscovery": "Found this month: <artist>{name}</artist>, first heard that month, {count, plural, one {# listen} other {# listens}} since.",
     "monthDiscoveryLegend": "A dot above a bar: that month you found an artist who became a favourite. Pick the month to see who.",
-    "now": {
-      "plays": "This is your {nth, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} play of this track.",
-      "topArtist": "{artist} is your number one artist over 12 months.",
-      "before": "Just before"
-    },
     "weekChange": "{change, select, more {{count, number} more than} fewer {{count, number} fewer than} other {As many as}} the 7 days before",
     "weekDay": "{day}: {count, plural, =0 {no listens} one {# listen} other {# listens}}",
     "yearTitle": "Your year",
@@ -1548,10 +1547,7 @@
         "mobile": "Show on phones",
         "add": "Add a block",
         "names": {
-          "now": "Last listen, up front",
           "week": "Last 7 days",
-          "before": "Just before",
-          "portrait": "Portrait and description",
           "year": "“Your year” heading",
           "all-time": "“All time” heading",
           "highlights": "Longest streak, artist on repeat, memory",

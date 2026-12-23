@@ -63,3 +63,11 @@ test("pendingActionView says what each action does", () => {
   const view = pendingActionView(pending(2, { kind: "delete", ts: 7, msid: "m", listen: null }));
   assert.deepEqual([view.what, view.listenedAt, view.msid, view.track], ["delete", 7, "m", null]);
 });
+
+test("a love without an MBID is known by its MSID", () => {
+  const action: OutboxAction = { kind: "feedback", mbid: "m1", byMsid: true, score: 0, track: "Song", artist: "Pomme" };
+  const view = pendingActionView(pending(1, action));
+  assert.equal(view.mbid, null);
+  assert.equal(view.msid, "m1");
+  assert.deepEqual([...withPendingLoves(["m1"], [pending(1, action)])], []);
+});

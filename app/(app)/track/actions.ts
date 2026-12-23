@@ -93,19 +93,24 @@ function delivered(owner: string, result: Delivery): ActionResult {
 }
 
 export async function feedbackTrackAction(input: {
-  recordingMbid: string;
+  /** Null for a track ListenBrainz never linked to MusicBrainz: the MSID names it. */
+  recordingMbid: string | null;
+  recordingMsid?: string | null;
   score: 0 | 1 | -1;
 }): Promise<ActionResult> {
   const auth = await ownerToken();
   if (!auth.ok) return auth;
-  if (!MBID_RE.test(input.recordingMbid) || ![0, 1, -1].includes(input.score)) {
+  const id = input.recordingMbid ?? input.recordingMsid ?? "";
+  if (!MBID_RE.test(id) || ![0, 1, -1].includes(input.score)) {
     return { ok: false, error: "failed" };
   }
-  const { recordingMbid: mbid, score } = input;
-  const listen = await findInHistory((l) => l.recordingMbid === mbid);
+  const byMsid = !input.recordingMbid;
+  const { score } = input;
+  const listen = await findInHistory((l) => (byMsid ? l.msid : l.recordingMbid) === id);
   const result = await deliver(auth.owner, auth.token, {
     kind: "feedback",
-    mbid,
+    mbid: id,
+    ...(byMsid ? { byMsid } : {}),
     score,
     track: listen?.track ?? null,
     artist: listen?.artist ?? null,

@@ -13,7 +13,10 @@ import type { ListenBrainzErrorKey } from "./upstream-error.ts";
 export type OutboxAction =
   | {
       kind: "feedback";
+      /** The recording's MBID, or its MSID with `byMsid`. */
       mbid: string;
+      /** Set for a track ListenBrainz never linked to MusicBrainz. */
+      byMsid?: true;
       score: 0 | 1 | -1;
       /** Names to show, when known. */
       track: string | null;
@@ -77,7 +80,7 @@ export interface PendingActionView {
   track: string | null;
   artist: string | null;
   mbid: string | null;
-  /** With `listenedAt`, names the deleted listen. */
+  /** With `listenedAt`, names the deleted listen; for a love, stands in for a missing MBID. */
   msid: string | null;
   /** The listen's time (unix seconds), for a deletion. */
   listenedAt: number | null;
@@ -87,8 +90,10 @@ export interface PendingActionView {
 
 export function pendingActionView({ id, action, createdAt, refused }: PendingAction): PendingActionView {
   if (action.kind === "feedback") {
-    const { mbid, score, track, artist } = action;
-    return { id, what: score === 1 ? "love" : "unlove", track, artist, mbid, msid: null, listenedAt: null, createdAt, refused };
+    const { mbid: recording, byMsid, score, track, artist } = action;
+    const mbid = byMsid ? null : recording;
+    const msid = byMsid ? recording : null;
+    return { id, what: score === 1 ? "love" : "unlove", track, artist, mbid, msid, listenedAt: null, createdAt, refused };
   }
   const { listen, ts, msid } = action;
   return {

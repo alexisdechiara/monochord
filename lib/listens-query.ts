@@ -1,13 +1,15 @@
 /**
  * Pure helpers for the /listens page: filter the cached history by
- * period, text and artist, and group it by local day (sessions are in
+ * period, text, artist and genre, and group it by local day (sessions are in
  * `listen-journal.ts`). No I/O, so the rules are unit-tested.
  */
 import type { StoredListen } from "./listen-history-core.ts";
 import type { LocalParts } from "./overview-stats.ts";
 import type { Listen } from "./clients/listenbrainz.ts";
 
-export const LISTENS_PERIODS = ["today", "7d", "30d", "all"] as const;
+export const LISTENS_PERIODS = ["today", "7d", "30d", "365d", "all"] as const;
+/** The ones with a button; "today" comes from the AI search and old links. */
+export const PERIOD_BUTTONS = ["7d", "30d", "365d", "all"] as const satisfies readonly ListensPeriod[];
 export type ListensPeriod = (typeof LISTENS_PERIODS)[number];
 export const DEFAULT_PERIOD: ListensPeriod = "all";
 
@@ -54,6 +56,31 @@ export interface ListensFilter {
   month?: ListensMonth | null;
   q?: string;
   artist?: string;
+  genre?: string;
+  /** Genres by artist, needed for `genre`: see `genreIndex()`. */
+  genres?: GenreIndex;
+}
+
+/** Genres of an artist, by MBID and by folded name (for listens without an MBID). */
+export type GenreIndex = ReadonlyMap<string, readonly string[]>;
+
+export function genreIndex(
+  artists: Iterable<{ id: string; name: string; genres: readonly string[] }>,
+): GenreIndex {
+  const out = new Map<string, readonly string[]>();
+  for (const a of artists) {
+    if (a.genres.length === 0) continue;
+    out.set(a.id, a.genres);
+    const name = fold(a.name);
+    if (!out.has(name)) out.set(name, a.genres);
+  }
+  return out;
+}
+
+/** The genres of a listen's artists. Empty when none is known. */
+export function listenGenres(l: StoredListen, index: GenreIndex): readonly string[] {
+  const known = l.artistMbids.flatMap((id) => index.get(id) ?? []);
+  return known.length ? [...new Set(known)] : (index.get(fold(l.artist)) ?? []);
 }
 
 type Localize = (ts: number) => LocalParts;
@@ -79,7 +106,7 @@ export function inPeriod(
     }
     return out;
   }
-  const since = now - (period === "7d" ? 7 : 30) * 86_400;
+  const since = now - Number.parseInt(period, 10) * 86_400;
   return listens.filter((l) => l.ts >= since);
 }
 
@@ -101,6 +128,8 @@ export function filterListens(
     const a = fold(filter.artist);
     out = out.filter((l) => fold(l.artist) === a);
   }
+  const { genre, genres } = filter;
+  if (genre) out = genres ? out.filter((l) => listenGenres(l, genres).includes(genre)) : [];
   const q = filter.q ? fold(filter.q) : "";
   if (q) {
     out = out.filter((l) =>
@@ -123,6 +152,18 @@ export function artistOptions(listens: StoredListen[], limit = 20): string[] {
     .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
     .slice(0, limit)
     .map((c) => c.name);
+}
+
+/** Genres of a list, most listened first, for the genre filter. */
+export function genreOptions(listens: StoredListen[], index: GenreIndex, limit = 30): string[] {
+  const counts = new Map<string, number>();
+  for (const l of listens) {
+    for (const genre of listenGenres(l, index)) counts.set(genre, (counts.get(genre) ?? 0) + 1);
+  }
+  return [...counts]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, limit)
+    .map(([genre]) => genre);
 }
 
 export interface DayGroup {

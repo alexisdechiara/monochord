@@ -54,40 +54,39 @@ test("overview: a card without data leaves no hole in its row", async ({ page })
   expect(rows.filter((r) => Math.abs(r.gap) > 1)).toEqual([]);
 });
 
-test("overview: opens on the last listen, then the ones before it", async ({ page }) => {
+test("overview: opens on the latest listens, with the latest loves on their right", async ({ page }) => {
+  test.skip(process.env.E2E_BASE_URL !== undefined || process.env.E2E_LIVE === "1", "needs the stand-in's loves");
+  await page.setViewportSize({ width: 1280, height: 900 });
   await assertCleanRoute(page, "/");
   await streamed(page);
-  const hero = page.locator("#now");
-  test.skip((await hero.count()) === 0, "the history is still empty");
+  // As many of each, so both cards end together.
+  await expect(page.locator("#recent li")).toHaveCount(8);
+  await expect(page.locator("#loves li")).toHaveCount(8);
+  const recent = (await page.locator("#recent").boundingBox())!;
+  const loves = (await page.locator("#loves").boundingBox())!;
+  expect(Math.abs(loves.y - recent.y)).toBeLessThanOrEqual(1);
+  expect(loves.x).toBeGreaterThan(recent.x + recent.width);
   const order = await page.locator("[data-block]").evaluateAll((els) => els.map((e) => e.getAttribute("data-block")));
-  expect(order.slice(0, 3)).toEqual(["now", "week", "before"]);
-  expect(order.indexOf("year")).toBeLessThan(order.indexOf("all-time"));
-  // Someone else's year, for a visitor.
-  await expect(page.locator("#year").getByRole("heading")).toHaveText("Their year");
-  // One listen isn't shown in both blocks: the strip starts with an older one.
-  const heroLink = await hero.getByRole("heading").getByRole("link").getAttribute("href");
-  expect(heroLink).toMatch(/^\/recording\//);
-  await expect(page.locator("#before li")).toHaveCount(8);
-  await expect(hero.getByRole("button")).toHaveCount(0);
+  expect(order.slice(0, 2)).toEqual(["recent", "loves"]);
+  await expect(page.locator("#recent, #loves").getByRole("button", { name: /^(Love|Unlove|Actions)/ })).toHaveCount(0);
 });
 
-test("overview: a phone gets three listens before the last one", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await assertCleanRoute(page, "/");
-  await streamed(page);
-  test.skip((await page.locator("#before").count()) === 0, "the history is still empty");
-  await expect(page.locator("#before li:visible")).toHaveCount(3);
-});
-
-test("the profile header is one line", async ({ page }) => {
+test("the profile header shows the last listen on every page", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await assertCleanRoute(page, "/");
+  for (const path of ["/", "/listens"]) {
+    await assertCleanRoute(page, path);
+    await streamed(page);
+    const header = page.locator("header", { has: page.getByRole("heading", { level: 1 }) });
+    await expect(header.getByText(/last listen|now playing|playback|nothing/i).first()).toBeVisible();
+  }
+  // On phones only the overview has it: the other pages start sooner.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/listens");
   await streamed(page);
-  const tabs = page.getByRole("navigation", { name: "Profile sections" });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   const name = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
-  const bar = (await tabs.boundingBox())!;
-  expect(name.y).toBeGreaterThanOrEqual(bar.y);
-  expect(name.y + name.height).toBeLessThanOrEqual(bar.y + bar.height);
+  const title = (await page.getByRole("heading", { level: 2 }).first().boundingBox())!;
+  expect(title.y - name.y).toBeLessThan(120);
 });
 
 test("loves: the most loved artists stay in view while scrolling", async ({ page }) => {

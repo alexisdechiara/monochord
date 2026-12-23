@@ -42,6 +42,6 @@ test.describe("bottom navigation", () => {
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Profile sections" });
     await expect(nav).toHaveCount(1);
-    expect((await nav.boundingBox())!.y).toBeLessThan(200);
+    expect((await nav.boundingBox())!.y).toBeLessThan(400);
   });
 });

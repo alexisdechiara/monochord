@@ -131,5 +131,5 @@ export function useRecentListens(
     };
   }, [username, limit, report]);
 
-  return [listens, setListens] as const;
+  return listens;
 }

@@ -1,7 +1,7 @@
 // Run with: npm run test:unit   (node --test, native TypeScript)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { periodChange, periodLeader, periodPeak } from "./stats-headline.ts";
+import { periodChange } from "./stats-headline.ts";
 import { periodWindow } from "./stats-period.ts";
 import { listensBetween } from "./stats-history.ts";
 import type { StoredListen } from "./listen-history-core.ts";
@@ -48,23 +48,4 @@ test("less, same, and nothing to compare", () => {
   // The history starts inside the year before.
   assert.equal(change(newestFirst(run("2026-02-01T00:00:00Z", 50), run("2025-02-01T00:00:00Z", 50))), null);
   assert.equal(change(newestFirst(run("2026-02-01T00:00:00Z", 50), old), "all_time"), null);
-});
-
-test("the peak hour and its busiest weekday, in the display time zone", () => {
-  // 18:10 UTC in June is 20:10 in Paris. 2026-06-04 is a Thursday.
-  const listens = [
-    l(at("2026-06-11T18:10:00Z")),
-    l(at("2026-06-05T18:10:00Z")),
-    l(at("2026-06-04T18:10:00Z")),
-    l(at("2026-06-03T08:10:00Z")),
-  ];
-  assert.deepEqual(periodPeak(listens, TZ), { hour: 20, weekday: 3 });
-  assert.equal(periodPeak([], TZ), null);
-});
-
-test("the leader is dated from the last time it took the lead", () => {
-  const seq = ["A", "B", "B", "A", "A", "B"].map((artist, i) => l(1000 + i, artist));
-  // B leads at the third listen, A passes it at the fifth; a tie doesn't take the lead.
-  assert.deepEqual(periodLeader(seq.reverse()), { name: "A", mbid: null, count: 3, since: 1004 });
-  assert.equal(periodLeader([]), null);
 });

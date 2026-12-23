@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { CoverArt } from "@/components/achordion/cover-art";
+import { TrackActionsMenuSlot } from "@/components/achordion/track-actions-menu-slot";
 import { artistHref, recordingHref } from "@/lib/entity-links";
 import type { LovedTrack } from "@/lib/loves";
 
@@ -42,6 +43,17 @@ export function LatestLoves({ tracks }: { tracks: LovedTrack[] }) {
                 {tr.artistName}
               </Link>
             </p>
+          </div>
+          <div className="-mr-1 shrink-0 empty:hidden">
+            <TrackActionsMenuSlot
+              track={{
+                recordingMbid: tr.recordingMbid,
+                recordingMsid: tr.recordingMsid,
+                trackName: tr.trackName,
+                artistName: tr.artistName,
+                releaseMbid: tr.releaseMbid,
+              }}
+            />
           </div>
         </li>
       ))}

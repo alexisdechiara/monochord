@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { CoverArt } from "@/components/achordion/cover-art";
+import { TrackActionsMenuSlot } from "@/components/achordion/track-actions-menu-slot";
 import { Reveal } from "@/components/achordion/listens/reveal";
 import { artistHref, recordingHref } from "@/lib/entity-links";
 import type { LovedTrack } from "@/lib/loves";
@@ -27,6 +28,23 @@ function Cover({ t, size, className }: { t: LovedTrack; size: number; className?
   );
 }
 
+/** The owner's heart, above the link that covers the whole item. */
+function OwnerHeart({ t }: { t: LovedTrack }) {
+  return (
+    <div className="relative z-10 shrink-0 empty:hidden">
+      <TrackActionsMenuSlot
+        track={{
+          recordingMbid: t.recordingMbid,
+          recordingMsid: t.recordingMsid,
+          trackName: t.trackName,
+          artistName: t.artistName,
+          releaseMbid: t.releaseMbid,
+        }}
+      />
+    </div>
+  );
+}
+
 function CoverGrid({ loves, className = "" }: { loves: LovedTrack[]; className?: string }) {
   return (
     <ul className={`grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 lg:grid-cols-6 ${className}`}>
@@ -39,20 +57,25 @@ function CoverGrid({ loves, className = "" }: { loves: LovedTrack[]; className?:
               className="aspect-square h-auto w-full transition-transform duration-300 ease-(--ease-out-quart) group-hover:scale-[1.03]"
             />
           </div>
-          <p className="mt-2 truncate text-sm font-medium">
-            <Link href={trackHref(t)} prefetch={false} className="after:absolute after:inset-0 hover:underline">
-              {t.trackName}
-            </Link>
-          </p>
-          <p className="text-muted-foreground truncate text-xs">
-            <Link
-              href={artistHref({ mbid: t.artistMbid, name: t.artistName })}
-              prefetch={false}
-              className="hover:text-foreground relative z-10 pointer-coarse:py-1"
-            >
-              {t.artistName}
-            </Link>
-          </p>
+          <div className="mt-2 flex items-start gap-1">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">
+                <Link href={trackHref(t)} prefetch={false} className="after:absolute after:inset-0 hover:underline">
+                  {t.trackName}
+                </Link>
+              </p>
+              <p className="text-muted-foreground truncate text-xs">
+                <Link
+                  href={artistHref({ mbid: t.artistMbid, name: t.artistName })}
+                  prefetch={false}
+                  className="hover:text-foreground relative z-10 pointer-coarse:py-1"
+                >
+                  {t.artistName}
+                </Link>
+              </p>
+            </div>
+            <OwnerHeart t={t} />
+          </div>
         </li>
       ))}
     </ul>
@@ -100,6 +123,7 @@ export function ForgottenLoves({ items }: { items: ForgottenLove<LovedTrack>[] }
             <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
               {months < 24 ? t("months", { count: months }) : t("years", { count: Math.floor(months / 12) })}
             </span>
+            <OwnerHeart t={love} />
           </li>
         ))}
       </ul>

@@ -15,7 +15,6 @@ export function OverviewCard({
   className,
   as: Heading = "h2",
   footer,
-  plain = false,
 }: {
   id: string;
   title: ReactNode;
@@ -29,23 +28,20 @@ export function OverviewCard({
   as?: "h2" | "h3";
   /** Small print under the body: the window and where the numbers come from. */
   footer?: ReactNode;
-  /** No box, a larger title: a page of open sections (/stats). */
-  plain?: boolean;
 }) {
   return (
     <section
       id={id}
       aria-labelledby={`${id}-title`}
       className={cn(
-        "animate-rise flex min-w-0 flex-col",
-        !plain && "border-border/60 bg-card overflow-hidden rounded-xl border p-4 sm:p-5",
+        "animate-rise border-border/60 bg-card flex min-w-0 flex-col overflow-hidden rounded-xl border p-4 sm:p-5",
         className,
       )}
     >
       <div className="mb-4 flex flex-col items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
         <div className="flex w-full min-w-0 items-start gap-2 sm:w-auto sm:flex-1">
           <div className="min-w-0 flex-1">
-            <Heading id={`${id}-title`} className={cn("font-semibold", plain ? "text-lg leading-6" : "text-[15px] leading-5")}>
+            <Heading id={`${id}-title`} className="text-[15px] leading-5 font-semibold">
               {title}
             </Heading>
             {subtitle && (

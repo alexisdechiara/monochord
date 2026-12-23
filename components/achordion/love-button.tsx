@@ -8,6 +8,12 @@ import { cn } from "@/lib/utils";
 import { useLoved } from "./loved-tracks-provider";
 import { useUpstreamToasts } from "./upstream-details";
 
+type RecordingIds = {
+  recordingMbid?: string | null;
+  /** Names the track for ListenBrainz when it has no MBID. */
+  recordingMsid?: string | null;
+};
+
 /**
  * Love / unlove a recording: flips the shared loved-set at once, then
  * calls ListenBrainz; reverts and shows the error on failure (with
@@ -16,16 +22,22 @@ import { useUpstreamToasts } from "./upstream-details";
  * heart stays as clicked: the server keeps the change and sends it. Shared by the one-click heart and the
  * ⋮ menu item.
  */
-export function useLoveToggle(recordingMbid: string | null | undefined) {
+export function useLoveToggle({ recordingMbid, recordingMsid }: RecordingIds) {
   const t = useTranslations("Actions");
   const { isLoved, setLoved } = useLoved();
   const upstream = useUpstreamToasts();
-  const mbid = recordingMbid ?? null;
-  const loved = isLoved(mbid);
+  // A love known by its MSID only can only be taken back by that MSID.
+  const byMsid = !recordingMbid || isLoved(recordingMsid);
+  const id = (byMsid ? recordingMsid : recordingMbid) ?? null;
+  const loved = isLoved(id);
 
   async function fire(target: string, score: 0 | 1, prevScore: 0 | 1) {
     setLoved(target, score);
-    const result = await feedbackTrackAction({ recordingMbid: target, score });
+    const result = await feedbackTrackAction({
+      recordingMbid: target === recordingMsid ? null : target,
+      recordingMsid,
+      score,
+    });
     if (!result.ok) {
       setLoved(target, prevScore);
       if (result.upstream) upstream.actionFailed(result.upstream);
@@ -46,36 +58,36 @@ export function useLoveToggle(recordingMbid: string | null | undefined) {
   }
 
   function toggle() {
-    if (!mbid) return;
-    void fire(mbid, loved ? 0 : 1, loved ? 1 : 0);
+    if (!id) return;
+    void fire(id, loved ? 0 : 1, loved ? 1 : 0);
   }
 
-  return { mbid, loved, toggle };
+  return { id, loved, toggle };
 }
 
 /**
  * One-click heart on a listen row (owner only: the caller gates it).
  * Disabled, with the reason as its label, when the listen has no
- * recording MBID, since ListenBrainz keys loves on it.
+ * recording MBID nor MSID, since ListenBrainz keys loves on them.
  */
 export function LoveButton({
   recordingMbid,
+  recordingMsid,
   trackName,
   className,
-}: {
-  recordingMbid: string | null | undefined;
+}: RecordingIds & {
   trackName: string;
   className?: string;
 }) {
   const t = useTranslations("Actions");
-  const { mbid, loved, toggle } = useLoveToggle(recordingMbid);
-  const label = mbid ? t("loveButton", { track: trackName }) : t("noMbid");
+  const { id, loved, toggle } = useLoveToggle({ recordingMbid, recordingMsid });
+  const label = id ? t("loveButton", { track: trackName }) : t("noMbid");
   return (
     <button
       type="button"
       onClick={toggle}
-      disabled={!mbid}
-      aria-pressed={mbid ? loved : undefined}
+      disabled={!id}
+      aria-pressed={id ? loved : undefined}
       aria-label={label}
       title={label}
       className={cn(
