@@ -13,6 +13,8 @@ export interface LovedTrack {
   trackName: string;
   artistName: string;
   recordingMbid: string | null;
+  /** What ListenBrainz knows the love by when there is no MBID. */
+  recordingMsid: string | null;
   artistMbid: string | null;
   releaseName: string | null;
   releaseMbid: string | null;
@@ -84,7 +86,7 @@ function withoutPendingUnloves(name: string, feedback: FeedbackItem[]): Feedback
       action.kind === "feedback" && action.score !== 1 && !refused ? [action.mbid] : [],
     ),
   );
-  return unloved.size === 0 ? feedback : feedback.filter((f) => !unloved.has(f.recording_mbid ?? ""));
+  return unloved.size === 0 ? feedback : feedback.filter((f) => !unloved.has(f.recording_mbid || f.recording_msid || ""));
 }
 
 async function enrichLoves(feedback: FeedbackItem[]): Promise<LovedTrack[]> {
@@ -142,6 +144,7 @@ async function enrichLoves(feedback: FeedbackItem[]): Promise<LovedTrack[]> {
         trackName,
         artistName,
         recordingMbid: f.recording_mbid ?? null,
+        recordingMsid: f.recording_msid ?? null,
         artistMbid:
           meta?.artist?.artists?.[0]?.artist_mbid ??
           f.track_metadata?.mbid_mapping?.artist_mbids?.[0] ??

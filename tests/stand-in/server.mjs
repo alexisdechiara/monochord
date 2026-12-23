@@ -320,9 +320,11 @@ function listenbrainz(method, path, q, body) {
           input.recording_mbids.map((id) => ({ recording_mbid: id, total_listen_count: 5000, total_user_count: 900 })),
         );
       case "/feedback/recording-feedback": {
-        const at = loved.findIndex((l) => mbidOf(l) === input.recording_mbid);
+        const same = (l) =>
+          input.recording_msid ? l.recording_msid === input.recording_msid : mbidOf(l) === input.recording_mbid;
+        const at = loved.findIndex(same);
         if (at >= 0) loved.splice(at, 1);
-        const listen = listens.find((l) => mbidOf(l) === input.recording_mbid);
+        const listen = listens.find(same);
         if (input.score === 1 && listen) loved.unshift(listen);
         return ok({ status: "ok" });
       }

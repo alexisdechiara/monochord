@@ -2,7 +2,11 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { OverviewStats } from "@/lib/overview-stats";
 import { cn } from "@/lib/utils";
 
-/** The last 7 days: one number, how it compares, one bar a day (today, unfinished, dashed). */
+/**
+ * The last 7 days: one number, how it compares, one bar a day (today,
+ * unfinished, dashed). The bars are beside the number in a wide card and on
+ * phones, under it in a narrow column.
+ */
 export function WeekCard({ week, today }: { week: OverviewStats["week"]; today: { y: number; m: number; d: number } }) {
   const t = useTranslations("Overview");
   const format = useFormatter();
@@ -15,7 +19,7 @@ export function WeekCard({ week, today }: { week: OverviewStats["week"]; today: 
       aria-labelledby="week-title"
       className="border-border/60 bg-card @container flex min-w-0 flex-col rounded-xl border p-4 sm:p-6"
     >
-      <div className="flex flex-1 items-end justify-between gap-6 @max-[16rem]:flex-col @max-[16rem]:items-stretch lg:flex-col lg:items-stretch">
+      <div className="flex flex-1 items-end justify-between gap-6 @max-[16rem]:flex-col @max-[16rem]:items-stretch lg:@max-2xl:flex-col lg:@max-2xl:items-stretch">
         <div className="min-w-0">
           <h2 id="week-title" className="text-muted-foreground text-sm font-medium">
             {t("kpiWeek")}
@@ -30,7 +34,7 @@ export function WeekCard({ week, today }: { week: OverviewStats["week"]; today: 
               : t("weekChange", { change: change > 0 ? "more" : change < 0 ? "fewer" : "same", count: Math.abs(change) })}
           </p>
         </div>
-        <ol className="grid w-full max-w-56 shrink-0 grid-cols-7 gap-1.5 @max-[16rem]:max-w-none max-sm:max-w-36 sm:gap-2 lg:max-w-none">
+        <ol className="grid w-full max-w-56 shrink-0 grid-cols-7 gap-1.5 @max-[16rem]:max-w-none max-sm:max-w-36 sm:gap-2 @2xl:max-w-md lg:@max-2xl:max-w-none">
           {week.days.map((count, i) => {
             const isToday = i === week.days.length - 1;
             return (

@@ -78,21 +78,6 @@ test.describe("layout editor", () => {
     await expect(page.getByRole("link", { name: "Stats", exact: true })).toHaveCount(0);
   });
 
-  test("the blocks the default leaves off come back", async ({ page }) => {
-    test.skip(process.env.E2E_BASE_URL !== undefined || process.env.E2E_LIVE === "1", "needs the stand-in's loves");
-    await page.goto("/admin/layout");
-    for (const name of ["Recent listens", "Latest loves"]) {
-      await show(page, name);
-    }
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText("Layout saved")).toBeVisible();
-    await page.goto("/");
-    await streamed(page);
-    // As many latest loves as recent listens, so both cards end together.
-    await expect(page.locator("#recent li")).toHaveCount(8);
-    await expect(page.locator("#loves li")).toHaveCount(8);
-  });
-
   test("a block can stay off phones", async ({ page }) => {
     // Three page loads; the overview waits on ListenBrainz when it is slow.
     test.slow();
@@ -137,7 +122,7 @@ test.describe("layout editor", () => {
     const order = await page.locator("[data-block]").evaluateAll((els) =>
       els.map((e) => e.getAttribute("data-block")),
     );
-    expect(order[0]).toBe(order.includes("now") ? "now" : "portrait");
+    expect(order[0]).toBe("recent");
     await expect(page.locator("style#monochord-layout")).toHaveCount(0);
   });
 

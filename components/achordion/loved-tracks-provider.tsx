@@ -29,7 +29,7 @@ export function LovedTracksProvider({
   loved,
   children,
 }: {
-  /** Recording MBIDs, or null when ListenBrainz couldn't say. */
+  /** Recording MBIDs (MSIDs for tracks without one), or null when ListenBrainz couldn't say. */
   loved: Promise<string[] | null>;
   children: ReactNode;
 }) {

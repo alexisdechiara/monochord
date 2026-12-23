@@ -5,6 +5,8 @@ import {
   artistOptions,
   filterListens,
   fold,
+  genreIndex,
+  genreOptions,
   groupByDay,
   monthParam,
   parseMonth,
@@ -82,6 +84,29 @@ test("text search covers title, artist and album, accent-insensitive", () => {
 test("artist filter matches the folded name", () => {
   const out = filterListens(history, { period: "all", artist: "clou" }, now, tz);
   assert.deepEqual(out.map((x) => x.track), ["Orage", "Ancien"]);
+});
+
+test("365d is a rolling year", () => {
+  const listens = [l("2026-01-02T10:00:00Z", "Clou"), l("2025-12-01T10:00:00Z", "Clou")];
+  assert.equal(filterListens(listens, { period: "365d" }, now, tz).length, 1);
+});
+
+test("the genre filter reads the artists' genres, by MBID then by name", () => {
+  const genres = genreIndex([
+    { id: "mb-yse", name: "Ysé", genres: ["chanson", "pop"] },
+    { id: "mb-clou", name: "Clou", genres: ["pop"] },
+    { id: "mb-none", name: "Beyoncé", genres: [] },
+  ]);
+  const withMbid = l("2026-12-14T10:00:00Z", "Ysé feat. Clou", "Duo", { artistMbids: ["mb-yse", "mb-clou"] });
+  const listens = [...history, withMbid];
+  const tracks = (genre: string) =>
+    filterListens(listens, { period: "all", genre, genres }, now, tz).map((x) => x.track);
+  assert.deepEqual(tracks("chanson"), ["Lune", "Soleil", "Duo"]);
+  assert.deepEqual(tracks("jazz"), []);
+  // A listen counts once per genre, whoever brings it.
+  assert.deepEqual(genreOptions(listens, genres), ["pop", "chanson"]);
+  // Genres not known yet: nothing matches, rather than everything.
+  assert.equal(filterListens(listens, { period: "all", genre: "pop" }, now, tz).length, 0);
 });
 
 test("artistOptions sorts by play count", () => {

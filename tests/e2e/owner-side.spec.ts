@@ -50,3 +50,36 @@ test("the owner is spoken to, a visitor is told about them", async ({ page, cont
   await page.goto("/stats");
   await expect(page.getByRole("heading", { name: "Your genres" })).toBeVisible();
 });
+
+test("the owner loves, edits and deletes from the overview, and unloves from the covers", async ({ page, context, baseURL }) => {
+  test.skip(process.env.E2E_BASE_URL !== undefined || process.env.E2E_LIVE === "1", "needs the stand-in");
+  test.skip(!(await signInAsOwner(context, baseURL!)), "needs AUTH_SECRET and OWNER_USERNAME");
+  await page.goto("/");
+  await streamed(page);
+  const row = page.locator("#recent li").first();
+  await expect(row.getByRole("button", { name: /^Love/ })).toBeVisible();
+  await row.getByRole("button", { name: /^Actions/ }).click();
+  await expect(page.getByRole("menuitem", { name: /delete/i })).toBeVisible();
+  await page.getByRole("menuitem", { name: /edit/i }).click();
+  await expect(page.locator("#recent").getByRole("group").getByRole("textbox")).toHaveCount(3);
+  await expect(page.locator("#loves li").first().getByRole("button", { name: /^Love/ })).toHaveAttribute("aria-pressed", "true");
+
+  // One ListenBrainz knows by its own id only: still loved, and can be taken back.
+  const second = page.locator("#loves li").nth(1);
+  const [track, artist] = (await second.innerText()).split("\n").filter(Boolean);
+  const unlinked = page
+    .locator("#loves li")
+    .filter({ hasText: track })
+    .filter({ hasText: artist })
+    .getByRole("button", { name: /^Love/ });
+  await expect(unlinked).toHaveAttribute("aria-pressed", "true");
+  await unlinked.click();
+  await expect(unlinked).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(unlinked).toHaveAttribute("aria-pressed", "true");
+
+  await page.goto("/loves");
+  await streamed(page);
+  const year = page.getByRole("region", { name: /^\d{4}$/ }).first();
+  await expect(year.getByRole("listitem").first().getByRole("button", { name: /^Love/ })).toHaveAttribute("aria-pressed", "true");
+});

@@ -11,10 +11,7 @@ export type LayoutPage = (typeof LAYOUT_PAGES)[number];
 
 export const PAGE_BLOCKS = {
   overview: [
-    "now",
     "week",
-    "before",
-    "portrait",
     "year",
     "all-time",
     "highlights",
@@ -102,19 +99,25 @@ export const pageLayoutSchema = z.object({
 });
 export type PageLayout = z.output<typeof pageLayoutSchema>;
 
+/** The latest listens, with the latest loves on their right. */
+const LATEST_BLOCKS: Block[] = [
+  { id: "recent", visible: true, width: "two-thirds", mobile: true },
+  { id: "loves", visible: true, width: "third", mobile: true },
+];
+/** Blocks that showed the latest listens for a while: `LATEST_BLOCKS` took their place back. */
+const RETIRED_LATEST = new Set(["now", "before"]);
+
 /**
- * Monochord's own arrangement: now, the year, since the beginning. The other
- * blocks are off, for the owner to bring back.
+ * Monochord's own arrangement: the latest listens and loves, the year, since
+ * the beginning. The other blocks are off, for the owner to bring back.
  */
 export const DEFAULT_LAYOUTS: Record<LayoutPage, PageLayout> = {
   overview: {
     version: 1,
     blocks: [
       // Now.
-      { id: "now", visible: true, width: "two-thirds", mobile: true },
-      { id: "week", visible: true, width: "third", mobile: true },
-      { id: "before", visible: true, width: "full", mobile: true },
-      { id: "portrait", visible: true, width: "full", mobile: true },
+      ...LATEST_BLOCKS,
+      { id: "week", visible: true, width: "full", mobile: true },
       { id: "concerts", visible: true, width: "full", mobile: true },
       // The last 12 months.
       { id: "year", visible: true, width: "full", mobile: true },
@@ -128,8 +131,6 @@ export const DEFAULT_LAYOUTS: Record<LayoutPage, PageLayout> = {
       // Off by default, one click away in Admin › Layout.
       { id: "kpis", visible: false, width: "full", mobile: true },
       { id: "insight", visible: false, width: "full", mobile: true },
-      { id: "recent", visible: false, width: "two-thirds", mobile: true },
-      { id: "loves", visible: false, width: "third", mobile: true },
       { id: "records", visible: false, width: "full", mobile: true },
       { id: "months", visible: false, width: "half", mobile: true },
       { id: "hours", visible: false, width: "half", mobile: true },
@@ -146,15 +147,16 @@ export const DEFAULT_LAYOUTS: Record<LayoutPage, PageLayout> = {
  * Blocks of the three-part overview that show again what a layout saved
  * before them already has: they join it hidden.
  */
-const THREE_PART_BLOCKS = new Set<string>(["now", "week", "before", "year", "all-time", "highlights"]);
+const THREE_PART_BLOCKS = new Set<string>(["week", "year", "all-time", "highlights"]);
 
 /**
  * The saved layout made safe for the current code: unknown blocks are
  * dropped, duplicates removed, and blocks added in a later version are
  * appended shown, so an old layout never hides a new feature by accident.
- * Two exceptions for a layout saved before the three-part overview: its
- * blocks are appended hidden (they would double the saved ones), and the
- * portrait, which was in the page header, goes first.
+ * Two exceptions: the blocks of the three-part overview are appended hidden
+ * to a layout saved before it (they would double the saved ones), and a
+ * layout that shows a retired "last listen" block gets the latest listens and
+ * loves at that place, unless it already shows them.
  */
 export function resolveLayout(page: LayoutPage, saved: unknown): PageLayout {
   const fallback = DEFAULT_LAYOUTS[page];
@@ -164,7 +166,16 @@ export function resolveLayout(page: LayoutPage, saved: unknown): PageLayout {
   const seen = new Set<string>();
   const blocks: Block[] = [];
   let custom = 0;
+  const shows = (id: string) => parsed.data.blocks.some((b) => b.id === id && b.visible);
   for (const b of parsed.data.blocks) {
+    if (RETIRED_LATEST.has(b.id) && b.visible) {
+      for (const latest of LATEST_BLOCKS) {
+        if (seen.has(latest.id) || shows(latest.id)) continue;
+        seen.add(latest.id);
+        blocks.push(latest);
+      }
+      continue;
+    }
     if (seen.has(b.id)) continue;
     if (known.has(b.id)) {
       seen.add(b.id);
@@ -179,8 +190,7 @@ export function resolveLayout(page: LayoutPage, saved: unknown): PageLayout {
   }
   for (const b of fallback.blocks) {
     if (seen.has(b.id)) continue;
-    if (b.id === "portrait") blocks.unshift(b);
-    else blocks.push({ ...b, visible: !THREE_PART_BLOCKS.has(b.id) });
+    blocks.push({ ...b, visible: !THREE_PART_BLOCKS.has(b.id) });
   }
   return { version: 1, blocks };
 }

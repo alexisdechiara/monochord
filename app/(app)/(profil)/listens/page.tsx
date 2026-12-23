@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getRecentListens } from "@/lib/clients/listenbrainz";
+import { artistGenres } from "@/lib/artist-graph";
 import { getListenHistory, withoutDeletedListens } from "@/lib/listen-history";
 import { dayBlocks, journalDays, journalMonths, pageDays } from "@/lib/listen-journal";
 import { makeLocalizer } from "@/lib/overview-stats";
@@ -14,9 +15,9 @@ import { listenBrainzErrorKey } from "@/lib/upstream-error";
 import {
   artistOptions,
   filterListens,
+  genreOptions,
   groupByDay,
   inPeriod,
-  LISTENS_VIEWS,
   parsePeriod,
   storedToListen,
   type ListensPeriod,
@@ -25,7 +26,6 @@ import {
   parseMonth,
 } from "@/lib/listens-query";
 import { ScrobbleListWithActions } from "@/components/achordion/scrobble-list-with-actions";
-import { FilterPills } from "@/components/achordion/filter-pills";
 import { PageShell } from "@/components/achordion/page-shell";
 import { EmptyState } from "@/components/achordion/empty-state";
 import { StatErrorNotice } from "@/components/achordion/stat-error-scope";
@@ -42,7 +42,7 @@ import { profileMetadata } from "@/lib/profile-metadata";
 const PAGE_SIZE = 100;
 
 interface PageParams {
-  searchParams: Promise<{ period?: string; q?: string; artist?: string; page?: string; month?: string; view?: string }>;
+  searchParams: Promise<{ period?: string; q?: string; artist?: string; genre?: string; page?: string; month?: string; view?: string }>;
 }
 
 export async function generateMetadata() {
@@ -73,7 +73,7 @@ async function RecentFallback({ name, timeZone }: { name: string; timeZone: stri
     // Same banner (reason, "See more", retry) as the other ListenBrainz cards.
     return <StatErrorNotice reason={listenBrainzErrorKey(err)} />;
   }
-  return <ScrobbleListWithActions username={name} initialListens={listens} clockTimeZone={timeZone} />;
+  return <ScrobbleListWithActions username={name} listens={listens} clockTimeZone={timeZone} />;
 }
 
 function ListSkeleton() {
@@ -109,10 +109,12 @@ export default async function ListensPage({ searchParams }: PageParams) {
   const month = parseMonth(sp.month);
   const q = (sp.q ?? "").slice(0, 100);
   const artist = (sp.artist ?? "").slice(0, 200);
+  const genre = (sp.genre ?? "").slice(0, 100);
   const requestedPage = Math.max(1, Math.floor(Number(sp.page) || 1));
 
-  const [{ listens: history, status }, t, format] = await Promise.all([
+  const [{ listens: history, status }, genres, t, format] = await Promise.all([
     getListenHistory(),
+    artistGenres(),
     getTranslations("Listens"),
     getFormatter(),
   ]);
@@ -125,12 +127,14 @@ export default async function ListensPage({ searchParams }: PageParams) {
   const hasHistory = history.length > 0;
   // Search results are scattered listens: cutting them into sessions
   // would show false ones, so they are always a plain list.
-  const searching = q !== "" || artist !== "";
+  const searching = q !== "" || artist !== "" || genre !== "";
   const view: ListensView = searching || sp.view === "list" ? "list" : "sessions";
-  // The month column counts what the text and artist filters leave.
-  const anyMonth = searching ? filterListens(history, { period: "all", q, artist }, now, localize) : history;
+  // The month column counts what the text, artist and genre filters leave.
+  const anyMonth = searching ? filterListens(history, { period: "all", q, artist, genre, genres }, now, localize) : history;
   const years = journalMonths(anyMonth, localize);
   const filtered = filterListens(anyMonth, { period, month }, now, localize);
+  // The menus only offer what the period holds.
+  const inRange = inPeriod(history, period, now, localize);
   const sessionPages = view === "sessions" ? pageDays(journalDays(filtered, localize), PAGE_SIZE) : [];
   const pageCount = Math.max(
     1,
@@ -168,6 +172,7 @@ export default async function ListensPage({ searchParams }: PageParams) {
     month: month ? monthParam(month) : undefined,
     q: q || undefined,
     artist: artist || undefined,
+    genre: genre || undefined,
     view: sp.view === "list" ? "list" : undefined,
   };
   const monthName = (m: { y: number; m: number }) =>
@@ -177,52 +182,43 @@ export default async function ListensPage({ searchParams }: PageParams) {
       timeZone: "UTC",
     });
   const months = years.flatMap((y) => y.months);
-  const filterKey = `${period}|${month ? monthParam(month) : ""}|${q}|${artist}|${page}`;
+  const filterKey = `${period}|${month ? monthParam(month) : ""}|${q}|${artist}|${genre}|${page}`;
 
   return (
     <PageShell className="space-y-6 pt-8">
       <section aria-labelledby="history-title" className="space-y-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h2 id="history-title" className="text-2xl font-semibold tracking-tight">
-              {t("historyTitle")}
-            </h2>
-            <p className="text-muted-foreground mt-0.5 text-xs leading-4">
-              {hasHistory
-                ? isFiltered
-                  ? t("historyFound", { count: filtered.length })
-                  : t("historySubtitle", { count: history.length })
-                : t("historyLive")}
-            </p>
-            {status.state !== "ready" && <HistoryStatusNote status={status} className="mt-1" />}
-          </div>
-          {hasHistory && !searching && (
-            <FilterPills
-              param="view"
-              active={view}
-              defaultValue="sessions"
-              clearParams={["page"]}
-              ariaLabel={t("filters.viewLabel")}
-              options={LISTENS_VIEWS.map((value) => ({ value, label: t(`filters.view.${value}`) }))}
-              className="shrink-0"
-            />
-          )}
+        <div>
+          <h2 id="history-title" className="text-2xl font-semibold tracking-tight">
+            {t("historyTitle")}
+          </h2>
+          <p className="text-muted-foreground mt-0.5 text-xs leading-4">
+            {hasHistory
+              ? isFiltered
+                ? t("historyFound", { count: filtered.length })
+                : t("historySubtitle", { count: history.length })
+              : t("historyLive")}
+          </p>
+          {status.state !== "ready" && <HistoryStatusNote status={status} className="mt-1" />}
         </div>
 
         {hasHistory ? (
           <>
             <HistoryAsk />
+            <ListensFilters
+              key={`${q}|${artist}`}
+              q={q}
+              artist={artist}
+              artists={artistOptions(inRange)}
+              genre={genre}
+              genres={genreOptions(inRange, genres)}
+              period={month ? null : period}
+              view={searching ? null : view}
+              month={month ? monthParam(month) : ""}
+              months={months.map((m) => ({ value: monthParam(m), label: monthName(m) }))}
+            />
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
               <div className="min-w-0 space-y-4">
-                <ListensFilters
-                  key={`${q}|${artist}`}
-                  q={q}
-                  artist={artist}
-                  artists={artistOptions(inPeriod(history, period, now, localize))}
-                  month={month ? monthParam(month) : ""}
-                  months={months.map((m) => ({ value: monthParam(m), label: monthName(m) }))}
-                />
-                {(month || period !== "all") && (
+                {(month || period === "today") && (
                   <p className="bg-primary/10 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-sm">
                     <span>
                       {month
@@ -258,7 +254,7 @@ export default async function ListensPage({ searchParams }: PageParams) {
                           <ScrobbleListWithActions
                             key={`${block.listens[0].ts}-${block.listens.length}`}
                             username={name}
-                            initialListens={block.listens.map(storedToListen)}
+                            listens={block.listens.map(storedToListen)}
                             clockTimeZone={timeZone}
                           />
                         ),
@@ -276,7 +272,7 @@ export default async function ListensPage({ searchParams }: PageParams) {
                     </div>
                     <ScrobbleListWithActions
                       username={name}
-                      initialListens={g.listens.map(storedToListen)}
+                      listens={g.listens.map(storedToListen)}
                       clockTimeZone={timeZone}
                     />
                   </section>

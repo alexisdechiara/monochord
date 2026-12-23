@@ -4,27 +4,50 @@ import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { FilterPills } from "@/components/achordion/filter-pills";
+import { LISTENS_VIEWS, PERIOD_BUTTONS, type ListensPeriod, type ListensView } from "@/lib/listens-query";
 import { cn } from "@/lib/utils";
 
 const SELECT =
-  "border-border/60 bg-background focus-visible:ring-ring h-9 min-w-0 flex-1 rounded-lg border px-2 text-sm outline-none focus-visible:ring-2 sm:flex-none pointer-coarse:h-11";
+  "border-border/60 bg-background focus-visible:ring-ring h-9 min-w-0 flex-1 rounded-lg border px-2 text-sm outline-none focus-visible:ring-2 max-sm:basis-[45%] sm:max-w-40 sm:flex-none pointer-coarse:h-11";
+/** As tall as the fields beside them. */
+const PILLS = "h-9 shrink-0 pointer-coarse:h-11 [&>button]:pointer-coarse:h-9";
+
+/** MusicBrainz genres are lower case. */
+const genreName = (genre: string) => genre.charAt(0).toUpperCase() + genre.slice(1);
+
+/** Keep the current value selectable even when it falls out of the top list. */
+const withCurrent = (current: string, list: string[]) =>
+  current && !list.includes(current) ? [current, ...list] : list;
 
 /**
- * Text search, artist and month filters of /listens.
- * Everything lives in the URL (?q=&artist=&month=), so the server
- * filters the full history and a filtered view can be shared. The month
- * menu is for narrow screens: wide ones have the month column.
+ * Every filter of /listens on one line: text, period, genre, artist,
+ * month, and sessions or plain list. Everything lives in the URL
+ * (?q=&period=&genre=&artist=&month=&view=), so the server filters the
+ * full history and a filtered view can be shared. The month menu is for
+ * narrow screens: wide ones have the month column.
  */
 export function ListensFilters({
   q,
   artist,
   artists,
+  genre,
+  genres,
+  period,
+  view,
   month,
   months,
 }: {
   q: string;
   artist: string;
   artists: string[];
+  genre: string;
+  /** Empty while no artist's genres are known: no menu then. */
+  genres: string[];
+  /** Null when a month is chosen instead. */
+  period: ListensPeriod | null;
+  /** Null for search results, always a plain list. */
+  view: ListensView | null;
   month: string;
   months: Array<{ value: string; label: string }>;
 }) {
@@ -46,14 +69,13 @@ export function ListensFilters({
     router.push(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
   }
 
-  // Keep the current artist selectable even when it falls out of the top list.
-  const options = artist && !artists.includes(artist) ? [artist, ...artists] : artists;
+  const genreChoices = withCurrent(genre, genres);
 
   return (
     <div className="flex flex-wrap items-center gap-2">
       <form
         role="search"
-        className="relative w-full min-w-0 sm:w-auto sm:flex-1"
+        className="relative w-full min-w-0 sm:w-auto sm:min-w-56 sm:flex-1"
         onSubmit={(e) => {
           e.preventDefault();
           go({ q: text.trim() });
@@ -85,14 +107,38 @@ export function ListensFilters({
           </button>
         )}
       </form>
+      <FilterPills
+        param="period"
+        active={period}
+        defaultValue="all"
+        clearParams={["page", "month"]}
+        ariaLabel={t("periodLabel")}
+        options={PERIOD_BUTTONS.map((value) => ({ value, label: t(`period.${value}`) }))}
+        className={cn(PILLS, "max-sm:w-full [&>button]:max-sm:flex-1")}
+      />
+      {genreChoices.length > 0 && (
+        <select
+          aria-label={t("genreLabel")}
+          value={genre}
+          onChange={(e) => go({ genre: e.target.value })}
+          className={SELECT}
+        >
+          <option value="">{t("allGenres")}</option>
+          {genreChoices.map((name) => (
+            <option key={name} value={name}>
+              {genreName(name)}
+            </option>
+          ))}
+        </select>
+      )}
       <select
         aria-label={t("artistLabel")}
         value={artist}
         onChange={(e) => go({ artist: e.target.value })}
-        className={cn(SELECT, "sm:max-w-[14rem]")}
+        className={SELECT}
       >
         <option value="">{t("allArtists")}</option>
-        {options.map((name) => (
+        {withCurrent(artist, artists).map((name) => (
           <option key={name} value={name}>
             {name}
           </option>
@@ -111,6 +157,17 @@ export function ListensFilters({
           </option>
         ))}
       </select>
+      {view && (
+        <FilterPills
+          param="view"
+          active={view}
+          defaultValue="sessions"
+          clearParams={["page"]}
+          ariaLabel={t("viewLabel")}
+          options={LISTENS_VIEWS.map((value) => ({ value, label: t(`view.${value}`) }))}
+          className={cn(PILLS, "ml-auto")}
+        />
+      )}
     </div>
   );
 }

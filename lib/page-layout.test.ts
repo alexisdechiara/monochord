@@ -36,9 +36,8 @@ test("unknown and duplicate blocks are dropped, new ones appended", () => {
     ],
   });
   assert.deepEqual(
-    layout.blocks.slice(0, 3).map((b) => [b.id, b.width, b.visible]),
+    layout.blocks.slice(0, 2).map((b) => [b.id, b.width, b.visible]),
     [
-      ["portrait", "full", true],
       ["hours", "half", true],
       ["kpis", "full", false],
     ],
@@ -50,10 +49,29 @@ test("unknown and duplicate blocks are dropped, new ones appended", () => {
 test("a layout saved before the three-part overview keeps showing what it showed", () => {
   const layout = resolveLayout("overview", { blocks: [{ id: "kpis" }, { id: "recent" }] });
   const visible = visibleBlocks(layout).map((b) => b.id);
-  assert.deepEqual(visible.slice(0, 3), ["portrait", "kpis", "recent"]);
-  for (const id of ["now", "week", "before", "year", "all-time", "highlights"]) assert.ok(!visible.includes(id), id);
+  assert.deepEqual(visible.slice(0, 2), ["kpis", "recent"]);
+  for (const id of ["week", "year", "all-time", "highlights"]) assert.ok(!visible.includes(id), id);
   // A block it never knew still shows, even if the new default leaves it off.
   assert.ok(visible.includes("releases"));
+});
+
+test("the latest listens and loves take the place of the retired last-listen blocks", () => {
+  const block = (id: string, visible: boolean) => ({ id, visible, width: "full", mobile: true });
+  const layout = resolveLayout("overview", {
+    blocks: [block("year", true), block("now", true), block("before", true), block("recent", false), block("loves", false)],
+  });
+  assert.deepEqual(layout.blocks.slice(0, 3), [
+    { id: "year", visible: true, width: "full", mobile: true },
+    { id: "recent", visible: true, width: "two-thirds", mobile: true },
+    { id: "loves", visible: true, width: "third", mobile: true },
+  ]);
+  assert.equal(layout.blocks.filter((b) => b.id === "recent" || b.id === "loves").length, 2);
+  // Already shown elsewhere: they stay where the owner put them.
+  const kept = resolveLayout("overview", { blocks: [block("now", true), block("loves", true), block("recent", true)] });
+  assert.deepEqual(kept.blocks.slice(0, 2).map((b) => [b.id, b.width]), [["loves", "full"], ["recent", "full"]]);
+  // Retired blocks the owner had hidden bring nothing back.
+  const off = resolveLayout("overview", { blocks: [block("now", false), block("recent", false)] });
+  assert.ok(!visibleBlocks(off).some((b) => b.id === "recent"));
 });
 
 test("hidden blocks aren't rendered", () => {
@@ -63,15 +81,15 @@ test("hidden blocks aren't rendered", () => {
 
 test("blocks move and clamp", () => {
   const l = DEFAULT_LAYOUTS.overview;
-  assert.equal(moveBlock(l, 0, 2).blocks[2].id, "now");
-  assert.equal(moveBlock(l, 0, 99).blocks.at(-1)!.id, "now");
+  assert.equal(moveBlock(l, 0, 2).blocks[2].id, "recent");
+  assert.equal(moveBlock(l, 0, 99).blocks.at(-1)!.id, "recent");
   assert.equal(moveBlock(l, 3, 3), l);
 });
 
 test("a shown block moves past the hidden ones", () => {
   const block = (id: string, visible: boolean) => ({ id, visible, width: "full" as const, mobile: true });
-  const l = { version: 1 as const, blocks: [block("now", true), block("kpis", false), block("week", true)] };
-  assert.deepEqual(moveVisibleBlock(l, "week", -1).blocks.map((b) => b.id), ["week", "kpis", "now"]);
+  const l = { version: 1 as const, blocks: [block("recent", true), block("kpis", false), block("week", true)] };
+  assert.deepEqual(moveVisibleBlock(l, "week", -1).blocks.map((b) => b.id), ["week", "kpis", "recent"]);
   assert.equal(moveVisibleBlock(l, "week", 1), l);
   assert.equal(moveVisibleBlock(l, "kpis", 1), l);
 });
@@ -79,9 +97,8 @@ test("a shown block moves past the hidden ones", () => {
 test("rows pack like the browser's grid", () => {
   const rows = packRows(visibleBlocks(DEFAULT_LAYOUTS.overview)).map((r) => r.map((b) => b.id));
   assert.deepEqual(rows, [
-    ["now", "week"],
-    ["before"],
-    ["portrait"],
+    ["recent", "loves"],
+    ["week"],
     ["concerts"],
     ["year"],
     ["calendar"],

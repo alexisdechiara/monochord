@@ -12,8 +12,8 @@
     "origins": {
       "title": "D’où viennent ses artistes"
     },
-    "kpi": {
-      "peak": "son heure de pointe"
+    "when": {
+      "title": "Ses heures d’écoute"
     }
   },
   "Loves": {
@@ -85,10 +85,6 @@
       "peakHour": "C’est vers {hour} h que la musique tourne le plus."
     },
     "monthDiscoveryLegend": "Un point au-dessus d’une barre : ce mois-là, première écoute d’un artiste devenu favori. Choisis le mois pour voir lequel.",
-    "now": {
-      "plays": "C’est la {nth, selectordinal, one {#re} other {#e}} écoute de ce titre par {name}.",
-      "topArtist": "{artist} est son artiste numéro un sur 12 mois."
-    },
     "yearTitle": "Son année"
   },
   "ArtistMine": {

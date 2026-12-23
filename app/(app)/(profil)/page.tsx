@@ -38,15 +38,9 @@ import { MemoriesBody } from "@/components/achordion/overview/memories-card";
 import { InsightCard } from "@/components/achordion/overview/insight-card";
 import { dailyInsight } from "@/lib/daily-insight";
 import { RediscoverBody } from "@/components/achordion/overview/rediscover-card";
-import { NowProvider } from "@/components/achordion/overview/now-provider";
-import { NowHero } from "@/components/achordion/overview/now-hero";
-import { NowBefore } from "@/components/achordion/overview/now-before";
 import { WeekCard } from "@/components/achordion/overview/week-card";
 import { PartHeading } from "@/components/achordion/overview/part-heading";
 import { Highlights } from "@/components/achordion/overview/highlights";
-import { Portrait } from "@/components/achordion/overview/portrait";
-import { storedToListen } from "@/lib/listens-query";
-import { playFacts } from "@/lib/now-hero";
 import { visibleBlocks } from "@/lib/page-layout";
 import { getPageLayout } from "@/lib/page-layout-server";
 import { profileMetadata } from "@/lib/profile-metadata";
@@ -257,16 +251,10 @@ async function HistoryCards() {
 
   const layout = getPageLayout("overview");
   const shown = new Set(visibleBlocks(layout).map((b) => b.id));
-  const name = ownerUsername();
   const oldest = listens[listens.length - 1];
 
   const blocks: Record<string, ReactNode> = {
-    now: empty ? null : (
-      <NowHero topArtist={topArtist ? { name: topArtist.artist_name, mbid: topArtist.artist_mbid ?? null } : null} />
-    ),
     week: empty ? null : <WeekCard week={stats.week} today={local} />,
-    before: empty ? null : <NowBefore />,
-    portrait: <Portrait name={name} listens={listens} complete={status.complete} disc={!shown.has("now")} />,
     year: empty ? null : (
       <PartHeading id="year" title={t("yearTitle")}>
         {t("yearFigures", {
@@ -435,18 +423,7 @@ async function HistoryCards() {
   return (
     <>
       {status.state !== "ready" && <HistoryStatusNote status={status} />}
-      {shown.has("now") || shown.has("before") ? (
-        <NowProvider
-          username={name}
-          initialListens={listens.slice(0, 10).map(storedToListen)}
-          // A count is only true once the whole history is on disk.
-          facts={status.complete ? playFacts(listens) : []}
-        >
-          <BlockGrid layout={layout} blocks={blocks} />
-        </NowProvider>
-      ) : (
-        <BlockGrid layout={layout} blocks={blocks} />
-      )}
+      <BlockGrid layout={layout} blocks={blocks} />
     </>
   );
 }

@@ -1081,12 +1081,11 @@ export async function getUserFeedbackPage(
 }
 
 /**
- * Set of recording MBIDs the user has loved (score=1). Optimized for
- * the track-actions menu, which checks "is this loved?" hundreds of
- * times per render and wants O(1) membership. Drops feedback rows
- * without a recording_mbid (older MSID-only entries) — the action
- * menu can't act on them anyway since the LB write API requires an
- * MBID. Throws when ListenBrainz can't say.
+ * The recordings the user has loved (score=1), by MBID, or by MSID for
+ * the loves ListenBrainz never linked to MusicBrainz. Optimized for the
+ * track-actions menu, which checks "is this loved?" hundreds of times
+ * per render and wants O(1) membership. Throws when ListenBrainz can't
+ * say.
  */
 export async function getUserLovedRecordings(
   username: string,
@@ -1099,7 +1098,8 @@ export async function getUserLovedRecordings(
   );
   const out = new Set<string>();
   for (const f of result.feedback) {
-    if (f.recording_mbid) out.add(f.recording_mbid);
+    const id = f.recording_mbid || f.recording_msid;
+    if (id) out.add(id);
   }
   return out;
 }
@@ -1124,14 +1124,16 @@ async function lbPost(path: string, token: string, body: unknown): Promise<void>
 /**
  * Submit a love (`1`), hate (`-1`), or clear (`0`) for a recording.
  * Idempotent on LB's side — re-sending the same score is a no-op.
+ * `byMsid`: the id is a `recording_msid`, for a track without an MBID.
  */
 export async function submitFeedback(
   token: string,
-  recordingMbid: string,
+  recordingId: string,
   score: 0 | 1 | -1,
+  byMsid = false,
 ): Promise<void> {
   await lbPost("/feedback/recording-feedback", token, {
-    recording_mbid: recordingMbid,
+    [byMsid ? "recording_msid" : "recording_mbid"]: recordingId,
     score,
   });
 }

@@ -75,7 +75,13 @@ export function TrackActionsMenu({
     !!track.ownerUsername &&
     track.ownerUsername.toLowerCase() === viewer.mbUsername.toLowerCase();
   if (!canDelete) {
-    return loveShown ? null : <LoveButton recordingMbid={track.recordingMbid} trackName={track.trackName} />;
+    return loveShown ? null : (
+      <LoveButton
+        recordingMbid={track.recordingMbid}
+        recordingMsid={track.recordingMsid}
+        trackName={track.trackName}
+      />
+    );
   }
   return (
     <>
@@ -148,13 +154,13 @@ export function TrackActionsMenu({
 
 /**
  * Love / Unlove menu item (same logic as the one-click heart).
- * Disabled when the row has no recording MBID, since ListenBrainz
- * feedback is keyed on MBID. A tooltip explains why.
+ * Disabled when the row has no recording MBID nor MSID, since
+ * ListenBrainz feedback is keyed on them. A tooltip explains why.
  */
 function LoveItem({ track }: { track: TrackRef }) {
   const t = useTranslations("Actions");
-  const { mbid, loved, toggle } = useLoveToggle(track.recordingMbid);
-  const disabled = !mbid;
+  const { id, loved, toggle } = useLoveToggle(track);
+  const disabled = !id;
 
   const item = (
     <DropdownMenuItem disabled={disabled} onClick={disabled ? undefined : toggle}>

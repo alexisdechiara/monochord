@@ -45,7 +45,8 @@
     "relations": "Relations"
   },
   "Profile": {
-    "currentlySpinning": "Tourne en boucle en ce moment : <artists></artists>."
+    "currentlySpinning": "Tourne en boucle en ce moment : <artists></artists>.",
+    "eyebrowSince": "Écoute depuis {date}"
   },
   "Listens": {
     "title": "Écoutes",
@@ -65,16 +66,20 @@
     "newer": "Plus récentes",
     "pageOf": "Page {page} sur {total}",
     "filters": {
+      "periodLabel": "Période",
       "period": {
         "today": "Aujourd’hui",
-        "7d": "7 jours",
-        "30d": "30 jours",
-        "all": "Tout"
+        "7d": "Semaine",
+        "30d": "Mois",
+        "365d": "Année",
+        "all": "Toujours"
       },
       "searchPlaceholder": "Rechercher par titre, artiste ou album",
       "clearSearch": "Effacer la recherche",
       "artistLabel": "Artiste",
       "allArtists": "Tous les artistes",
+      "genreLabel": "Genre",
+      "allGenres": "Tous les genres",
       "viewLabel": "Affichage",
       "view": {
         "sessions": "Sessions",
@@ -247,20 +252,19 @@
       "average": "soit <b></b> par jour en moyenne.",
       "averageAmount": "{n} {count, plural, one {écoute} other {écoutes}}"
     },
-    "kpi": {
-      "label": "En bref",
-      "hours": "{n} h",
-      "music": "de musique",
-      "perDay": "{n} min par jour",
-      "artists": "{count, plural, one {artiste} other {artistes}}",
-      "new": "dont {count, plural, one {# nouveau} other {# nouveaux}}",
-      "peak": "ton heure de pointe",
-      "peakDay": "surtout le {day}",
-      "lead": "en tête depuis {since}",
-      "leadAll": "en tête depuis le début",
-      "leadDay": "en tête depuis le {since}"
+    "sections": {
+      "activity": "Activité",
+      "tops": "Tops",
+      "evolution": "Évolution",
+      "tastes": "Genres et pays"
     },
-    "source": "{range}, d’après l’historique d’écoutes. Genres et pays calculés par ListenBrainz ({period})."
+    "when": {
+      "title": "Quand tu écoutes",
+      "empty": "Aucune écoute sur cette période.",
+      "summary": "{total, plural, one {# écoute} other {# écoutes}} sur la période, par heure de la journée. Pic à {hour} ({count, number})."
+    },
+    "sourceHistory": "{range} · d’après l’historique d’écoutes",
+    "sourceLb": "Calculé par ListenBrainz · {period}"
   },
   "Loves": {
     "title": "Coups de cœur",
@@ -594,7 +598,7 @@
     "error": "Une erreur est survenue. Réessaie.",
     "menuFor": "Actions pour {track}",
     "deleteItem": "Supprimer l'écoute…",
-    "noMbid": "Pas d'identifiant MusicBrainz pour ce titre.",
+    "noMbid": "ListenBrainz n’a pas d’identifiant pour ce titre.",
     "errors": {
       "signedOut": "Connecte-toi pour faire ça.",
       "noToken": "Le token ListenBrainz n'est pas configuré sur le serveur.",
@@ -1009,11 +1013,6 @@
     },
     "monthDiscovery": "Découverte du mois : <artist>{name}</artist>, première écoute ce mois-là, {count, plural, one {# écoute} other {# écoutes}} depuis.",
     "monthDiscoveryLegend": "Un point au-dessus d’une barre : ce mois-là, tu as découvert un artiste devenu favori. Choisis le mois pour voir lequel.",
-    "now": {
-      "plays": "C’est la {nth, selectordinal, one {#re} other {#e}} fois que tu écoutes ce titre.",
-      "topArtist": "{artist} est ton artiste numéro un sur 12 mois.",
-      "before": "Juste avant"
-    },
     "weekChange": "{change, select, more {{count, number} de plus que} fewer {{count, number} de moins que} other {Autant que}} les 7 jours d’avant",
     "weekDay": "{day} : {count, plural, =0 {aucune écoute} one {# écoute} other {# écoutes}}",
     "yearTitle": "Ton année",
@@ -1548,10 +1547,7 @@
         "mobile": "Afficher sur téléphone",
         "add": "Ajouter un bloc",
         "names": {
-          "now": "Dernière écoute en vedette",
           "week": "7 derniers jours",
-          "before": "Juste avant",
-          "portrait": "Portrait et description",
           "year": "Titre « Ton année »",
           "all-time": "Titre « Depuis toujours »",
           "highlights": "Plus longue série, artiste en boucle, souvenir",

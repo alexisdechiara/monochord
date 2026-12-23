@@ -68,7 +68,7 @@ export type StoredBio = z.infer<typeof storedBioSchema>;
 
 // ── 5. Plain-words history search (owner only) ─────────────────────────
 
-export const HISTORY_SEARCH_VERSION = 1;
+export const HISTORY_SEARCH_VERSION = 2;
 export const historySearchSchema = z.object({
   period: z.enum(LISTENS_PERIODS),
   /** One of the artist names given in the prompt, or null. */
@@ -82,7 +82,7 @@ export function historySearchPrompt(question: string, artists: string[]) {
   return {
     system:
       "You turn a question about someone's music listening history into filters for their listening list. " +
-      "Filters: period (today, 7d = last 7 days, 30d = last 30 days, all), artist (copy one name from the list exactly, or null), " +
+      "Filters: period (today, 7d = last 7 days, 30d = last 30 days, 365d = last 365 days, all), artist (copy one name from the list exactly, or null), " +
       "text (a few words to find in track, artist or album names, or null). " +
       "Pick the narrowest period that covers the question; use all when no time is mentioned. " +
       "Prefer artist over text when the question names an artist from the list.",

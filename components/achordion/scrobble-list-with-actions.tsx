@@ -10,26 +10,28 @@ import { LoveButton } from "./love-button";
 import { ListenEditForm } from "./listen-edit-form";
 
 /**
- * Static list of listens with the owner's controls on each row: a
- * one-click heart, and a ⋮ menu to edit or delete (8 s undo). No
- * polling: used on `/listens`, where the list is paginated and
- * replacing it mid-page would lose the reader's place.
+ * List of listens with the owner's controls on each row: a one-click
+ * heart, and a ⋮ menu to edit or delete (8 s undo). No polling of its
+ * own: `/listens` is paginated and replacing the list mid-page would
+ * lose the reader's place. `<LiveScrobbleList>` feeds it fresh listens.
  *
  * `useSession()` lives here (not in the parent) so the server render
  * is identical for every visitor and never contains write controls.
  */
 export function ScrobbleListWithActions({
   username,
-  initialListens,
+  listens,
   clockTimeZone,
   bare,
 }: {
   username: string;
-  initialListens: Listen[];
+  listens: Listen[];
   clockTimeZone?: string;
   bare?: boolean;
 }) {
-  const [listens, setListens] = useState<Listen[]>(initialListens);
+  // By row key: corrections shown at once, and rows hidden during the
+  // undo window. Both hold when `listens` is refreshed.
+  const [edits, setEdits] = useState<Map<string, Listen>>(() => new Map());
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const [editing, setEditing] = useState<string | null>(null);
 
@@ -48,7 +50,9 @@ export function ScrobbleListWithActions({
 
   return (
     <ScrobbleList
-      listens={hidden.size ? listens.filter((l) => !hidden.has(listenRowKey(l))) : listens}
+      listens={listens
+        .filter((l) => !hidden.has(listenRowKey(l)))
+        .map((l) => edits.get(listenRowKey(l)) ?? l)}
       clockTimeZone={clockTimeZone}
       bare={bare}
       rowKey={(listen) => listenRowKey(listen)}
@@ -58,7 +62,11 @@ export function ScrobbleListWithActions({
         const ref = listenTrackRef(listen, username);
         return (
           <div className="-mr-1 flex shrink-0 items-center">
-            <LoveButton recordingMbid={ref.recordingMbid} trackName={ref.trackName} />
+            <LoveButton
+              recordingMbid={ref.recordingMbid}
+              recordingMsid={ref.recordingMsid}
+              trackName={ref.trackName}
+            />
             <TrackActionsMenu
               track={ref}
               viewer={viewer}
@@ -78,13 +86,7 @@ export function ScrobbleListWithActions({
             timeZone={clockTimeZone}
             onClose={() => setEditing(null)}
             onSaved={(edit) => {
-              // Show the correction at once; the next navigation
-              // reconciles with the cached history.
-              setListens((prev) =>
-                prev.map((l) =>
-                  l === listen ? editedListen(l, edit) : l,
-                ),
-              );
+              setEdits((prev) => new Map(prev).set(listenRowKey(listen), editedListen(listen, edit)));
               setEditing(null);
             }}
           />

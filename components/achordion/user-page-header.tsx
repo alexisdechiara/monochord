@@ -1,61 +1,225 @@
-import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { UserAvatar } from "./user-avatar";
+import { getPlayingNow } from "@/lib/clients/listenbrainz";
+import { withLookupDeadline } from "@/lib/clients/musicbrainz";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ListenerBioRow } from "./listener-bio-row";
+import { ListenerArchetypeChips } from "./listener-archetype-chips";
+import { ListenerMilestones } from "./listener-milestones";
+import { ProfileHeroCollapse } from "./profile-hero-collapse";
+import { NowPlayingDisc, type LastListen } from "./now-playing-disc";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { getProfileDescription } from "@/lib/profile-description";
+import { getListenHistory } from "@/lib/listen-history";
+import { profileFacts } from "@/lib/profile-facts";
+import { currentStreakDays } from "@/lib/listening-records";
+import { listenerPortrait } from "@/lib/listener-portrait";
+import { nowSeconds } from "@/lib/listen-aggregate";
+import { displayTimeZone } from "@/lib/display-timezone";
+import { SectionTabs, type SectionTab } from "./section-tabs";
 import { getGlobalLayout } from "@/lib/page-layout-server";
 import { PROFILE_TABS } from "@/lib/profile-tabs";
-import { SectionTabs, type SectionTab } from "./section-tabs";
 import { PageShareButton } from "./share-button";
-import { UserAvatar } from "./user-avatar";
 
-const BAR = "border-border/60 md:border-b";
-const ROW = "mx-auto flex max-w-(--page-max) items-center gap-6 px-4 pt-3 sm:px-6 md:h-12 md:items-end md:pt-0";
-const NAME = "flex h-10 min-w-0 items-center gap-2.5 md:max-w-[30%] md:shrink-0";
+// The header waits for one upstream call (playing-now), so that the
+// record is right from the first paint when ListenBrainz is quick. Past
+// this it is painted with the last listen, and the browser, which asks
+// again as soon as it is up, puts the current track in.
+const HEADER_LOOKUP_DEADLINE_MS = 800;
 
 /**
- * Profile header shared by every page: whose profile it is, and the tabs.
- * Below `md` the tabs are in `<BottomNav>`, and the share button takes their
- * place. The rest (what is playing, the portrait) belongs to the overview.
+ * Profile header shared by every page: avatar, "listening since"
+ * eyebrow, name, template-written listener portrait, chips (archetypes,
+ * milestones), the now-playing record and the tabs. The since month and
+ * the last listen come from the cached history on disk (no upstream
+ * call). Below `md` the tabs are in `<BottomNav>`, and the share button
+ * sits on the name's line.
  */
 export async function UserPageHeader({ name }: { name: string }) {
-  const t = await getTranslations();
+  const [t, format, history] = await Promise.all([
+    getTranslations(),
+    getFormatter(),
+    getListenHistory().catch(() => null),
+  ]);
+  // The owner's own description (Admin › Instance), same for every visitor.
+  const description = getProfileDescription();
+  const listens = history?.listens ?? [];
+  const facts = profileFacts(
+    listens,
+    nowSeconds(),
+    displayTimeZone(),
+    history?.status.complete ?? false,
+  );
+  // Portrait from the history when there is one (artists keyed by name,
+  // so one artist never shows twice); ListenBrainz statistics before
+  // the first sync.
+  const portrait = listens.length
+    ? listenerPortrait(
+        listens,
+        nowSeconds(),
+        displayTimeZone(),
+        history?.status.complete ?? false,
+      )
+    : null;
+  const newest = listens[0];
+  const lastListen: LastListen | null = newest
+    ? {
+        ts: newest.ts,
+        track: newest.track,
+        artist: newest.artist,
+        recordingMbid: newest.recordingMbid,
+        artistMbid: newest.artistMbids[0] ?? null,
+      }
+    : null;
+  const eyebrow = facts.since
+    ? t("Profile.eyebrowSince", {
+        date: format.dateTime(
+          new Date(Date.UTC(facts.since.year, facts.since.month - 1, 15)),
+          {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          },
+        ),
+      })
+    : null;
   const hiddenTabs = new Set<string>(getGlobalLayout().hiddenTabs);
-  const tabs: SectionTab[] = PROFILE_TABS.filter((tab) => !hiddenTabs.has(tab.key)).map((tab) => ({
+  const tabs: SectionTab[] = PROFILE_TABS.filter(
+    (tab) => !hiddenTabs.has(tab.key),
+  ).map((tab) => ({
     href: tab.href,
     label: t(`Tabs.${tab.key}`),
   }));
+  const initialPlaying = await withLookupDeadline(
+    getPlayingNow(name),
+    HEADER_LOOKUP_DEADLINE_MS,
+  ).catch(() => null);
+
   return (
-    <div className={BAR}>
-      <div className={ROW}>
-        <header className={NAME}>
-          <UserAvatar username={name} className="size-8 shrink-0" fallbackClassName="text-xs" />
-          <h1 className="min-w-0 truncate text-base font-semibold tracking-tight">{name}</h1>
-        </header>
+    <div className="border-border/60 border-b">
+      <header>
+        <div className="mx-auto max-w-(--page-max) px-4 pt-6 pb-0 sm:px-6 sm:pt-10">
+          <ProfileHeroCollapse
+            compact={
+              <div className="flex min-w-0 items-center gap-2.5">
+                <UserAvatar username={name} className="size-8 shrink-0" fallbackClassName="text-xs" />
+                <h1 className="min-w-0 truncate text-lg font-semibold tracking-tight">{name}</h1>
+                <PageShareButton className="ml-auto" />
+              </div>
+            }
+          >
+          <div className="relative flex flex-col items-start gap-4 pb-6 sm:flex-row sm:flex-wrap sm:items-start sm:gap-6">
+            <UserAvatar
+              username={name}
+              className="hidden size-20 sm:mt-5 sm:block"
+              fallbackClassName="text-xl"
+            />
+            <div className="w-full min-w-0 sm:w-auto sm:flex-[1_1_420px]">
+              {eyebrow && (
+                <p className="text-muted-foreground text-xs tracking-wide uppercase">
+                  {eyebrow}
+                </p>
+              )}
+              {/* Below 640 px the avatar shrinks onto the name line. */}
+              <div className="flex min-w-0 items-center gap-3">
+                <UserAvatar
+                  username={name}
+                  className="size-12 shrink-0 sm:hidden"
+                  fallbackClassName="text-base"
+                />
+                <h1 className="min-w-0 truncate text-3xl font-semibold tracking-tight sm:text-4xl">
+                  {name}
+                </h1>
+                <PageShareButton className="ml-auto md:hidden" />
+              </div>
+              {description && (
+                <p lang={description.lang} className="text-foreground/90 mt-2 max-w-2xl text-sm leading-6 whitespace-pre-line break-words">
+                  {description.text}
+                </p>
+              )}
+              <div className="mt-3 empty:hidden">
+                <Suspense fallback={null}>
+                  <ListenerBioRow name={name} artists={portrait?.spinning} />
+                </Suspense>
+              </div>
+              {/* Archetype and milestone chips wrap together as
+                one strip. Each child renders bare `<li>` elements. */}
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                <Suspense fallback={null}>
+                  <ListenerArchetypeChips
+                    name={name}
+                    archetypes={portrait?.archetypes}
+                  />
+                </Suspense>
+                <Suspense fallback={null}>
+                  {/* "Listening since" is already in the eyebrow when the
+                    history knows the first month. */}
+                  <ListenerMilestones
+                    name={name}
+                    omit={facts.since ? ["listeningSince"] : []}
+                    streakDays={
+                      listens.length
+                        ? currentStreakDays(listens, nowSeconds(), displayTimeZone())
+                        : undefined
+                    }
+                  />
+                </Suspense>
+              </ul>
+            </div>
+            <NowPlayingDisc
+              username={name}
+              initialListen={initialPlaying}
+              lastListen={lastListen}
+              className="sm:ml-auto sm:self-center"
+            />
+          </div>
+          </ProfileHeroCollapse>
+        </div>
+      </header>
+      <div className="mx-auto max-w-(--page-max) px-4 max-md:hidden sm:px-6">
         <SectionTabs
           tabs={tabs}
           ariaLabel={t("Tabs.label")}
           trailing={<PageShareButton />}
-          className="min-w-0 flex-1 border-b-0 max-md:hidden sm:mx-0 [&>ul]:px-0"
+          className="border-b-0"
         />
-        <PageShareButton className="ml-auto md:hidden" />
       </div>
     </div>
   );
 }
 
-/** Same shape as the header, so the page doesn't move when it streams in. */
+/**
+ * Header placeholder shown by the layout's <Suspense> while
+ * UserPageHeader resolves. Mirrors the real header's shape (avatar +
+ * name block + chip row + now-playing card + tabs) so the page doesn't
+ * shift when the real header streams in, and — crucially — so the tab
+ * content below can render immediately instead of waiting on the
+ * header's upstream calls.
+ */
 export function UserPageHeaderSkeleton() {
   return (
-    <div className={BAR} aria-hidden>
-      <div className={ROW}>
-        <div className={NAME}>
-          <Skeleton className="size-8 shrink-0 rounded-full" />
-          <Skeleton className="h-4 w-28" />
+    <header className="border-border/60 border-b" aria-hidden>
+      <div className="mx-auto max-w-(--page-max) px-4 pt-10 pb-0 sm:px-6">
+        <div className="flex flex-col items-start gap-4 pb-6 sm:flex-row sm:items-start sm:gap-6">
+          <Skeleton className="size-16 shrink-0 rounded-full sm:mt-5 sm:size-20" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton className="h-3 w-28" />
+            <Skeleton className="h-9 w-64 max-w-full" />
+            <Skeleton className="h-4 w-44" />
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-6 w-16 rounded-full" />
+              ))}
+            </div>
+          </div>
+          <Skeleton className="h-20 w-full rounded-xl sm:ml-auto sm:w-80 sm:self-center" />
         </div>
-        <div className="flex h-10 items-center gap-6 max-md:hidden">
+        <div className="flex gap-4 pb-3 max-md:hidden">
           {PROFILE_TABS.map((tab) => (
-            <Skeleton key={tab.key} className="h-4 w-14" />
+            <Skeleton key={tab.key} className="h-4 w-16" />
           ))}
         </div>
       </div>
-    </div>
+    </header>
   );
 }

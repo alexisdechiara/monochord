@@ -55,7 +55,7 @@ export function JournalSession({
     <ScrobbleListWithActions
       key={`${listens[0].ts}-${listens.length}`}
       username={username}
-      initialListens={listens.map(storedToListen)}
+      listens={listens.map(storedToListen)}
       clockTimeZone={timeZone}
       bare
     />
