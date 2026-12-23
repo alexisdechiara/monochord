@@ -17,6 +17,7 @@ export default async function AdminLayoutPage() {
         initialPage={getPageLayout("overview")}
         initialGlobal={getGlobalLayout()}
         versions={getLayoutVersions("overview")}
+        stickyBar
       />
     </section>
   );

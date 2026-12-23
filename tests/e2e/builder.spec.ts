@@ -33,12 +33,12 @@ test.describe("layout builder", () => {
 
   test("a note shows on the overview as plain text", async ({ page }) => {
     await reset(page);
-    await page.getByRole("button", { name: "Add a note" }).click();
+    await page.getByRole("button", { name: "Note", exact: true }).click();
     await page.getByLabel("Title", { exact: true }).fill("Ce mois-ci");
     await page.getByLabel("Text", { exact: true }).fill("Beaucoup de <b>Pomme</b>.\n\nEt du jazz.");
     await page.getByRole("button", { name: "Done" }).click();
-    await page.getByLabel("Width of Ce mois-ci").selectOption("half");
-    await page.getByRole("button", { name: "Save the layout" }).click();
+    await page.getByRole("button", { name: "Half" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Layout saved")).toBeVisible();
 
     await page.goto("/");
@@ -53,7 +53,7 @@ test.describe("layout builder", () => {
 
   test("an uploaded picture is served as AVIF or WebP", async ({ page, request }) => {
     await page.goto("/admin/layout");
-    await page.getByRole("button", { name: "Add a picture" }).click();
+    await page.getByRole("button", { name: "Picture", exact: true }).click();
     const png = await sharp({
       create: { width: 2400, height: 1200, channels: 3, background: { r: 200, g: 80, b: 40 } },
     })
@@ -63,7 +63,8 @@ test.describe("layout builder", () => {
     await expect(page.getByText("Replace the picture")).toBeVisible({ timeout: 20_000 });
     await page.getByLabel("Description for screen readers").fill("Un vinyle orange");
     await page.getByLabel("Caption").fill("Mon disque du moment");
-    await page.getByRole("button", { name: "Save the layout" }).click();
+    await page.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Layout saved")).toBeVisible();
 
     await page.goto("/");
@@ -84,7 +85,7 @@ test.describe("layout builder", () => {
 
   test("a non-picture is refused with a message", async ({ page }) => {
     await page.goto("/admin/layout");
-    await page.getByRole("button", { name: "Add a picture" }).click();
+    await page.getByRole("button", { name: "Picture", exact: true }).click();
     await page
       .locator("input[type=file]")
       .setInputFiles({ name: "notes.png", mimeType: "image/png", buffer: Buffer.from("not an image") });
@@ -93,13 +94,14 @@ test.describe("layout builder", () => {
 
   test("an earlier version can be loaded and saved back", async ({ page }) => {
     await page.goto("/admin/layout");
-    const versions = page.getByRole("region", { name: "Earlier versions" });
+    await page.getByRole("button", { name: "Versions" }).click();
+    const versions = page.getByRole("dialog", { name: "Earlier versions" });
     await expect(versions.getByRole("listitem").first()).toBeVisible();
     // The newest version is the layout before the picture was added: one note, no picture.
     await versions.getByRole("button", { name: "Load" }).first().click();
     await expect(page.getByText("Version loaded in the editor")).toBeVisible();
     await expect(page.locator("[data-layout-block^='image-']")).toHaveCount(0);
-    await page.getByRole("button", { name: "Save the layout" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Layout saved")).toBeVisible();
     await page.goto("/");
     await streamed(page);
@@ -110,7 +112,7 @@ test.describe("layout builder", () => {
   test("the editor fits a phone", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto("/admin/layout");
-    await page.getByRole("button", { name: "Add a picture" }).click();
+    await page.getByRole("button", { name: "Picture", exact: true }).click();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { streamed } from "./_helpers";
 import { signInAsOwner } from "./_owner";
 
@@ -7,6 +7,27 @@ import { signInAsOwner } from "./_owner";
  * page width and hidden tabs reach every page; reset restores both.
  */
 test.describe.configure({ mode: "serial" });
+
+const inPreview = (page: Page, name: string) =>
+  page.getByRole("group", { name: "Preview" }).getByRole("button", { name });
+
+/** Click a block of the preview; again until the page answers (hydrated). */
+async function select(page: Page, name: string) {
+  await expect(async () => {
+    await inPreview(page, name).click();
+    await expect(page.getByRole("heading", { level: 3, name })).toBeVisible({ timeout: 200 });
+  }).toPass({ timeout: 15_000 });
+}
+
+/** Bring back a hidden block, which selects it. */
+async function show(page: Page, name: string) {
+  await expect(async () => {
+    if ((await inPreview(page, name).count()) === 0) {
+      await page.getByRole("button", { name, exact: true }).click({ timeout: 500 });
+    }
+    await expect(inPreview(page, name)).toHaveAttribute("aria-pressed", "true", { timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+}
 
 test.describe("layout editor", () => {
   test.beforeEach(async ({ context, baseURL }) => {
@@ -29,22 +50,18 @@ test.describe("layout editor", () => {
 
   test("order, visibility, width and tabs reach the site", async ({ page }) => {
     await page.goto("/admin/layout");
-    // Off by default: back on, then first.
-    await page.getByRole("listitem").filter({ hasText: "Top albums" }).getByLabel("Shown").check();
-    // Top albums to the top with the arrow. Click until it's first (the arrow turns
-    // off there): adding a block doesn't break this, and it also proves the page
+    // Off by default: back on, then first. Showing it again also proves the page
     // answers clicks (hydrated) before the rest of the edits.
-    const up = page.getByRole("button", { name: "Move Top albums up" });
-    await expect(async () => {
-      if (await up.isEnabled()) await up.click();
-      await expect(up).toBeDisabled({ timeout: 50 });
-    }).toPass({ intervals: [50], timeout: 15_000 });
-    const genres = page.getByRole("listitem").filter({ hasText: "Genres" });
-    await genres.getByLabel("Shown").uncheck();
-    await page.getByLabel("Width of Top albums").selectOption("full");
+    await show(page, "Top albums");
+    const earlier = page.getByRole("button", { name: "Earlier" });
+    while (await earlier.isEnabled()) await earlier.click();
+    await page.getByRole("button", { name: "Full width" }).click();
+    await select(page, "Genres");
+    await page.getByRole("button", { name: "Hide", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Genres" })).not.toHaveAttribute("aria-pressed");
     await page.getByRole("button", { name: "Wide" }).click();
     await page.getByLabel("Stats").uncheck();
-    await page.getByRole("button", { name: "Save the layout" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Layout saved")).toBeVisible();
 
     await page.goto("/");
@@ -65,9 +82,9 @@ test.describe("layout editor", () => {
     test.skip(process.env.E2E_BASE_URL !== undefined || process.env.E2E_LIVE === "1", "needs the stand-in's loves");
     await page.goto("/admin/layout");
     for (const name of ["Recent listens", "Latest loves"]) {
-      await page.getByRole("listitem").filter({ hasText: name }).getByLabel("Shown").check();
+      await show(page, name);
     }
-    await page.getByRole("button", { name: "Save the layout" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Layout saved")).toBeVisible();
     await page.goto("/");
     await streamed(page);
@@ -80,9 +97,11 @@ test.describe("layout editor", () => {
     // Three page loads; the overview waits on ListenBrainz when it is slow.
     test.slow();
     await page.goto("/admin/layout");
-    // By role: while the page streams in, a hidden copy of the list is in the HTML too.
-    await page.getByRole("listitem").filter({ hasText: "Listening calendar" }).getByLabel("On phones").uncheck();
-    await page.getByRole("button", { name: "Save the layout" }).click();
+    await select(page, "Listening calendar");
+    await page.getByLabel("Show on phones").uncheck();
+    await page.getByRole("button", { name: "Phone", exact: true }).click();
+    await expect(page.locator('[data-layout-block="calendar"]')).toContainText("Hidden on phones");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText("Layout saved")).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
@@ -92,6 +111,21 @@ test.describe("layout editor", () => {
     await page.goto("/");
     await streamed(page);
     await expect(page.locator('[data-block="calendar"]')).toBeVisible();
+  });
+
+  test("a block is dragged to another's place, and Undo puts it back", async ({ page }) => {
+    // Tall enough for both blocks: scrolling mid-drag would lose the first one.
+    await page.setViewportSize({ width: 1280, height: 1600 });
+    await page.goto("/admin/layout");
+    const ids = () =>
+      page.locator("[data-layout-block]").evaluateAll((els) => els.map((e) => e.getAttribute("data-layout-block")));
+    await select(page, "Listening calendar");
+    const before = await ids();
+    const [first] = before;
+    await page.locator('[data-layout-block="calendar"]').dragTo(page.locator(`[data-layout-block="${first}"]`));
+    await expect.poll(async () => (await ids())[0]).toBe("calendar");
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    expect(await ids()).toEqual(before);
   });
 
   test("reset restores the default arrangement", async ({ page }) => {
