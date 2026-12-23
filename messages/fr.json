@@ -155,7 +155,6 @@
     "topArtists": "Top artistes",
     "topAlbums": "Top albums",
     "topTracks": "Top titres",
-    "overTime": "Écoute dans le temps",
     "heatmap": "Ta semaine heure par heure",
     "range": {
       "label": "Période",
@@ -180,18 +179,7 @@
     "heatmapCell": "{day} {hour} h · {count, plural, one {# écoute} other {# écoutes}}",
     "heatmapLegend": "{count, plural, one {écoute} other {écoutes}} · plus foncé = plus d'écoutes",
     "genres": "Tes genres",
-    "sections": {
-      "activity": "Activité",
-      "tops": "Tops",
-      "evolution": "Évolution",
-      "tastes": "Genres et pays"
-    },
     "historyPending": "L’historique complet est en cours de récupération : cette carte s’affichera ensuite.",
-    "when": {
-      "title": "Quand tu écoutes",
-      "empty": "Aucune écoute sur cette période.",
-      "summary": "{total, plural, one {# écoute} other {# écoutes}} sur la période, par heure de la journée. Pic à {hour} ({count, number})."
-    },
     "race": {
       "title": "La course des artistes",
       "subtitle": "Écoutes cumulées de tes 5 artistes principaux sur la période",
@@ -216,10 +204,6 @@
       "artists": "{count, plural, one {# artiste} other {# artistes}}",
       "total": "{count, plural, one {# artiste} other {# artistes}} dans {countries} pays"
     },
-    "legendPeriod": "Période choisie",
-    "summary": "{range} · {count, plural, one {# écoute} other {# écoutes}}",
-    "sourceHistory": "{range} · d’après l’historique d’écoutes",
-    "sourceLb": "Calculé par ListenBrainz · {period}",
     "metric": {
       "label": "Mesure",
       "listens": "Écoutes",
@@ -233,7 +217,51 @@
     "legendPreviousLine": "Période d’avant ({label}) : {value} {unit}",
     "heatmapFocus": "{day}, {hour}",
     "heatmapCount": "{count, plural, =0 {aucune écoute} one {# écoute} other {# écoutes}}",
-    "heatmapBusiest": "créneau le plus chargé : {day}, {hour}"
+    "heatmapBusiest": "créneau le plus chargé : {day}, {hour}",
+    "overTime": {
+      "day": "Jour par jour",
+      "month": "Mois par mois",
+      "year": "Année par année",
+      "ongoing": "En pointillés, {unit, select, day {le jour} month {le mois} other {l’année}} en cours"
+    },
+    "headline": {
+      "count": {
+        "this_week": "{count, plural, one {# écoute} other {# écoutes}} cette semaine",
+        "this_month": "{count, plural, one {# écoute} other {# écoutes}} en {month}",
+        "this_year": "{count, plural, one {# écoute} other {# écoutes}} en {year}",
+        "12m": "{count, plural, one {# écoute} other {# écoutes}} en 12 mois",
+        "all_time": "{count, plural, one {# écoute} other {# écoutes}} depuis {month} {year}",
+        "week": "{count, plural, one {# écoute} other {# écoutes}} la semaine dernière",
+        "month": "{count, plural, one {# écoute} other {# écoutes}} en {month}",
+        "year": "{count, plural, one {# écoute} other {# écoutes}} en {year}"
+      },
+      "amount": "{direction, select, more {{pct} % de plus} less {{pct} % de moins} other {autant}}",
+      "change": {
+        "this_week": "soit <b></b> que la semaine dernière au même moment.",
+        "this_month": "soit <b></b> qu’en {before} à la même date.",
+        "this_year": "soit <b></b> qu’en {before} à la même date.",
+        "12m": "soit <b></b> qu’un an plus tôt.",
+        "week": "soit <b></b> que la semaine d’avant.",
+        "month": "soit <b></b> qu’en {before}.",
+        "year": "soit <b></b> qu’en {before}."
+      },
+      "average": "soit <b></b> par jour en moyenne.",
+      "averageAmount": "{n} {count, plural, one {écoute} other {écoutes}}"
+    },
+    "kpi": {
+      "label": "En bref",
+      "hours": "{n} h",
+      "music": "de musique",
+      "perDay": "{n} min par jour",
+      "artists": "{count, plural, one {artiste} other {artistes}}",
+      "new": "dont {count, plural, one {# nouveau} other {# nouveaux}}",
+      "peak": "ton heure de pointe",
+      "peakDay": "surtout le {day}",
+      "lead": "en tête depuis {since}",
+      "leadAll": "en tête depuis le début",
+      "leadDay": "en tête depuis le {since}"
+    },
+    "source": "{range}, d’après l’historique d’écoutes. Genres et pays calculés par ListenBrainz ({period})."
   },
   "Loves": {
     "title": "Coups de cœur",

@@ -155,7 +155,6 @@
     "topArtists": "Top artists",
     "topAlbums": "Top albums",
     "topTracks": "Top tracks",
-    "overTime": "Listening over time",
     "heatmap": "Your week, hour by hour",
     "range": {
       "label": "Time range",
@@ -180,18 +179,7 @@
     "heatmapCell": "{day} {hour}:00 · {count, plural, one {# listen} other {# listens}}",
     "heatmapLegend": "{count, plural, one {listen} other {listens}} · darker = more",
     "genres": "Your genres",
-    "sections": {
-      "activity": "Activity",
-      "tops": "Tops",
-      "evolution": "Evolution",
-      "tastes": "Genres and countries"
-    },
     "historyPending": "The full history is still being fetched: this card will show up afterwards.",
-    "when": {
-      "title": "When you listen",
-      "empty": "No listens in this period.",
-      "summary": "{total, plural, one {# listen} other {# listens}} in the period, by hour of the day. Peak at {hour} ({count, number})."
-    },
     "race": {
       "title": "The artist race",
       "subtitle": "Cumulative listens of your top 5 artists over the period",
@@ -216,10 +204,6 @@
       "artists": "{count, plural, one {# artist} other {# artists}}",
       "total": "{count, plural, one {# artist} other {# artists}} from {countries} countries"
     },
-    "legendPeriod": "Chosen period",
-    "summary": "{range} · {count, plural, one {# listen} other {# listens}}",
-    "sourceHistory": "{range} · from the listening history",
-    "sourceLb": "Computed by ListenBrainz · {period}",
     "metric": {
       "label": "Measure",
       "listens": "Listens",
@@ -233,7 +217,51 @@
     "legendPreviousLine": "Period before ({label}): {value} {unit}",
     "heatmapFocus": "{day}, {hour}",
     "heatmapCount": "{count, plural, =0 {no listens} one {# listen} other {# listens}}",
-    "heatmapBusiest": "busiest slot: {day}, {hour}"
+    "heatmapBusiest": "busiest slot: {day}, {hour}",
+    "overTime": {
+      "day": "Day by day",
+      "month": "Month by month",
+      "year": "Year by year",
+      "ongoing": "Dashed: the {unit, select, day {day} month {month} other {year}} in progress"
+    },
+    "headline": {
+      "count": {
+        "this_week": "{count, plural, one {# listen} other {# listens}} this week",
+        "this_month": "{count, plural, one {# listen} other {# listens}} in {month}",
+        "this_year": "{count, plural, one {# listen} other {# listens}} in {year}",
+        "12m": "{count, plural, one {# listen} other {# listens}} in 12 months",
+        "all_time": "{count, plural, one {# listen} other {# listens}} since {month} {year}",
+        "week": "{count, plural, one {# listen} other {# listens}} last week",
+        "month": "{count, plural, one {# listen} other {# listens}} in {month}",
+        "year": "{count, plural, one {# listen} other {# listens}} in {year}"
+      },
+      "amount": "{direction, select, more {{pct}% more} less {{pct}% fewer} other {as many}}",
+      "change": {
+        "this_week": "<b></b> {direction, select, same {as} other {than}} last week at the same point.",
+        "this_month": "<b></b> {direction, select, same {as} other {than}} in {before} by the same date.",
+        "this_year": "<b></b> {direction, select, same {as} other {than}} in {before} by the same date.",
+        "12m": "<b></b> {direction, select, same {as} other {than}} a year earlier.",
+        "week": "<b></b> {direction, select, same {as} other {than}} the week before.",
+        "month": "<b></b> {direction, select, same {as} other {than}} in {before}.",
+        "year": "<b></b> {direction, select, same {as} other {than}} in {before}."
+      },
+      "average": "<b></b> a day on average.",
+      "averageAmount": "{n} {count, plural, one {listen} other {listens}}"
+    },
+    "kpi": {
+      "label": "In short",
+      "hours": "{n} h",
+      "music": "of music",
+      "perDay": "{n} min a day",
+      "artists": "{count, plural, one {artist} other {artists}}",
+      "new": "{count, plural, one {# new} other {# new}}",
+      "peak": "your peak hour",
+      "peakDay": "mostly on {day}",
+      "lead": "in the lead since {since}",
+      "leadAll": "in the lead from the start",
+      "leadDay": "in the lead since {since}"
+    },
+    "source": "{range}, from the listening history. Genres and countries computed by ListenBrainz ({period})."
   },
   "Loves": {
     "title": "Loved tracks",
