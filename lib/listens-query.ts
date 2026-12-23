@@ -1,7 +1,7 @@
 /**
  * Pure helpers for the /listens page: filter the cached history by
- * period, text and artist, group it by local day, and cut it into
- * listening sessions. No I/O, so the rules are unit-tested.
+ * period, text and artist, and group it by local day (sessions are in
+ * `listen-journal.ts`). No I/O, so the rules are unit-tested.
  */
 import type { StoredListen } from "./listen-history-core.ts";
 import type { LocalParts } from "./overview-stats.ts";
@@ -44,6 +44,9 @@ export function parseMonth(raw: string | undefined): ListensMonth | null {
 export function monthParam(month: ListensMonth): string {
   return `${month.y}-${String(month.m).padStart(2, "0")}`;
 }
+
+export const LISTENS_VIEWS = ["sessions", "list"] as const;
+export type ListensView = (typeof LISTENS_VIEWS)[number];
 
 export interface ListensFilter {
   period: ListensPeriod;
@@ -148,80 +151,9 @@ export const SESSION_GAP_SECONDS = 30 * 60;
 /** Assumed length of a track whose duration is unknown. */
 const DEFAULT_TRACK_SECONDS = 180;
 
-export interface SessionBlock {
-  artist: string;
-  artistMbid: string | null;
-  tracks: Array<{ title: string; ts: number }>;
-}
-
-export interface ListeningSession {
-  start: number;
-  /** Start of the last track plus its duration. */
-  end: number;
-  trackCount: number;
-  artistCount: number;
-  /** Runs of consecutive tracks by the same artist, in play order. */
-  blocks: SessionBlock[];
-  topArtist: { name: string; mbid: string | null; count: number };
-}
-
-function trackSeconds(l: StoredListen): number {
+/** Length of a listen's track, assumed when it is unknown. */
+export function trackSeconds(l: StoredListen): number {
   return l.durationMs && l.durationMs > 0 ? Math.round(l.durationMs / 1000) : DEFAULT_TRACK_SECONDS;
-}
-
-function toSession(chrono: StoredListen[]): ListeningSession {
-  const blocks: SessionBlock[] = [];
-  const counts = new Map<string, { name: string; mbid: string | null; count: number }>();
-  for (const l of chrono) {
-    const k = fold(l.artist);
-    const last = blocks[blocks.length - 1];
-    if (last && fold(last.artist) === k) last.tracks.push({ title: l.track, ts: l.ts });
-    else
-      blocks.push({
-        artist: l.artist,
-        artistMbid: l.artistMbids[0] ?? null,
-        tracks: [{ title: l.track, ts: l.ts }],
-      });
-    const c = counts.get(k);
-    if (c) c.count++;
-    else counts.set(k, { name: l.artist, mbid: l.artistMbids[0] ?? null, count: 1 });
-  }
-  const first = chrono[0];
-  const last = chrono[chrono.length - 1];
-  const top = [...counts.values()].sort((a, b) => b.count - a.count)[0];
-  return {
-    start: first.ts,
-    end: last.ts + trackSeconds(last),
-    trackCount: chrono.length,
-    artistCount: counts.size,
-    blocks,
-    topArtist: top,
-  };
-}
-
-/**
- * Cuts a newest-first history into sessions, newest session first.
- * Only walks back while `sinceTs` allows, so the page never scans the
- * whole history for a weekly count.
- */
-export function splitSessions(
-  listens: StoredListen[],
-  sinceTs = 0,
-  gap = SESSION_GAP_SECONDS,
-): ListeningSession[] {
-  const sessions: ListeningSession[] = [];
-  let current: StoredListen[] = [];
-  for (const l of listens) {
-    if (l.ts < sinceTs) break;
-    const prev = current[current.length - 1];
-    if (prev && prev.ts - l.ts > gap) {
-      sessions.push(toSession(current.reverse()));
-      current = [];
-    }
-    current.push(l);
-  }
-  if (current.length) sessions.push(toSession(current.reverse()));
-  return sessions;
 }
 
 /**

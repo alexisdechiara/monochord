@@ -4,26 +4,32 @@ import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { FilterPills } from "@/components/achordion/filter-pills";
-import { DEFAULT_PERIOD, LISTENS_PERIODS, type ListensPeriod } from "@/lib/listens-query";
+import { cn } from "@/lib/utils";
+
+const SELECT =
+  "border-border/60 bg-background focus-visible:ring-ring h-9 min-w-0 flex-1 rounded-lg border px-2 text-sm outline-none focus-visible:ring-2 sm:flex-none pointer-coarse:h-11";
 
 /**
- * Period pills, text search and artist filter of /listens. Everything
- * lives in the URL (?period=&q=&artist=), so the server filters the
- * full history and a filtered view can be shared.
+ * Text search, artist and month filters of /listens.
+ * Everything lives in the URL (?q=&artist=&month=), so the server
+ * filters the full history and a filtered view can be shared. The month
+ * menu is for narrow screens: wide ones have the month column.
  */
 export function ListensFilters({
-  period,
   q,
   artist,
   artists,
+  month,
+  months,
 }: {
-  period: ListensPeriod;
   q: string;
   artist: string;
   artists: string[];
+  month: string;
+  months: Array<{ value: string; label: string }>;
 }) {
   const t = useTranslations("Listens.filters");
+  const tMonths = useTranslations("Listens.months");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -44,19 +50,10 @@ export function ListensFilters({
   const options = artist && !artists.includes(artist) ? [artist, ...artists] : artists;
 
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-      <FilterPills
-        param="period"
-        active={period}
-        defaultValue={DEFAULT_PERIOD}
-        clearParams={["page"]}
-        ariaLabel={t("periodLabel")}
-        options={LISTENS_PERIODS.map((value) => ({ value, label: t(`period.${value}`) }))}
-        className="self-start"
-      />
+    <div className="flex flex-wrap items-center gap-2">
       <form
         role="search"
-        className="relative min-w-0 flex-1"
+        className="relative w-full min-w-0 sm:w-auto sm:flex-1"
         onSubmit={(e) => {
           e.preventDefault();
           go({ q: text.trim() });
@@ -88,21 +85,32 @@ export function ListensFilters({
           </button>
         )}
       </form>
-      <label className="flex items-center gap-2 text-sm">
-        <span className="text-muted-foreground shrink-0">{t("artistLabel")}</span>
-        <select
-          value={artist}
-          onChange={(e) => go({ artist: e.target.value })}
-          className="border-border/60 bg-background focus-visible:ring-ring h-9 max-w-[60vw] min-w-0 rounded-lg border px-2 text-sm outline-none focus-visible:ring-2 lg:max-w-[16rem] pointer-coarse:h-11"
-        >
-          <option value="">{t("allArtists")}</option>
-          {options.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <select
+        aria-label={t("artistLabel")}
+        value={artist}
+        onChange={(e) => go({ artist: e.target.value })}
+        className={cn(SELECT, "sm:max-w-[14rem]")}
+      >
+        <option value="">{t("allArtists")}</option>
+        {options.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label={tMonths("title")}
+        value={month}
+        onChange={(e) => go({ month: e.target.value, period: "" })}
+        className={cn(SELECT, "lg:hidden")}
+      >
+        <option value="">{tMonths("all")}</option>
+        {months.map((m) => (
+          <option key={m.value} value={m.value}>
+            {m.label}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }
