@@ -14,12 +14,8 @@
   --color-border: var(--border);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-deep: var(--deep);
   --color-accent: var(--accent);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
 }
 
 /* Same tokens as the app (app/globals.css): white page, near-black ink,
@@ -31,15 +27,9 @@
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.5 0 0);
   --border: oklch(0.922 0 0);
-  --primary: oklch(0.5659 0.1885 292.5);
   --primary-foreground: oklch(0.985 0 0);
   --accent: oklch(0.96 0.03 292.5);
   --achordion-brand: #774be9;
-  --chart-1: #7c3aed;
-  --chart-2: #10b981;
-  --chart-3: #f59e0b;
-  --chart-4: #3b82f6;
-  --chart-5: #ec4899;
   color-scheme: light;
 }
 
@@ -51,12 +41,35 @@
     --muted: oklch(0.235 0 0);
     --muted-foreground: oklch(0.708 0 0);
     --border: oklch(1 0 0 / 10%);
-    --primary: oklch(0.7 0.1885 292.5);
     --primary-foreground: oklch(0.18 0 0);
     --accent: oklch(0.26 0.06 292.5);
     --achordion-brand: #9d7bff;
     color-scheme: dark;
   }
+}
+
+/* The colours to try under the hero (components/theme-try.tsx): the app's
+   presets of the same name. `--deep` is the dark card, in both schemes. */
+:root,
+[data-theme="violet"] {
+  --primary: light-dark(oklch(0.5659 0.1885 292.5), oklch(0.7 0.1885 292.5));
+  --deep: #372266;
+}
+[data-theme="ocean"] {
+  --primary: light-dark(#006ebe, #6fb1f2);
+  --deep: #01345e;
+}
+[data-theme="forest"] {
+  --primary: light-dark(#0b7643, #5fc08a);
+  --deep: #093d22;
+}
+[data-theme="vinyl"] {
+  --primary: light-dark(#a14206, #ee9560);
+  --deep: #542206;
+}
+[data-theme="rose"] {
+  --primary: light-dark(#bb2567, #f283aa);
+  --deep: #5d0e30;
 }
 
 html {
@@ -75,23 +88,6 @@ html {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-@keyframes spin-slow {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.animate-spin-slow {
-  animation: spin-slow 6s linear infinite;
-}
-
-/* The vinyl of the "now playing" card: grooves drawn with gradients. */
-.vinyl {
-  background:
-    radial-gradient(circle, var(--primary) 0 22%, transparent 23%),
-    repeating-radial-gradient(circle, oklch(0.2 0 0) 0 2px, oklch(0.26 0 0) 2px 3px);
 }
 
 details > summary::-webkit-details-marker {

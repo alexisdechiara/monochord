@@ -1,7 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { Cta, Data, Faq, Features, Hero, Install, Owner } from "@/components/sections";
+import { Cta, Faq, Features, Hero, Install, Owner } from "@/components/sections";
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -20,7 +20,6 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         <Hero />
         <Features />
         <Owner />
-        <Data />
         <Install />
         <Faq />
         <Cta />
