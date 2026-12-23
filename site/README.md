@@ -12,7 +12,8 @@ npm run build   # static files in site/out
 - `/` picks `/en/` or `/fr/` from the browser's languages (English without JavaScript).
 - Copy lives in `messages/en.json` and `messages/fr.json`; add every key to both.
 - `SITE_URL` (read at build time, else Vercel's production URL) sets the canonical links and the share image URL.
-- The hero picture is drawn in HTML (`components/app-mock.tsx`), its numbers are invented.
+- The pieces of the app on the page are drawn in HTML and SVG (`components/app-mock.tsx`, `galaxies.tsx`, `cover.tsx`): their numbers and sleeves are invented, and they follow the visitor's colour scheme.
+- "Try a colour" sets `data-theme` on `<html>`; the colours are in `app/globals.css`, named after the app's presets (`lib/theme.ts`).
 
 ## Deploy
 

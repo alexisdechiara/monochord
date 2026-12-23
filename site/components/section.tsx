@@ -11,7 +11,7 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={cn("mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28", className)}>
+    <section id={id} className={cn("mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20", className)}>
       {children}
     </section>
   );

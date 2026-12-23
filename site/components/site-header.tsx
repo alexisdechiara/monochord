@@ -12,7 +12,6 @@ export async function SiteHeader() {
   const locale = await getLocale();
   const links = [
     { href: "#features", label: t("features") },
-    { href: "#data", label: t("data") },
     { href: "#install", label: t("install") },
     { href: "#faq", label: t("faq") },
   ];

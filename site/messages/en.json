@@ -6,7 +6,6 @@
   },
   "Nav": {
     "features": "Features",
-    "data": "Your data",
     "install": "Install",
     "faq": "FAQ",
     "github": "GitHub",
@@ -14,89 +13,79 @@
     "menu": "Menu"
   },
   "Hero": {
-    "eyebrow": "Open source · Self-hosted · Built on ListenBrainz",
-    "title": "Your listening history, on a page of your own.",
-    "lead": "Monochord turns your ListenBrainz history into a personal music dashboard: numbers, records, memories and artist pages. You run it on your server, and anyone you share the link with can look around.",
-    "demo": "See a live instance",
+    "title": "Your years of music deserve a page of their own.",
+    "lead": "Monochord reads your ListenBrainz history and turns it into a personal site, free and hosted by you.",
+    "demo": "Visit a real page",
     "install": "Install it",
-    "license": "Free software, AGPL-3.0 license",
     "illustration": "Illustration of a Monochord overview page"
   },
   "Mock": {
-    "tabs": {
-      "overview": "Overview",
-      "listens": "Listens",
-      "stats": "Stats",
-      "loves": "Loves"
-    },
-    "since": "Listening since March 2019",
     "playing": "Now playing",
-    "kpis": {
-      "listens": "Listens, 12 months",
-      "artists": "Artists",
-      "hours": "Hours",
-      "streak": "Day streak"
-    },
-    "calendar": "Listening calendar",
-    "less": "Less",
-    "more": "More",
-    "topArtists": "Top artists this month",
-    "listensCount": "{count, plural, one {# listen} other {# listens}}"
+    "week": "Last 7 days"
   },
-  "Features": {
-    "eyebrow": "Features",
-    "title": "Everything ListenBrainz knows about your listening, laid out.",
-    "lead": "Monochord downloads your whole history once, keeps it up to date every few minutes and builds every page from it, so it stays fast even with years of listens.",
-    "items": {
-      "overview": {
-        "title": "An overview at a glance",
-        "body": "Twelve-month numbers, a listening calendar, your hours of the day, and your top artists, albums and tracks."
-      },
-      "history": {
-        "title": "Your full history",
-        "body": "Every listen, live-updating, searchable and filterable. You can love tracks, fix a listen or delete one."
-      },
-      "stats": {
-        "title": "Stats for any period",
-        "body": "From this week to all time: top charts, activity, daily heatmap and genres."
-      },
-      "memories": {
-        "title": "Memories and rediscoveries",
-        "body": "What you played on this day in past years, artists you met years ago, and favourites you haven't played in months."
-      },
-      "records": {
-        "title": "Streaks and records",
-        "body": "Your current and longest streak, your busiest day, and the longest loop of one artist or one track."
-      },
-      "map": {
-        "title": "A world map",
-        "body": "Where the artists you listen to come from, country by country."
-      },
-      "catalog": {
-        "title": "Artist, album and track pages",
-        "body": "Built from MusicBrainz: discography, credits, band members, related artists, and your own numbers for each artist."
-      },
-      "releases": {
-        "title": "New releases and concerts",
-        "body": "Recent and upcoming releases from the artists you play most, and their concerts near you."
-      },
-      "relations": {
-        "title": "Your artists as a galaxy",
-        "body": "An interactive map that links your artists by genre, collaborations, band membership and similarity."
-      },
-      "share": {
-        "title": "Share cards and embeds",
-        "body": "Every page and card has its own preview image, and cards can be embedded on another site."
-      },
-      "themes": {
-        "title": "Your colours, your layout",
-        "body": "Build a theme from one colour with contrast checks, rearrange the overview, add your own notes and pictures."
-      },
-      "languages": {
-        "title": "In your visitors' language",
-        "body": "The interface follows each visitor's browser language. English and French today, and a new language is one file."
-      }
+  "Try": {
+    "label": "Try a colour: it’s just as simple in Monochord.",
+    "group": "Try a theme",
+    "themes": {
+      "violet": "Violet",
+      "ocean": "Ocean",
+      "forest": "Forest",
+      "vinyl": "Vinyl",
+      "rose": "Rose"
     }
+  },
+  "Showcase": {
+    "title": "What you’ll find in your listening",
+    "galaxies": {
+      "title": "Your artists as galaxies",
+      "body": "Linked by their genres, their collaborations and your own sessions. Replay the map day by day.",
+      "picture": "Map of artists grouped into galaxies",
+      "genres": {
+        "electronic": "Electronic",
+        "rap": "Rap",
+        "rock": "Rock",
+        "soul": "Soul",
+        "ambient": "Ambient"
+      }
+    },
+    "memories": {
+      "title": "Memories that come back",
+      "body": "What you were playing on this day, and the favourites you forgot.",
+      "items": {
+        "day": {
+          "when": "1 year ago today",
+          "what": "11 listens of Caribou"
+        },
+        "first": {
+          "when": "4 years ago",
+          "what": "First listen of Alabama Shakes"
+        },
+        "forgotten": {
+          "when": "Not heard for 9 months",
+          "what": "Bicep, 64 listens"
+        }
+      }
+    },
+    "streaks": {
+      "title": "Streaks to keep going",
+      "body": "Your current streak, your busiest day, your loops.",
+      "days": "{count} days",
+      "record": "in a row with music. The record is {count}."
+    },
+    "artist": {
+      "title": "A page for every artist",
+      "body": "Their discography, and your history with them.",
+      "you": "You and Khruangbin",
+      "rank": "3rd of your artists",
+      "listens": "listens",
+      "since": "first listen"
+    },
+    "cards": {
+      "title": "Cards to send",
+      "body": "As a picture, or embedded on another site.",
+      "card": "Top albums · 12 months"
+    },
+    "also": "And also: your full history with search, stats for any period, a world map of your artists, their new releases and their concerts near you, and an interface in English or French to suit each visitor."
   },
   "Owner": {
     "eyebrow": "One instance, one person",
@@ -116,21 +105,15 @@
       }
     }
   },
-  "Data": {
-    "eyebrow": "Your data",
-    "title": "One file, on your disk.",
-    "lead": "Your history, settings and caches live in a single SQLite file on your server's volume. Nothing to install next to it.",
-    "items": {
-      "backup": "Daily backup, the last seven kept",
-      "export": "Export your history as CSV or JSON, in ListenBrainz's format",
-      "tracking": "No analytics, no trackers, no ads",
-      "images": "Covers and photos cached on your server, served as light AVIF files"
-    }
-  },
   "Install": {
-    "eyebrow": "Install",
-    "title": "Running in five minutes.",
-    "lead": "You need a server with Docker, a domain name with HTTPS in front (Dokploy, Caddy, Traefik, nginx…) and a free ListenBrainz account.",
+    "title": "One container, one file, that’s all.",
+    "lead": "You need a server with Docker, a domain name with HTTPS and a free ListenBrainz account. Your listens fit in a single file on your disk.",
+    "facts": {
+      "backup": "Daily backup, the last seven kept",
+      "export": "Export your history as CSV or JSON",
+      "tracking": "No trackers, no ads"
+    },
+    "details": "The file and the three steps",
     "steps": {
       "compose": {
         "title": "Copy the Compose file",
@@ -177,7 +160,7 @@
   },
   "Cta": {
     "title": "Give your listening a home.",
-    "demo": "See a live instance",
+    "demo": "Visit a real page",
     "github": "View on GitHub"
   },
   "Footer": {

@@ -6,7 +6,6 @@
   },
   "Nav": {
     "features": "Fonctions",
-    "data": "Tes données",
     "install": "Installer",
     "faq": "FAQ",
     "github": "GitHub",
@@ -14,89 +13,79 @@
     "menu": "Menu"
   },
   "Hero": {
-    "eyebrow": "Libre · Auto-hébergé · Basé sur ListenBrainz",
-    "title": "Ton historique d'écoute, sur ta propre page.",
-    "lead": "Monochord transforme ton historique ListenBrainz en tableau de bord musical : chiffres, records, souvenirs et pages d'artistes. Tu l'installes sur ton serveur, et toute personne à qui tu envoies le lien peut s'y promener.",
-    "demo": "Voir une instance en ligne",
-    "install": "L'installer",
-    "license": "Logiciel libre, licence AGPL-3.0",
+    "title": "Tes années de musique méritent une page à toi.",
+    "lead": "Monochord lit ton historique ListenBrainz et en fait un site personnel, libre et hébergé chez toi.",
+    "demo": "Visiter une vraie page",
+    "install": "L’installer",
     "illustration": "Illustration de la vue d'ensemble de Monochord"
   },
   "Mock": {
-    "tabs": {
-      "overview": "Vue d'ensemble",
-      "listens": "Écoutes",
-      "stats": "Stats",
-      "loves": "Coups de cœur"
-    },
-    "since": "Écoute depuis mars 2019",
     "playing": "En écoute",
-    "kpis": {
-      "listens": "Écoutes, 12 mois",
-      "artists": "Artistes",
-      "hours": "Heures",
-      "streak": "Jours d'affilée"
-    },
-    "calendar": "Calendrier d'écoute",
-    "less": "Moins",
-    "more": "Plus",
-    "topArtists": "Top artistes du mois",
-    "listensCount": "{count, plural, one {# écoute} other {# écoutes}}"
+    "week": "7 derniers jours"
   },
-  "Features": {
-    "eyebrow": "Fonctions",
-    "title": "Tout ce que ListenBrainz sait de tes écoutes, mis en page.",
-    "lead": "Monochord télécharge ton historique complet une fois, le tient à jour toutes les quelques minutes et construit chaque page à partir de lui : ça reste rapide, même avec des années d'écoutes.",
-    "items": {
-      "overview": {
-        "title": "Une vue d'ensemble",
-        "body": "Les chiffres des douze derniers mois, un calendrier d'écoute, tes heures de la journée et tes tops artistes, albums et titres."
-      },
-      "history": {
-        "title": "Tout ton historique",
-        "body": "Chaque écoute, mise à jour en direct, avec recherche et filtres. Tu peux aimer un titre, corriger une écoute ou la supprimer."
-      },
-      "stats": {
-        "title": "Des stats sur toute période",
-        "body": "De cette semaine à depuis toujours : classements, activité, carte de chaleur par jour et genres."
-      },
-      "memories": {
-        "title": "Souvenirs et redécouvertes",
-        "body": "Ce que tu écoutais ce jour-là les années passées, les artistes rencontrés il y a des années et les favoris oubliés depuis des mois."
-      },
-      "records": {
-        "title": "Séries et records",
-        "body": "Ta série en cours et ta plus longue, ta journée la plus chargée, et la plus longue boucle sur un artiste ou un titre."
-      },
-      "map": {
-        "title": "Une carte du monde",
-        "body": "D'où viennent les artistes que tu écoutes, pays par pays."
-      },
-      "catalog": {
-        "title": "Pages d'artistes, d'albums et de titres",
-        "body": "Construites avec MusicBrainz : discographie, crédits, membres, artistes liés, et tes propres chiffres pour chaque artiste."
-      },
-      "releases": {
-        "title": "Nouveautés et concerts",
-        "body": "Les sorties récentes et à venir des artistes que tu écoutes le plus, et leurs concerts près de chez toi."
-      },
-      "relations": {
-        "title": "Tes artistes en galaxie",
-        "body": "Une carte interactive qui relie tes artistes par genre, collaborations, groupes et ressemblance."
-      },
-      "share": {
-        "title": "Cartes à partager et intégrations",
-        "body": "Chaque page et chaque carte a son image d'aperçu, et les cartes s'intègrent sur un autre site."
-      },
-      "themes": {
-        "title": "Tes couleurs, ta disposition",
-        "body": "Crée un thème à partir d'une couleur, contraste vérifié, réorganise la vue d'ensemble, ajoute tes notes et tes images."
-      },
-      "languages": {
-        "title": "Dans la langue de tes visiteurs",
-        "body": "L'interface suit la langue du navigateur de chaque visiteur. Anglais et français aujourd'hui, et une nouvelle langue tient en un fichier."
-      }
+  "Try": {
+    "label": "Essaie une couleur : c’est aussi simple dans Monochord.",
+    "group": "Essayer un thème",
+    "themes": {
+      "violet": "Violet",
+      "ocean": "Océan",
+      "forest": "Forêt",
+      "vinyl": "Vinyle",
+      "rose": "Rose"
     }
+  },
+  "Showcase": {
+    "title": "Ce que tu vas retrouver dans tes écoutes",
+    "galaxies": {
+      "title": "Tes artistes en galaxies",
+      "body": "Reliés par leurs genres, leurs collaborations et tes propres sessions. Rejoue la carte jour par jour.",
+      "picture": "Carte des artistes regroupés en galaxies",
+      "genres": {
+        "electronic": "Électronique",
+        "rap": "Rap",
+        "rock": "Rock",
+        "soul": "Soul",
+        "ambient": "Ambient"
+      }
+    },
+    "memories": {
+      "title": "Des souvenirs qui reviennent",
+      "body": "Ce que tu écoutais ce jour-là, et les favoris que tu as oubliés.",
+      "items": {
+        "day": {
+          "when": "Il y a 1 an, jour pour jour",
+          "what": "11 écoutes de Caribou"
+        },
+        "first": {
+          "when": "Il y a 4 ans",
+          "what": "Première écoute d’Alabama Shakes"
+        },
+        "forgotten": {
+          "when": "Pas entendu depuis 9 mois",
+          "what": "Bicep, 64 écoutes"
+        }
+      }
+    },
+    "streaks": {
+      "title": "Des séries à tenir",
+      "body": "Ta série en cours, ta plus grosse journée, tes boucles.",
+      "days": "{count} jours",
+      "record": "d’affilée avec de la musique. Le record est à {count}."
+    },
+    "artist": {
+      "title": "Une page pour chaque artiste",
+      "body": "Sa discographie, et ton histoire avec.",
+      "you": "Toi et Khruangbin",
+      "rank": "3e de tes artistes",
+      "listens": "écoutes",
+      "since": "première écoute"
+    },
+    "cards": {
+      "title": "Des cartes à envoyer",
+      "body": "En image, ou intégrées à un autre site.",
+      "card": "Top albums · 12 mois"
+    },
+    "also": "Et aussi : tout ton historique avec recherche, des stats sur toute période, une carte du monde de tes artistes, leurs nouveautés et leurs concerts près de chez toi, et une interface en français ou en anglais selon le visiteur."
   },
   "Owner": {
     "eyebrow": "Une instance, une personne",
@@ -116,21 +105,15 @@
       }
     }
   },
-  "Data": {
-    "eyebrow": "Tes données",
-    "title": "Un fichier, sur ton disque.",
-    "lead": "Ton historique, tes réglages et les caches tiennent dans un seul fichier SQLite sur le volume de ton serveur. Rien d'autre à installer à côté.",
-    "items": {
-      "backup": "Sauvegarde chaque jour, les sept dernières gardées",
-      "export": "Export de ton historique en CSV ou JSON, au format ListenBrainz",
-      "tracking": "Pas de mesure d'audience, pas de traqueurs, pas de pub",
-      "images": "Pochettes et photos gardées sur ton serveur, servies en AVIF légers"
-    }
-  },
   "Install": {
-    "eyebrow": "Installer",
-    "title": "En ligne en cinq minutes.",
-    "lead": "Il te faut un serveur avec Docker, un nom de domaine avec HTTPS devant (Dokploy, Caddy, Traefik, nginx…) et un compte ListenBrainz gratuit.",
+    "title": "Un conteneur, un fichier, c’est tout.",
+    "lead": "Il te faut un serveur avec Docker, un nom de domaine en HTTPS et un compte ListenBrainz gratuit. Tes écoutes tiennent dans un seul fichier sur ton disque.",
+    "facts": {
+      "backup": "Sauvegarde chaque jour, les sept dernières gardées",
+      "export": "Export de ton historique en CSV ou JSON",
+      "tracking": "Pas de traqueurs, pas de pub"
+    },
+    "details": "Le fichier et les trois étapes",
     "steps": {
       "compose": {
         "title": "Copie le fichier Compose",
@@ -177,7 +160,7 @@
   },
   "Cta": {
     "title": "Donne une maison à tes écoutes.",
-    "demo": "Voir une instance en ligne",
+    "demo": "Visiter une vraie page",
     "github": "Voir sur GitHub"
   },
   "Footer": {
