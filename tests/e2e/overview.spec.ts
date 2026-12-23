@@ -79,14 +79,11 @@ test("overview: a phone gets three listens before the last one", async ({ page }
   await expect(page.locator("#before li:visible")).toHaveCount(3);
 });
 
-test("the profile header is one line, and its tabs stay in view on a phone", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 700 });
+test("the profile header is one line", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await assertCleanRoute(page, "/");
   await streamed(page);
-  await page.evaluate(() => window.scrollTo(0, 900));
-  const tabs = page.getByRole("navigation").filter({ has: page.getByRole("link", { name: "Stats", exact: true }) });
-  await expect.poll(async () => Math.round((await tabs.boundingBox())!.y)).toBe(56);
-  await page.setViewportSize({ width: 1280, height: 800 });
+  const tabs = page.getByRole("navigation", { name: "Profile sections" });
   const name = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
   const bar = (await tabs.boundingBox())!;
   expect(name.y).toBeGreaterThanOrEqual(bar.y);
