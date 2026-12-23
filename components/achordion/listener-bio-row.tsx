@@ -33,7 +33,7 @@ export async function ListenerBioRow({
   ));
 
   return (
-    <p className="text-muted-foreground mt-3 text-sm leading-6">
+    <p className="text-muted-foreground text-sm leading-6">
       {t.rich("currentlySpinning", {
         artists: () => format.list(links, { type: "conjunction" }),
       })}

@@ -35,14 +35,24 @@ test("unknown and duplicate blocks are dropped, new ones appended", () => {
     ],
   });
   assert.deepEqual(
-    layout.blocks.slice(0, 2).map((b) => [b.id, b.width, b.visible]),
+    layout.blocks.slice(0, 3).map((b) => [b.id, b.width, b.visible]),
     [
+      ["portrait", "full", true],
       ["hours", "half", true],
       ["kpis", "full", false],
     ],
   );
   assert.equal(layout.blocks.length, DEFAULT_LAYOUTS.overview.blocks.length);
   assert.equal(new Set(layout.blocks.map((b) => b.id)).size, layout.blocks.length);
+});
+
+test("a layout saved before the three-part overview keeps showing what it showed", () => {
+  const layout = resolveLayout("overview", { blocks: [{ id: "kpis" }, { id: "recent" }] });
+  const visible = visibleBlocks(layout).map((b) => b.id);
+  assert.deepEqual(visible.slice(0, 3), ["portrait", "kpis", "recent"]);
+  for (const id of ["now", "week", "before", "year", "all-time", "highlights"]) assert.ok(!visible.includes(id), id);
+  // A block it never knew still shows, even if the new default leaves it off.
+  assert.ok(visible.includes("releases"));
 });
 
 test("hidden blocks aren't rendered", () => {
@@ -52,26 +62,23 @@ test("hidden blocks aren't rendered", () => {
 
 test("blocks move and clamp", () => {
   const l = DEFAULT_LAYOUTS.overview;
-  assert.equal(moveBlock(l, 0, 2).blocks[2].id, "kpis");
-  assert.equal(moveBlock(l, 0, 99).blocks.at(-1)!.id, "kpis");
+  assert.equal(moveBlock(l, 0, 2).blocks[2].id, "now");
+  assert.equal(moveBlock(l, 0, 99).blocks.at(-1)!.id, "now");
   assert.equal(moveBlock(l, 3, 3), l);
 });
 
 test("rows pack like the browser's grid", () => {
-  const rows = packRows(DEFAULT_LAYOUTS.overview.blocks).map((r) => r.map((b) => b.id));
+  const rows = packRows(visibleBlocks(DEFAULT_LAYOUTS.overview)).map((r) => r.map((b) => b.id));
   assert.deepEqual(rows, [
-    ["kpis"],
-    ["insight"],
-    ["recent", "loves"],
-    ["calendar"],
-    ["records"],
-    ["months", "hours", "genres"],
-    ["top-artists", "top-albums"],
-    ["world-map"],
-    ["relations"],
-    ["releases"],
-    ["memories", "rediscover"],
+    ["now", "week"],
+    ["before"],
+    ["portrait"],
     ["concerts"],
+    ["year"],
+    ["calendar"],
+    ["top-artists", "genres"],
+    ["all-time"],
+    ["relations", "highlights"],
   ]);
 });
 

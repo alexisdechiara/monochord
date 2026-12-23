@@ -9,6 +9,7 @@
 import type { StoredListen } from "./listen-history-core.ts";
 import { topsOf, type AlbumTop, type ArtistTop } from "./listen-aggregate.ts";
 import { artistKey } from "./listen-identity.ts";
+import { ESTIMATED_TRACK_MS } from "./listening-records.ts";
 
 export interface LocalParts {
   y: number;
@@ -85,6 +86,8 @@ export interface CalendarDay {
 export interface OverviewStats {
   /** Listens in the 12-month window. */
   listenCount: number;
+  /** Listening time in the window, in ms (`ESTIMATED_TRACK_MS` for a listen without a duration). */
+  listeningMs: number;
   /**
    * The last 7 days (rolling, up to now) against the 7 days before, so the
    * figure never drops to zero on a Monday. `days` holds one count per
@@ -236,6 +239,7 @@ export function overviewStats(
   const tops = topsOf(inWindow, limit);
   return {
     listenCount,
+    listeningMs: inWindow.reduce((ms, l) => ms + (l.durationMs && l.durationMs > 0 ? l.durationMs : ESTIMATED_TRACK_MS), 0),
     week,
     perDay: listenCount / windowDays,
     distinctArtists: artistCounts.size,

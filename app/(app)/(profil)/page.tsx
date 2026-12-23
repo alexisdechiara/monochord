@@ -38,6 +38,16 @@ import { MemoriesBody } from "@/components/achordion/overview/memories-card";
 import { InsightCard } from "@/components/achordion/overview/insight-card";
 import { dailyInsight } from "@/lib/daily-insight";
 import { RediscoverBody } from "@/components/achordion/overview/rediscover-card";
+import { NowProvider } from "@/components/achordion/overview/now-provider";
+import { NowHero } from "@/components/achordion/overview/now-hero";
+import { NowBefore } from "@/components/achordion/overview/now-before";
+import { WeekCard } from "@/components/achordion/overview/week-card";
+import { PartHeading } from "@/components/achordion/overview/part-heading";
+import { Highlights } from "@/components/achordion/overview/highlights";
+import { Portrait } from "@/components/achordion/overview/portrait";
+import { storedToListen } from "@/lib/listens-query";
+import { playFacts } from "@/lib/now-hero";
+import { visibleBlocks } from "@/lib/page-layout";
 import { getPageLayout } from "@/lib/page-layout-server";
 import { profileMetadata } from "@/lib/profile-metadata";
 import { CardShareButton } from "@/components/achordion/share-button";
@@ -45,6 +55,7 @@ import { CardShareButton } from "@/components/achordion/share-button";
 const RECENT_COUNT = 8;
 /** As many as the recent listens beside it, so both cards end together. */
 const LOVES_COUNT = RECENT_COUNT;
+const SHORT_TOP = 5;
 
 function ListSkeleton({ rows = RECENT_COUNT }: { rows?: number }) {
   return (
@@ -244,7 +255,36 @@ async function HistoryCards() {
         peakHour: peak,
       });
 
+  const layout = getPageLayout("overview");
+  const shown = new Set(visibleBlocks(layout).map((b) => b.id));
+  const name = ownerUsername();
+  const oldest = listens[listens.length - 1];
+
   const blocks: Record<string, ReactNode> = {
+    now: empty ? null : (
+      <NowHero topArtist={topArtist ? { name: topArtist.artist_name, mbid: topArtist.artist_mbid ?? null } : null} />
+    ),
+    week: empty ? null : <WeekCard week={stats.week} today={local} />,
+    before: empty ? null : <NowBefore />,
+    portrait: <Portrait name={name} listens={listens} complete={status.complete} disc={!shown.has("now")} />,
+    year: empty ? null : (
+      <PartHeading id="year" title={t("yearTitle")}>
+        {t("yearFigures", {
+          listens: stats.listenCount,
+          hours: Math.round(stats.listeningMs / 3_600_000),
+          artists: stats.distinctArtists,
+        })}
+      </PartHeading>
+    ),
+    "all-time": empty ? null : (
+      <PartHeading id="all-time" title={t("allTimeTitle")}>
+        {t("allTimeFigures", {
+          count: listens.length,
+          date: format.dateTime(new Date(oldest.ts * 1000), { month: "long", year: "numeric", timeZone: tz }),
+        })}
+      </PartHeading>
+    ),
+    highlights: records ? <Highlights records={records} memory={memoryDays[0]} /> : null,
     insight: insight ? <InsightCard insight={insight} /> : null,
     // Only once the owner set a place (Admin › Instance); the island then
     // asks /api/concerts, which hides it from visitors unless made public.
@@ -365,7 +405,8 @@ async function HistoryCards() {
         subtitle={t("last12Months")}
         share={<CardShareButton card="top-artists" name={t("topArtistsTitle")} />}
       >
-        <TopArtistsList artists={stats.topArtists} bare />
+        {/* As many as the albums when they are shown too; else a short top, level with the genres. */}
+        <TopArtistsList artists={shown.has("top-albums") ? stats.topArtists : stats.topArtists.slice(0, SHORT_TOP)} bare />
       </OverviewCard>
     ),
     memories:
@@ -394,7 +435,18 @@ async function HistoryCards() {
   return (
     <>
       {status.state !== "ready" && <HistoryStatusNote status={status} />}
-      <BlockGrid layout={getPageLayout("overview")} blocks={blocks} />
+      {shown.has("now") || shown.has("before") ? (
+        <NowProvider
+          username={name}
+          initialListens={listens.slice(0, 10).map(storedToListen)}
+          // A count is only true once the whole history is on disk.
+          facts={status.complete ? playFacts(listens) : []}
+        >
+          <BlockGrid layout={layout} blocks={blocks} />
+        </NowProvider>
+      ) : (
+        <BlockGrid layout={layout} blocks={blocks} />
+      )}
     </>
   );
 }
