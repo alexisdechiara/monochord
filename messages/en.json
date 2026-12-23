@@ -610,7 +610,11 @@
     "retry": "Try again",
     "retrying": "Retrying…",
     "backHome": "Back to home",
-    "reference": "Error reference:"
+    "reference": "Error reference:",
+    "notFoundTitle": "The string snapped.",
+    "notFoundBody": "This page doesn’t exist or has moved. Search for an artist, an album or a track, or start again from the overview.",
+    "notFoundOverview": "Overview",
+    "notFoundSearch": "Search"
   },
   "Upstream": {
     "seeMore": "See more",
@@ -1052,6 +1056,46 @@
     "onMap": "See on the relations map",
     "trendHint": "last 3 months",
     "ongoing": "month in progress"
+  },
+  "AlbumMine": {
+    "title": "You and {album}",
+    "never": "{owner} hasn’t listened to {album} yet.",
+    "listens": "Listens",
+    "rank": "#{rank, number} of your albums",
+    "full": "Start to finish",
+    "fullValue": "{count, plural, =0 {Never} one {Once} other {# times}}",
+    "fullLast": "last time <time></time>",
+    "since": "First listen",
+    "sinceTrack": "with <track>{name}</track>",
+    "share": "Share of your listens to {artist}",
+    "last": "last <time></time>",
+    "yearsTitle": "Listens per year",
+    "yearsSummary": "Listens per year: {values}.",
+    "ongoingYear": "year in progress",
+    "trackCounts": "Your listens of each track on this album.",
+    "otherAlbums": "Also by {artist}"
+  },
+  "TrackMine": {
+    "title": "You and this track",
+    "never": "{owner} hasn’t listened to {track} yet.",
+    "listens": "Listens",
+    "rank": "#{rank, number} of your tracks",
+    "sameDay": "In a single day",
+    "sameDayValue": "{count, plural, one {Once} other {# times}}",
+    "sameDayOn": "on {date}",
+    "since": "First listen",
+    "last": "last <time></time>",
+    "nextTitle": "What you play next",
+    "nextHint": "The track that follows {track} in your sessions",
+    "times": "{count, plural, one {once} other {# times}}",
+    "latestTitle": "Your latest listens",
+    "part": {
+      "night": "night session",
+      "morning": "morning session",
+      "midday": "midday session",
+      "afternoon": "afternoon session",
+      "evening": "evening session"
+    }
   },
   "Search": {
     "label": "Search",

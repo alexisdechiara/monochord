@@ -7,6 +7,7 @@ import { Search, X } from "lucide-react";
 import { artistHref, recordingHref, releaseGroupHref } from "@/lib/entity-links";
 import { SEARCH_MAX, SEARCH_MIN, SEARCH_PAGES, matchPages } from "@/lib/artist-search";
 import { cn } from "@/lib/utils";
+import { OPEN_SEARCH_EVENT } from "./open-search";
 
 interface Option {
   id: string;
@@ -150,11 +151,19 @@ export function ArtistSearch() {
         if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
       }
       e.preventDefault();
+      show();
+    }
+    // Below md the field is hidden until asked for, then takes the focus.
+    function show() {
       if (window.matchMedia("(min-width: 768px)").matches) inputRef.current?.focus();
       else setMobileOpen(true);
     }
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    window.addEventListener(OPEN_SEARCH_EVENT, show);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_SEARCH_EVENT, show);
+    };
   }, []);
 
   const shown = ready && results && results.q === query ? results : null;

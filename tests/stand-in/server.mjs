@@ -144,6 +144,36 @@ const release = {
     },
   ],
 };
+
+// Older than every listen above: the album heard start to finish three
+// times, and "Hey Jude" always followed by "Misery". They give the album
+// and track pages an owner's side.
+const beatlesListen = (at, title, id, album, albumMbid) => {
+  const msid = uuid(`msid-beatles-${at}`);
+  return {
+    listened_at: at,
+    recording_msid: msid,
+    track_metadata: {
+      track_name: title,
+      artist_name: BEATLES.name,
+      release_name: album,
+      additional_info: { duration_ms: 150_000, recording_msid: msid },
+      mbid_mapping: { recording_mbid: id, release_mbid: albumMbid, artist_mbids: [BEATLES.id] },
+    },
+  };
+};
+for (const daysAgo of [80, 200, 460]) {
+  const start = NOW - daysAgo * 86_400;
+  TRACKLIST.forEach((title, i) =>
+    listens.push(beatlesListen(start + i * 180, title, uuid(`rec-${title}`), PLEASE.title, PLEASE_CD)),
+  );
+  listens.push(
+    beatlesListen(start + 7200, HEY_JUDE.title, HEY_JUDE.id, "Hey Jude", uuid("rel-Hey Jude")),
+    beatlesListen(start + 7650, "Misery", uuid("rec-Misery"), PLEASE.title, PLEASE_CD),
+  );
+}
+listens.sort((x, y) => y.listened_at - x.listened_at);
+
 const recording = {
   ...HEY_JUDE,
   length: 425_000,

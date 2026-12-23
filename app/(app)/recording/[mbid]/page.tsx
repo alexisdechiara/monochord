@@ -25,6 +25,7 @@ import { PageHeader } from "@/components/achordion/page-header";
 import { EntityHeaderListenerStats } from "@/components/achordion/entity-listener-stats";
 import { PageShell } from "@/components/achordion/page-shell";
 import { EmbedShareButton } from "@/components/achordion/embed-share-button";
+import { TrackOwnerStats } from "@/components/achordion/track-owner-stats";
 import { TagChips } from "@/components/achordion/tag-chips";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTranslations } from "next-intl/server";
@@ -231,12 +232,22 @@ async function RecordingBody({ mbid }: { mbid: string }) {
         <TagChips entity="recording" mbid={recording.id} initialTags={tags} />
       </div>
 
+      <Suspense fallback={<Skeleton className="h-56 w-full rounded-xl" />}>
+        <TrackOwnerStats
+          track={{
+            mbid: recording.id,
+            title: recording.title,
+            artist: { mbid: credit.primaryArtistId, name: credit.parts[0]?.name ?? credit.name },
+          }}
+        />
+      </Suspense>
+
       {/* Two-column layout for the body: main column carries
           "Also appears on", sidebar shrinks to just Other Links.
           Top Listeners moved BELOW the grid so it spans the full
           page width — cards layout fills 3-up nicely at lg, but
           gets crowded inside the constrained main column. */}
-      <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
+      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
         <div className="min-w-0 space-y-12">
           <CreditsList groups={creditsFromRelations(recording.relations)} />
           {otherReleaseGroups.length > 0 && (

@@ -31,7 +31,15 @@ test("static: 404 page surfaces a 404 status", async ({ page }) => {
   // assertCleanRoute(...) takes the expected status as 404 here.
   await assertCleanRoute(page, "/this-route-does-not-exist", {
     expectedStatus: 404,
+    expectedText: /The string snapped/,
   });
+  // The header comes along, and its search opens from the page.
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByRole("combobox")).toBeFocused();
+});
+
+test("static: an id that isn't one gets the same 404 page", async ({ page }) => {
+  await assertCleanRoute(page, "/artist/foo", { expectedStatus: 404, expectedText: /The string snapped/ });
 });
 
 test("static: legacy /user/<name> URLs redirect home", async ({ page }) => {

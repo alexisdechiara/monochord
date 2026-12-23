@@ -21,6 +21,8 @@ import { PageHeader } from "@/components/achordion/page-header";
 import { PageShell } from "@/components/achordion/page-shell";
 import { CoverArt } from "@/components/achordion/cover-art";
 import { TrackList } from "@/components/achordion/track-list";
+import { AlbumOwnerStats, OtherAlbums, ownerTrackCounts } from "@/components/achordion/album-owner-stats";
+import type { AlbumIdentity } from "@/lib/album-owner-stats";
 import { EntityHeaderListenerStats } from "@/components/achordion/entity-listener-stats";
 import {
   ExternalLinks,
@@ -129,6 +131,14 @@ async function AlbumBody({ mbid }: { mbid: string }) {
       ]
     : [];
 
+  // What tells the owner's listens of this album apart in their history.
+  const album: AlbumIdentity = {
+    mbid: rg.id,
+    title: rg.title,
+    artist: { mbid: credit.primaryArtistId, name: primary?.name ?? credit.name },
+    releaseMbids: (rg.releases ?? []).map((r) => r.id),
+  };
+
   // Union genres + tags so user-added tags don't get hidden behind
   // the curated-genre list. See lib/merge-tags-genres.ts.
   const tags = mergeTagsAndGenres(rg.tags, rg.genres);
@@ -236,6 +246,10 @@ async function AlbumBody({ mbid }: { mbid: string }) {
         </p>
       )}
 
+      <Suspense fallback={<Skeleton className="mb-10 h-56 w-full rounded-xl" />}>
+        <AlbumOwnerStats album={album} release={releasePromise} />
+      </Suspense>
+
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
         <div className="min-w-0 space-y-12">
           <section>
@@ -244,6 +258,7 @@ async function AlbumBody({ mbid }: { mbid: string }) {
             </h2>
             <Suspense fallback={<TracksSkeleton />}>
               <AlbumTracks
+                album={album}
                 releasePromise={releasePromise}
                 recordingsPromise={recordingsPromise}
               />
@@ -256,6 +271,9 @@ async function AlbumBody({ mbid }: { mbid: string }) {
         </div>
 
         <aside className="space-y-8">
+          <Suspense fallback={null}>
+            <OtherAlbums album={album} />
+          </Suspense>
           <Suspense fallback={null}>
             <AlbumLabels promise={releasePromise} />
           </Suspense>
@@ -313,9 +331,11 @@ async function AlbumLabels({ promise }: { promise: Promise<ReleaseDetail | null>
  *  recordings concurrently (both kicked off in AlbumBody), then maps
  *  per-track listen counts. */
 async function AlbumTracks({
+  album,
   releasePromise,
   recordingsPromise,
 }: {
+  album: AlbumIdentity;
   releasePromise: Promise<ReleaseDetail | null>;
   recordingsPromise: Promise<Awaited<ReturnType<typeof getTopRecordingsForArtist>>>;
 }) {
@@ -332,11 +352,19 @@ async function AlbumTracks({
       />
     );
   }
+  const [ownerCounts, tMine] = await Promise.all([
+    ownerTrackCounts(album, release),
+    getTranslations("AlbumMine"),
+  ]);
   return (
-    <TrackList
-      release={release}
-      listenCounts={buildListenCountMap(release, recordings)}
-    />
+    <>
+      {ownerCounts && <p className="text-muted-foreground -mt-2 mb-4 text-xs">{tMine("trackCounts")}</p>}
+      <TrackList
+        release={release}
+        listenCounts={buildListenCountMap(release, recordings)}
+        ownerCounts={ownerCounts}
+      />
+    </>
   );
 }
 

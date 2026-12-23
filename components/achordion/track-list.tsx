@@ -5,6 +5,7 @@ import { recordingHref } from "@/lib/entity-links";
 import { ArtistCreditLinks } from "./artist-credit-links";
 import { TrackActionsMenuSlot } from "./track-actions-menu-slot";
 import { useFormatter, useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 
 /** MusicBrainz's special "Various Artists" entity. */
 const VARIOUS_ARTISTS_MBID = "89ad4ac3-39f7-470e-963a-56509c546377";
@@ -38,17 +39,22 @@ interface TrackListProps {
   release: ReleaseDetail;
   /** Optional listen-count map keyed by recording MBID. */
   listenCounts?: Map<string, number>;
+  /** The owner's listens per recording MBID: shown as bars, instead of `listenCounts`. */
+  ownerCounts?: Map<string, number> | null;
 }
 
 function TrackRow({
   track,
   listenCount,
+  ownerShare,
   fallbackArtist,
   showArtist,
   releaseMbid,
 }: {
   track: Track;
   listenCount?: number;
+  /** Bar length, 0-1, against the album's most played track. */
+  ownerShare?: number;
   fallbackArtist: string;
   showArtist: boolean;
   releaseMbid: string;
@@ -58,7 +64,7 @@ function TrackRow({
   const credit = formatArtistCredit(track["artist-credit"]);
   const artist = credit.name || fallbackArtist;
   return (
-    <li className="group flex items-center gap-4 py-2.5">
+    <li className="group flex items-center gap-3 py-2.5 sm:gap-4">
       <span className="text-muted-foreground w-8 shrink-0 text-center text-xs tabular-nums">
         {track.number ?? track.position ?? ""}
       </span>
@@ -81,15 +87,20 @@ function TrackRow({
           </p>
         )}
       </div>
+      {ownerShare !== undefined && (
+        <span aria-hidden className="bg-muted hidden h-1.5 w-28 shrink-0 overflow-hidden rounded-full sm:block lg:w-44">
+          <span className="bg-chart-1 block h-full rounded-full" style={{ width: `${ownerShare * 100}%` }} />
+        </span>
+      )}
       {/* Always render the listen-count cell — even when undefined
           we keep the slot so neighboring columns (link icon /
           duration / overflow) don't shift left/right between rows
           based on whether a particular track has a count or not.
-          `min-w-[7ch]` + `text-right` also pin the cell width so
+          The minimum width + `text-right` also pin the cell width so
           digit-length variance doesn't drift the icon column. */}
       <span
         aria-hidden={listenCount === undefined}
-        className="text-muted-foreground/80 shrink-0 tabular-nums text-right text-xs min-w-[7ch]"
+        className={cn("text-muted-foreground/80 shrink-0 text-right text-xs tabular-nums", ownerShare === undefined ? "min-w-[7ch]" : "min-w-[4ch]")}
       >
         {listenCount !== undefined ? format.number(listenCount) : ""}
       </span>
@@ -112,7 +123,7 @@ function TrackRow({
   );
 }
 
-export function TrackList({ release, listenCounts }: TrackListProps) {
+export function TrackList({ release, listenCounts, ownerCounts }: TrackListProps) {
   const t = useTranslations("Entity");
   const media = release.media ?? [];
   if (media.length === 0 || media.every((m) => !m.tracks?.length)) {
@@ -125,6 +136,8 @@ export function TrackList({ release, listenCounts }: TrackListProps) {
   const showDiscHeading = media.length > 1;
   const fallbackArtist = formatArtistCredit(release["artist-credit"]).name;
   const showArtist = isVariousArtistsRelease(release);
+  const counts = ownerCounts ?? listenCounts;
+  const ownerMax = ownerCounts ? Math.max(1, ...ownerCounts.values()) : 1;
   return (
     <div className="border-border/60 rounded-xl border px-4">
       {media.map((medium, i) => (
@@ -145,8 +158,11 @@ export function TrackList({ release, listenCounts }: TrackListProps) {
                 releaseMbid={release.id}
                 listenCount={
                   track.recording?.id
-                    ? listenCounts?.get(track.recording.id)
+                    ? counts?.get(track.recording.id)
                     : undefined
+                }
+                ownerShare={
+                  ownerCounts ? (ownerCounts.get(track.recording?.id ?? "") ?? 0) / ownerMax : undefined
                 }
               />
             ))}
